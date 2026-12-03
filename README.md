@@ -11,7 +11,3 @@ Web app của đội bóng sân 7 **iOS ❤︎** ⚽
 - 🏆 Kết quả trận, MVP và bảng điểm đối đầu
 - 📊 Thống kê cầu thủ
 - 📱 Cài như app trên điện thoại
-
-## License
-
-[MIT](LICENSE)
