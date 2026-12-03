@@ -30,7 +30,7 @@ export function standings(r) {
     { side: "them", name: SCHEDULE.opponent, w: r.l, d: r.d, l: r.w, gf: r.ga, ga: r.gf, pts: r.oppPts },
   ].sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga));
   const gd = x => (x > 0 ? `+${x}` : x);
-  return `<div class="tbl-wrap"><table class="tbl standings">
+  return `<div class="tbl-wrap standings-box"><table class="tbl standings">
     <thead><tr><th>#</th><th class="l">Đội</th><th>Tr</th><th>T</th><th>H</th><th>B</th><th class="hide-sm">BT-BB</th><th>HS</th><th>Điểm</th></tr></thead>
     <tbody>${rows.map((x, i) => `<tr class="${x.side}"><td class="rank">${i + 1}</td>
       <td class="l"><div class="who"><span class="mini-crest ${x.side}">${x.side === "us" ? "iOS" : esc(SCHEDULE.opponent.trim()[0] || "?")}</span><b class="ellipsis">${esc(x.name)}</b></div></td>

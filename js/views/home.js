@@ -51,12 +51,6 @@ export function renderHome() {
     </div>
 
     <div class="stack-lg">
-      <section class="card">
-        <div class="row between"><h3>Bảng điểm đối đầu</h3><span class="mute sm">Thắng ${MATCH_POINTS.W} · Hoà ${MATCH_POINTS.D} · Thua ${MATCH_POINTS.L}</span></div>
-        <div class="standings-wrap">${standings(rec)}</div>
-        <div class="kv"><span class="mute">Phong độ 5 trận</span><div class="row" style="gap:4px">${formDots(rec.form)}</div></div>
-      </section>
-
       <section>
         <div class="section-title"><h2>Dẫn đầu</h2><button class="link" data-act="tab" data-t="stats">Thống kê ${icon("chevronRight", 16)}</button></div>
         <div class="leaders">${LEADERS.map(([key, label, ic, color, unit]) => {
@@ -68,5 +62,11 @@ export function renderHome() {
         }).join("")}</div>
       </section>
     </div>
-  </div>`;
+  </div>
+
+  <section class="card home-standings">
+    <div class="row between"><h3>Bảng điểm đối đầu</h3><span class="mute sm">Thắng +${MATCH_POINTS.W}đ · Hoà +${MATCH_POINTS.D}đ · Thua +${MATCH_POINTS.L}đ</span></div>
+    <div class="standings-wrap">${standings(rec)}</div>
+    <div class="kv"><span class="mute">Phong độ 5 trận</span><div class="row" style="gap:4px">${formDots(rec.form)}</div></div>
+  </section>`;
 }

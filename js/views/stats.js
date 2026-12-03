@@ -17,7 +17,7 @@ export function renderStats() {
   return `<div class="page-head"><div><h1>Thống kê</h1><p>${held} trận đã đá${m ? ` trong ${monthLabel(m).toLowerCase()}` : ""}</p></div>
     <select class="auto" data-change="month"><option value="">Toàn bộ</option>
       ${months().map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${monthLabel(x)}</option>`).join("")}</select></div>
-  <div class="section-title"><h2>Bảng điểm đối đầu</h2><span class="mute sm">Thắng ${MATCH_POINTS.W} · Hoà ${MATCH_POINTS.D} · Thua ${MATCH_POINTS.L}</span></div>
+  <div class="section-title"><h2>Bảng điểm đối đầu</h2><span class="mute sm">Thắng +${MATCH_POINTS.W}đ · Hoà +${MATCH_POINTS.D}đ · Thua +${MATCH_POINTS.L}đ</span></div>
   <div class="card table-card" style="margin-bottom:22px">${standings(record(m))}</div>
   <div class="section-title"><h2>Cầu thủ</h2></div>
   <div class="card table-card"><div class="tbl-wrap"><table class="tbl">

@@ -97,7 +97,7 @@ main { padding: 4px 16px 28px; }
 .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; margin: 20px 0 16px; flex-wrap: wrap; }
 .page-head h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; }
 .page-head p { margin: 3px 0 0; color: var(--mute); font-size: 14px; }
-.section-title { display: flex; align-items: center; justify-content: space-between; margin: 0 0 10px; }
+.section-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; margin: 0 0 10px; }
 .section-title h2 { font-size: 18px; font-weight: 700; }
 .card { background: var(--surface); border-radius: var(--r); box-shadow: var(--shadow); border: 1px solid var(--line); padding: 16px; }
 .empty { text-align: center; padding: 26px 16px; color: var(--mute); font-size: 14px; }
@@ -251,8 +251,20 @@ main { padding: 4px 16px 28px; }
 .standings tbody tr:hover { background: none; }
 .standings tr.us td { background: var(--brand-soft); }
 .standings td.hl { font-size: 16px; }
-.standings .who b { max-width: 150px; }
-@media (max-width: 520px) { .standings .hide-sm { display: none; } .standings th, .standings td { padding: 10px 5px; } .standings .who b { max-width: 105px; } }
+.standings .who b { max-width: 260px; }
+/* co giãn theo bề rộng thực của khung chứa bảng, không theo màn hình */
+.standings-box { container-type: inline-size; }
+.home-standings { margin-top: 18px; }
+@container (max-width: 520px) {
+  .standings .hide-sm { display: none; }
+  .standings th, .standings td { padding: 10px 5px; }
+  .standings .who b { max-width: none; white-space: normal; line-height: 1.25; }
+  .standings .who { gap: 8px; }
+}
+@container (max-width: 330px) {
+  .standings .rank, .standings th:first-child { display: none; }
+  .standings .mini-crest { display: none; }
+}
 .mini-crest { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 900; flex: none; }
 .mini-crest.us { background: linear-gradient(135deg, #3b82f6, #8b5cf6); }
 .mini-crest.them { background: linear-gradient(135deg, #4ade80, #15803d); font-size: 13px; }
