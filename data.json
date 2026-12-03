@@ -13,7 +13,7 @@
   "p2": {
    "name": "6 GIỜ 50",
    "no": "17",
-   "pos": "—",
+   "pos": "FW",
    "gp": 0,
    "g": 0,
    "a": 0,
@@ -53,7 +53,7 @@
   "p6": {
    "name": "xhiewww",
    "no": "28",
-   "pos": "—",
+   "pos": "MF",
    "gp": 0,
    "g": 0,
    "a": 0,
@@ -151,5 +151,31 @@
    "r": 0
   }
  },
- "sessions": {}
+ "events": {
+  "2026-12-08": {
+   "reg": {
+    "p6": {
+     "s": "yes",
+     "t": 1796291458723
+    },
+    "p2": {
+     "s": "yes",
+     "t": 1796291773846
+    },
+    "p12": {
+     "s": "yes",
+     "t": 1796291797639
+    },
+    "p3": {
+     "s": "yes",
+     "t": 1796291873253
+    }
+   }
+  }
+ },
+ "pins": {
+  "p6": "fcff287e",
+  "p2": "6b0a013e"
+ },
+ "rk": "MWFrWXd3UmhBWFZKVUxPWU5pZ1V3amNLSjZaU05SNGM4ejEwV0xqSkdseExTMGJtYkRnclhOeXdXN1hfbFBZMFRHOHEwak9ZMEk1UVJBV0ExMV90YXBfYnVodGln"
 }
