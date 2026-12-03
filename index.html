@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>iOS <3</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="iOS <3">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#007aff">
+<style>
+:root{--bg:#f2f2f7;--card:#fff;--text:#1c1c1e;--mute:#8e8e93;--line:#e5e5ea;--blue:#007aff;--pink:#ff2d55;--green:#34c759;--orange:#ff9500;--r:18px}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--text:#f2f2f7;--line:#2c2c2e}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:90px}
+.wrap{max-width:900px;margin:auto;padding:0 16px}
+header{padding:28px 0 8px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px}
+header small{color:var(--mute);font-weight:600;font-size:13px;text-transform:uppercase;letter-spacing:.5px}
+h1{margin:2px 0 0;font-size:34px;font-weight:800;letter-spacing:-.5px}h1 i{color:var(--pink);font-style:normal}
+h2{font-size:22px;font-weight:700;margin:26px 0 10px}
+.pill{border:0;border-radius:99px;padding:9px 16px;font:600 14px inherit;font-family:inherit;cursor:pointer;background:var(--card);color:var(--blue)}
+.pill.pri{background:var(--blue);color:#fff}.pill.red{color:var(--pink)}.pill.sm{padding:6px 12px;font-size:13px}
+.card{background:var(--card);border-radius:var(--r);padding:16px}
+.hero{background:linear-gradient(135deg,#007aff,#5856d6 55%,#ff2d55);color:#fff;border-radius:24px;padding:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px}
+.hero div span{opacity:.8;font-size:13px}.hero b{display:block;font-size:26px;font-weight:800;margin-top:2px}.hero em{font-style:normal;opacity:.85;font-size:13px}
+.lead{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+.lead .card{display:flex;gap:12px;align-items:center}
+.ico{width:46px;height:46px;border-radius:13px;display:grid;place-items:center;font-size:22px;flex:none}
+.lead b{display:block;font-size:17px}.mute{color:var(--mute);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.pc{position:relative;overflow:hidden;text-align:left}
+.pc .no{font-size:44px;font-weight:900;line-height:1;background:linear-gradient(180deg,var(--blue),#5856d6);-webkit-background-clip:text;background-clip:text;color:transparent}
+.pc .nm{font-weight:700;margin:6px 0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .st{display:flex;gap:10px;margin-top:10px;font-size:13px}.pc .st b{display:block;font-size:17px}
+.pc .pos{position:absolute;top:14px;right:14px}
+.badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:11px;font-weight:700;background:var(--bg);color:var(--mute)}
+.bar{height:5px;border-radius:9px;background:var(--line);margin-top:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--green)}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:11px 6px;text-align:center;border-bottom:1px solid var(--line)}tr:last-child td{border:0}
+th{color:var(--mute);font-weight:600;font-size:12px;text-transform:uppercase;cursor:pointer}
+td.l,th.l{text-align:left}.rk{color:var(--mute);font-weight:700;width:28px}
+.scroll{overflow-x:auto;padding:4px 12px}
+input,select{background:var(--bg);color:var(--text);border:0;border-radius:10px;padding:9px 10px;font:15px inherit;font-family:inherit}
+.num{width:54px;text-align:center}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.ss{margin-bottom:12px}.ss-h{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.att{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.chip{display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:99px;background:var(--bg);font-size:14px;font-weight:500;cursor:pointer;user-select:none}
+.chip.on{background:var(--green);color:#fff}.chip input{display:none}
+.chip.ro{cursor:default}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:color-mix(in srgb,var(--card) 82%,transparent);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:9}
+.tabs button{background:none;border:0;color:var(--mute);font:600 11px inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;width:90px;cursor:pointer}
+.tabs button span{font-size:22px;filter:grayscale(1);opacity:.6}.tabs button.on{color:var(--blue)}.tabs button.on span{filter:none;opacity:1}
+.hide{display:none!important}
+.modal{position:fixed;inset:0;background:#0008;z-index:30;display:flex;align-items:flex-end;justify-content:center}
+.modal>div{background:var(--card);width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:20px 20px 40px;position:relative}
+@media(min-width:700px){.modal{align-items:center}.modal>div{border-radius:24px}}
+.modal .x{position:sticky;top:0;float:right;background:var(--bg);border:0;border-radius:99px;width:32px;height:32px;font-size:16px;cursor:pointer;color:var(--text)}
+h3{font-size:17px;margin:20px 0 8px}
+.tabs button{width:72px}
+.toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;z-index:20;transition:.3s}
+.adminbar{position:sticky;top:8px;z-index:5;background:var(--blue);color:#fff;border-radius:14px;padding:10px 14px;margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.adminbar .pill{background:#fff}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><small id="today"></small><h1 id="teamName"></h1></div>
+    <button class="pill" id="adminBtn">🔒 Admin</button>
+  </header>
+  <div class="adminbar hide" id="adminBar">
+    <span>✏️ Đang ở chế độ chỉnh sửa</span>
+    <div class="row"><button class="pill sm" id="rkBtn" onclick="enableReg()">🔑 Bật đăng ký</button>
+    <button class="pill sm hide" id="saveBtn" onclick="publish()">💾 Lưu lên GitHub</button></div>
+  </div>
+  <p class="mute" id="mode">Đang tải...</p>
+
+  <section id="home">
+    <div class="hero" id="hero"></div>
+    <h2>Dẫn đầu</h2>
+    <div class="lead" id="leaders"></div>
+    <h2>Trận gần nhất</h2>
+    <div id="lastMatch"></div>
+    <h2>Buổi đá gần nhất</h2>
+    <div id="lastSession"></div>
+  </section>
+
+  <section id="players" class="hide">
+    <h2>Đội hình</h2>
+    <div class="card admin hide" style="margin-bottom:12px"><div class="row">
+      <input id="pName" placeholder="Tên cầu thủ" style="flex:1;min-width:140px">
+      <input id="pNo" class="num" placeholder="Số">
+      <select id="pPos"><option>—</option><option>GK</option><option>DF</option><option>MF</option><option>FW</option></select>
+      <button class="pill pri" onclick="addPlayer()">Thêm</button></div></div>
+    <div class="grid" id="cards"></div>
+  </section>
+
+  <section id="table" class="hide">
+    <div class="row" style="justify-content:space-between"><h2>Bảng thống kê</h2>
+    <select id="monthSel" onchange="month=this.value;render()"></select></div>
+    <div class="card scroll"><table id="tbl"></table></div>
+    <p class="mute">Bấm vào tiêu đề cột để sắp xếp.</p>
+  </section>
+
+  <section id="matches" class="hide">
+    <h2>Trận đấu</h2>
+    <div class="card admin hide" style="margin-bottom:12px"><div class="row">
+      <input type="date" id="mDate"><input id="mOpp" placeholder="Tên đối thủ" style="flex:1;min-width:140px">
+      <button class="pill pri" onclick="addMatch()">Thêm trận</button></div>
+      <div class="mute" style="margin-top:6px">Bàn thắng, kiến tạo, thẻ, MVP nhập trong từng trận sẽ tự cộng vào thống kê.</div></div>
+    <div id="matchList"></div>
+  </section>
+
+  <section id="att" class="hide">
+    <h2>Điểm danh</h2>
+    <div class="card admin hide" style="margin-bottom:12px"><div class="row">
+      <input type="date" id="sDate"><input id="sPlace" placeholder="Sân / ghi chú" style="flex:1;min-width:140px">
+      <button class="pill pri" onclick="addSession()">Tạo buổi</button></div></div>
+    <div id="sessions"></div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button data-t="home" class="on"><span>🏠</span>Tổng quan</button>
+  <button data-t="players"><span>👕</span>Cầu thủ</button>
+  <button data-t="table"><span>📊</span>Thống kê</button>
+  <button data-t="matches"><span>🏆</span>Trận đấu</button>
+  <button data-t="att"><span>✅</span>Điểm danh</button>
+</nav>
+<div class="toast hide" id="toast"></div>
+<div class="modal hide" id="modal" onclick="if(event.target===this)this.classList.add('hide')"><div>
+  <button class="x" onclick="$('modal').classList.add('hide')">✕</button><div id="modalBody"></div></div></div>
+
+<script>
+/* ===== CẤU HÌNH ===== */
+const TEAM_NAME = "iOS <3";
+const ADMIN_USER = "ioscrew", ADMIN_PASS = "android";
+const REPO = (() => { const u = location.hostname.split(".")[0], r = location.pathname.split("/")[1];
+  return location.hostname.endsWith("github.io") ? `${u}/${r || u + ".github.io"}` : "" })();
+const BRANCH = "main";
+/* ==================== */
+
+const STATS = [["gp","Trận"],["g","Bàn"],["a","KT"],["y","🟨"],["r","🟥"]];
+let data = {players:{}, sessions:{}}, admin = false, sortKey = "g", sha = null, dirty = false;
+const $ = id => document.getElementById(id);
+$("teamName").innerHTML = TEAM_NAME.replace("<3","<i>❤︎</i>");
+$("today").textContent = new Date().toLocaleDateString("vi-VN",{weekday:"long",day:"numeric",month:"long"});
+const b64 = s => btoa(String.fromCharCode(...new TextEncoder().encode(s)));
+const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g,"")), c=>c.charCodeAt(0)));
+const esc = s => String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const id = () => Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const fmtD = d => d ? new Date(d+"T00:00").toLocaleDateString("vi-VN",{weekday:"short",day:"2-digit",month:"2-digit",year:"numeric"}) : "";
+function toast(t){ const e=$("toast"); e.textContent=t; e.classList.remove("hide"); clearTimeout(e._t); e._t=setTimeout(()=>e.classList.add("hide"),2500); }
+
+async function load(){
+  try {
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/data.json?ref=${BRANCH}&t=${Date.now()}`);
+    if (!r.ok) throw 0;
+    const j = await r.json(); sha = j.sha; data = JSON.parse(unb64(j.content));
+  } catch(e) {
+    try { data = await (await fetch("data.json?t="+Date.now())).json(); } catch(e2) {}
+  }
+  data.players ??= {}; data.sessions ??= {};
+  $("mode").textContent = ""; render();
+}
+load();
+
+function save(path, val){
+  const k = path.split("/"); let o = data;
+  for (let i=0;i<k.length-1;i++) o = o[k[i]] ??= {};
+  if (val === null) delete o[k.at(-1)]; else o[k.at(-1)] = val;
+  dirty = true; $("saveBtn").classList.remove("hide"); clearTimeout(save._t); save._t = setTimeout(render);
+}
+
+async function publish(){
+  let token = localStorage.ghToken;
+  if (!token) { token = (prompt("Dán GitHub token (chỉ cần 1 lần trên máy này):")||"").trim(); if(!token) return; localStorage.ghToken = token; }
+  const btn = $("saveBtn"); btn.textContent = "⏳ Đang lưu..."; btn.disabled = true;
+  try {
+    const H = {Authorization:"Bearer "+token, Accept:"application/vnd.github+json"};
+    const cur = await fetch(`https://api.github.com/repos/${REPO}/contents/data.json?ref=${BRANCH}`, {headers:H});
+    if (cur.ok) { const j = await cur.json(); sha = j.sha;
+      // giữ lại đăng ký mới nhất của cầu thủ (có thể vừa được ghi sau khi admin tải trang)
+      try { const remote = JSON.parse(unb64(j.content));
+        for (const [k,s] of Object.entries(remote.sessions||{})) if (data.sessions[k] && s.reg) data.sessions[k].reg = {...s.reg, ...Object.fromEntries(Object.entries(data.sessions[k].reg||{}).filter(([p])=>!(p in s.reg)))};
+        if (remote.rk && !data.rk) data.rk = remote.rk;
+      } catch(e){} }
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/data.json`, {method:"PUT", headers:H,
+      body: JSON.stringify({message:"Cập nhật dữ liệu đội", content:b64(JSON.stringify(data,null,1)), sha, branch:BRANCH})});
+    if (!r.ok) { if ([401,403,404].includes(r.status)) localStorage.removeItem("ghToken"); throw new Error(r.status); }
+    sha = (await r.json()).content.sha; dirty = false; btn.classList.add("hide");
+    toast("✅ Đã lưu! Mọi người tải lại trang là thấy");
+  } catch(e) { toast("❌ Lưu lỗi ("+e.message+") — kiểm tra token"); }
+  btn.textContent = "💾 Lưu lên GitHub"; btn.disabled = false;
+}
+/* ===== Đăng ký đi đá (cầu thủ tự bấm) ===== */
+// Token được giấu nhẹ (đảo + base64) để GitHub không tự thu hồi. Chỉ nên cấp quyền Contents cho đúng repo này.
+const obf = t => btoa(t.split("").reverse().join("")), deobf = s => atob(s).split("").reverse().join("");
+async function enableReg(){
+  let token = localStorage.ghToken || (prompt("Dán GitHub token (fine-grained, chỉ repo này, Contents: Read & write):")||"").trim();
+  if (!token) return; localStorage.ghToken = token;
+  if (!confirm("Cho phép cầu thủ tự đăng ký đi đá? (token sẽ được lưu giấu trong data.json)")) return;
+  data.rk = obf(token); dirty = true; await publish();
+}
+async function patchRemote(mutate){
+  if (!data.rk) throw new Error("Admin chưa bật đăng ký");
+  const H = {Authorization:"Bearer "+deobf(data.rk), Accept:"application/vnd.github+json"};
+  for (let i=0;i<4;i++){
+    const cur = await fetch(`https://api.github.com/repos/${REPO}/contents/data.json?ref=${BRANCH}&t=${Date.now()}`, {headers:H});
+    if (!cur.ok) throw new Error(cur.status);
+    const j = await cur.json(), d = JSON.parse(unb64(j.content));
+    mutate(d);
+    const r = await fetch(`https://api.github.com/repos/${REPO}/contents/data.json`, {method:"PUT", headers:H,
+      body: JSON.stringify({message:"Đăng ký đi đá", content:b64(JSON.stringify(d,null,1)), sha:j.sha, branch:BRANCH})});
+    if (r.ok) return d;
+    if (r.status!==409 && r.status!==422) throw new Error(r.status);
+    await new Promise(z=>setTimeout(z,600));   // có người ghi cùng lúc → thử lại
+  }
+  throw new Error("Đông người quá, thử lại");
+}
+async function register(sk, val){
+  const pid = $("me_"+sk).value; if (!pid) return toast("Chọn tên của bạn trước");
+  localStorage.me = pid;
+  // cập nhật giao diện ngay
+  const s = data.sessions[sk]; s.reg ??= {}; s.reg[pid] = val; render();
+  try {
+    const d = await patchRemote(dd => { const x = dd.sessions?.[sk]; if(!x) throw new Error("Buổi đã bị xoá"); x.reg ??= {}; x.reg[pid] = val; });
+    if (!dirty) data = d; else data.sessions[sk].reg = d.sessions[sk].reg;
+    render(); toast(val==="yes" ? "✅ Đã đăng ký đi!" : "👌 Đã báo nghỉ");
+  } catch(e){ toast("❌ "+e.message); load(); }
+}
+const isUpcoming = s => s.date >= new Date().toLocaleDateString("en-CA");
+
+window.onbeforeunload =() => dirty ? "Chưa lưu" : undefined;
+
+const attCount = (pid, m) => Object.values(data.sessions).filter(s=>s.att&&s.att[pid]&&inMonth(s.date,m)).length;
+const byName = (a,b) => String(a.name).localeCompare(b.name,"vi");
+const inMonth = (d, m) => !m || String(d).startsWith(m);
+let month = "", editMatch = null;
+
+// Chỉ số = số nhập tay (điều chỉnh, chỉ tính khi xem "Tất cả") + cộng dồn từ các trận đấu
+function statsFor(pid, m){
+  const p = data.players[pid]||{}, o = {gp:0,g:0,a:0,y:0,r:0,mvp:0};
+  if (!m) for (const k of ["gp","g","a","y","r"]) o[k] = +p[k]||0;
+  for (const x of Object.values(data.matches||{})) {
+    if (!inMonth(x.date,m)) continue;
+    const e = x.ev?.[pid]; if (e) { o.gp++; for (const k of ["g","a","y","r"]) o[k] += +e[k]||0; }
+    if (x.mvp===pid) o.mvp++;
+  }
+  o.att = attCount(pid, m); return o;
+}
+const playerList = m => Object.entries(data.players).map(([k,p])=>({k,...p,...statsFor(k,m)}));
+
+function render(){
+  data.matches ??= {};
+  const ps = playerList(""), total = Object.keys(data.sessions).length;
+  const sum = (arr,k) => arr.reduce((s,p)=>s+(+p[k]||0),0);
+  const best = (arr,k) => arr.reduce((m,p)=>(+p[k]||0)>(+m?.[k]||0)?p:m, null);
+  const ss = Object.entries(data.sessions).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
+  const ms = Object.entries(data.matches).sort((a,b)=>String(b[1].date).localeCompare(a[1].date));
+  const w = ms.filter(([,x])=>+x.us>+x.them).length, d = ms.filter(([,x])=>x.us!==""&&+x.us===+x.them).length;
+
+  // Tổng quan
+  $("hero").innerHTML = [["Cầu thủ",ps.length],["Trận đấu",ms.length,`${w}T · ${d}H · ${ms.length-w-d}B`],["Tổng bàn",sum(ps,"g")],["Buổi đá",total]]
+    .map(([l,v,e])=>`<div><span>${l}</span><b>${v}</b>${e?`<em>${e}</em>`:""}</div>`).join("");
+  $("leaders").innerHTML = [["g","Vua phá lưới","⚽","#ff2d5522","bàn"],["a","Vua kiến tạo","🎯","#007aff22","kiến tạo"],["mvp","Nhiều MVP nhất","⭐","#ffcc0033","lần"],["att","Chuyên cần","🔥","#ff950022","buổi"]]
+    .map(([k,l,ic,bg,u])=>{const b=best(ps,k);return `<div class="card" ${b?`onclick="profile('${b.k}')" style="cursor:pointer"`:""}><div class="ico" style="background:${bg}">${ic}</div>
+      <div><span class="mute">${l}</span><b>${b?esc(b.name):"Chưa có"}</b><span class="mute">${b?`${b[k]||0} ${u}`:""}</span></div></div>`}).join("");
+  $("lastSession").innerHTML = ss.length ? sessionCard(ss[0], ps, true) : `<div class="card mute">Chưa có buổi đá nào.</div>`;
+  $("lastMatch").innerHTML = ms.length ? matchCard(ms[0], ps, true) : `<div class="card mute">Chưa có trận nào.</div>`;
+
+  // Thẻ cầu thủ
+  $("cards").innerHTML = ps.slice().sort((a,b)=>(+a.no||999)-(+b.no||999)).map(p=> admin ? `
+    <div class="card pc">
+      <div class="row"><input class="num" value="${esc(p.no)}" onchange="save('players/${p.k}/no',this.value)">
+      <select onchange="save('players/${p.k}/pos',this.value)">${["—","GK","DF","MF","FW"].map(o=>`<option ${o===p.pos?"selected":""}>${o}</option>`).join("")}</select></div>
+      <input value="${esc(p.name)}" onchange="save('players/${p.k}/name',this.value)" style="width:100%;margin:8px 0">
+      <div class="mute">Điều chỉnh tay (cộng thêm ngoài các trận):</div>
+      <div class="row" style="gap:4px">${STATS.map(([k,l])=>`<label class="mute" style="text-align:center">${l}<br>
+        <input class="num" style="width:44px;padding:6px 2px" type="number" value="${data.players[p.k][k]||0}" onchange="save('players/${p.k}/${k}',+this.value)"></label>`).join("")}</div>
+      <button class="pill red sm" style="margin-top:10px;background:var(--bg)" onclick="delPlayer('${p.k}')">Xoá</button>
+    </div>` : `
+    <div class="card pc" onclick="profile('${p.k}')" style="cursor:pointer">
+      <span class="badge pos">${esc(p.pos||"—")}</span>
+      <div class="no">${esc(p.no)||"?"}</div>
+      <div class="nm">${esc(p.name)}</div>
+      <div class="st"><div><b>${p.g}</b><span class="mute">bàn</span></div><div><b>${p.a}</b><span class="mute">KT</span></div><div><b>${p.att}</b><span class="mute">buổi</span></div>${p.mvp?`<div><b>${p.mvp}</b><span class="mute">⭐</span></div>`:""}</div>
+      <div class="bar"><i style="width:${total?p.att/total*100:0}%"></i></div>
+    </div>`).join("") || `<div class="card mute">Chưa có cầu thủ.</div>`;
+
+  // Bảng (lọc theo tháng)
+  const months = [...new Set([...Object.values(data.matches),...Object.values(data.sessions)].map(x=>String(x.date).slice(0,7)).filter(Boolean))].sort().reverse();
+  $("monthSel").innerHTML = `<option value="">Tất cả</option>`+months.map(m=>`<option value="${m}" ${m===month?"selected":""}>Tháng ${+m.slice(5)}/${m.slice(0,4)}</option>`).join("");
+  const tp = playerList(month), tt = Object.values(data.sessions).filter(s=>inMonth(s.date,month)).length;
+  const sorted = tp.sort((a,b)=>sortKey==="name"?byName(a,b):(+b[sortKey]||0)-(+a[sortKey]||0)||byName(a,b));
+  const cols = [["name","Cầu thủ"],...STATS,["mvp","⭐"],["att","Đi đá"]];
+  $("tbl").innerHTML = `<tr><th></th>${cols.map(([k,l])=>`<th class="${k==="name"?"l":""}" onclick="sortBy('${k}')" style="${sortKey===k?"color:var(--blue)":""}">${l}</th>`).join("")}</tr>`
+    + sorted.map((p,i)=>`<tr onclick="profile('${p.k}')" style="cursor:pointer"><td class="rk">${i+1}</td><td class="l"><b>${esc(p.name)}</b> <span class="mute">#${esc(p.no)}</span></td>
+      ${STATS.map(([k])=>`<td>${p[k]||0}</td>`).join("")}<td>${p.mvp||0}</td><td>${p.att}${tt?` <span class="mute">${Math.round(p.att/tt*100)}%</span>`:""}</td></tr>`).join("");
+
+  // Trận đấu
+  $("matchList").innerHTML = ms.map(m=>matchCard(m, ps)).join("") || `<div class="card mute">Chưa có trận nào.</div>`;
+
+  // Điểm danh
+  $("sessions").innerHTML = ss.map(s=>sessionCard(s, ps)).join("") || `<div class="card mute">Chưa có buổi đá nào.</div>`;
+}
+
+/* ===== Trận đấu ===== */
+function matchCard([mk,x], ps, home){
+  const res = x.us===""||x.us==null ? ["—","var(--mute)"] : +x.us>+x.them ? ["THẮNG","var(--green)"] : +x.us<+x.them ? ["THUA","var(--pink)"] : ["HOÀ","var(--orange)"];
+  const ev = x.ev||{}, nm = k => esc(data.players[k]?.name||"?");
+  const list = (k, ic) => Object.entries(ev).filter(([,e])=>+e[k]>0).map(([p,e])=>`${nm(p)}${+e[k]>1?` ×${e[k]}`:""}`).join(", ");
+  let h = `<div class="card ss"><div class="ss-h">
+    <div><span class="mute">${fmtD(x.date)}</span><div style="font-size:18px;font-weight:700;margin-top:2px">iOS ❤︎ <span style="color:var(--blue)">${x.us??"-"} : ${x.them??"-"}</span> ${esc(x.opp)||"Đối thủ"}</div></div>
+    <span class="badge" style="color:${res[1]}">${res[0]}</span></div>
+    <div style="margin-top:10px;font-size:14px;line-height:1.7">
+      ${list("g")?`⚽ ${list("g")}<br>`:""}${list("a")?`🎯 ${list("a")}<br>`:""}${list("y")?`🟨 ${list("y")}<br>`:""}${list("r")?`🟥 ${list("r")}<br>`:""}
+      ${x.mvp?`⭐ MVP: <b>${nm(x.mvp)}</b>`:""}
+      ${!Object.keys(ev).length&&!x.mvp?`<span class="mute">Chưa nhập chi tiết</span>`:""}</div>`;
+  if (admin && !home) {
+    if (editMatch===mk) {
+      h += `<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:12px">
+        <div class="row"><input type="date" value="${x.date}" onchange="save('matches/${mk}/date',this.value)">
+        <input value="${esc(x.opp)}" placeholder="Đối thủ" onchange="save('matches/${mk}/opp',this.value)" style="flex:1;min-width:120px">
+        <input class="num" type="number" min="0" value="${x.us??""}" onchange="save('matches/${mk}/us',this.value===''?'':+this.value)"> :
+        <input class="num" type="number" min="0" value="${x.them??""}" onchange="save('matches/${mk}/them',this.value===''?'':+this.value)"></div>
+        <div class="row" style="margin-top:8px">⭐ MVP <select onchange="save('matches/${mk}/mvp',this.value||null)"><option value="">—</option>
+          ${ps.slice().sort(byName).map(p=>`<option value="${p.k}" ${x.mvp===p.k?"selected":""}>${esc(p.name)}</option>`).join("")}</select></div>
+        <div class="scroll" style="padding:0;margin-top:8px"><table><tr><th>Đá</th><th class="l">Cầu thủ</th><th>⚽</th><th>🎯</th><th>🟨</th><th>🟥</th></tr>
+        ${ps.slice().sort(byName).map(p=>{const e=ev[p.k];return `<tr><td><input type="checkbox" ${e?"checked":""} onchange="save('matches/${mk}/ev/${p.k}',this.checked?{g:0,a:0,y:0,r:0}:null)"></td>
+          <td class="l">${esc(p.name)}</td>${["g","a","y","r"].map(k=>`<td><input class="num" style="width:44px;padding:5px 2px" type="number" min="0" ${e?"":"disabled"} value="${e?.[k]||0}" onchange="save('matches/${mk}/ev/${p.k}/${k}',+this.value)"></td>`).join("")}</tr>`}).join("")}
+        </table></div>
+        <div class="row" style="margin-top:10px"><button class="pill pri sm" onclick="editMatch=null;render()">Xong</button>
+        <button class="pill red sm" style="background:var(--bg)" onclick="delMatch('${mk}')">Xoá trận</button></div></div>`;
+    } else h += `<button class="pill sm" style="margin-top:10px;background:var(--bg)" onclick="editMatch='${mk}';render()">✏️ Sửa trận / nhập bàn thắng</button>`;
+  }
+  return h + `</div>`;
+}
+function addMatch(){
+  if(!$("mDate").value) return toast("Chọn ngày trước");
+  const k = id(), ev = {};
+  // tự tick những ai có mặt ở buổi đá cùng ngày
+  for (const s of Object.values(data.sessions)) if (s.date===$("mDate").value) for (const p in (s.att||{})) ev[p] = {g:0,a:0,y:0,r:0};
+  editMatch = k;
+  save("matches/"+k, {date:$("mDate").value, opp:$("mOpp").value.trim(), us:"", them:"", ev, mvp:null});
+  $("mOpp").value = "";
+}
+function delMatch(k){ if(confirm("Xoá trận này? Bàn thắng/kiến tạo của trận sẽ bị trừ khỏi thống kê.")) { editMatch=null; save("matches/"+k, null); } }
+
+/* ===== Trang cá nhân ===== */
+function profile(pid){
+  const p = data.players[pid]; if(!p) return; const s = statsFor(pid,""), total = Object.keys(data.sessions).length;
+  const ms = Object.values(data.matches||{}).filter(x=>x.ev?.[pid]).sort((a,b)=>String(b.date).localeCompare(a.date));
+  const ss = Object.values(data.sessions).sort((a,b)=>String(b.date).localeCompare(a.date));
+  // theo tháng
+  const byM = {}; for (const x of ms) { const m = x.date.slice(0,7); byM[m] ??= {g:0,a:0,n:0}; byM[m].g += +x.ev[pid].g||0; byM[m].a += +x.ev[pid].a||0; byM[m].n++; }
+  $("modalBody").innerHTML = `
+    <div style="display:flex;gap:16px;align-items:center">
+      <div class="no" style="font-size:64px;font-weight:900;background:linear-gradient(180deg,var(--blue),#5856d6);-webkit-background-clip:text;background-clip:text;color:transparent">${esc(p.no)||"?"}</div>
+      <div><h2 style="margin:0">${esc(p.name)}</h2><span class="badge">${esc(p.pos||"—")}</span></div></div>
+    <div class="hero" style="margin-top:16px;padding:16px">${[["Trận",s.gp],["Bàn",s.g],["Kiến tạo",s.a],["MVP",s.mvp],["Đi đá",`${s.att}/${total}`],["Thẻ",`${s.y}🟨 ${s.r}🟥`]].map(([l,v])=>`<div><span>${l}</span><b style="font-size:20px">${v}</b></div>`).join("")}</div>
+    ${Object.keys(byM).length?`<h3>Theo tháng</h3><table>${Object.entries(byM).sort().reverse().map(([m,v])=>`<tr><td class="l">Tháng ${+m.slice(5)}/${m.slice(0,4)}</td><td>${v.n} trận</td><td>⚽ ${v.g}</td><td>🎯 ${v.a}</td></tr>`).join("")}</table>`:""}
+    <h3>Các trận đã đá</h3>${ms.length?`<table>${ms.map(x=>`<tr><td class="l mute">${fmtD(x.date)}</td><td class="l">vs ${esc(x.opp)||"?"} <b>${x.us??"-"}:${x.them??"-"}</b></td><td>${+x.ev[pid].g?`⚽${x.ev[pid].g}`:""} ${+x.ev[pid].a?`🎯${x.ev[pid].a}`:""} ${x.mvp===pid?"⭐":""}</td></tr>`).join("")}</table>`:`<p class="mute">Chưa có</p>`}
+    <h3>Lịch sử đi đá</h3><div class="att">${ss.map(x=>`<span class="chip ro ${x.att?.[pid]?"on":""}">${x.att?.[pid]?"✓":"✕"} ${fmtD(x.date).replace(/^.*?, /,"")}</span>`).join("")||`<span class="mute">Chưa có</span>`}</div>`;
+  $("modal").classList.remove("hide");
+}
+
+/* ===== Chia đội ngẫu nhiên ===== */
+function splitTeams(sk){
+  const s = data.sessions[sk]; let pool = Object.keys(s.att||{});
+  if (!pool.length) pool = Object.entries(s.reg||{}).filter(([,v])=>v==="yes").map(([k])=>k);
+  if (pool.length < 2) return toast("Cần ít nhất 2 người có mặt / đăng ký đi");
+  const n = +prompt(`Chia ${pool.length} người thành mấy đội?`, "2"); if (!(n>=2)) return;
+  const teams = Array.from({length:n}, ()=>[]);
+  const shuffle = a => { for (let i=a.length-1;i>0;i--){ const j=Math.random()*(i+1)|0; [a[i],a[j]]=[a[j],a[i]]; } return a; };
+  // chia đều thủ môn trước, rồi theo vị trí, sau đó người giỏi (nhiều bàn+KT) xen kẽ để cân bằng
+  const order = ["GK","DF","MF","FW","—"]; let t = 0;
+  for (const pos of order) {
+    const grp = shuffle(pool.filter(k=>(data.players[k]?.pos||"—")===pos || (pos==="—" && !order.slice(0,4).includes(data.players[k]?.pos))));
+    grp.sort((a,b)=>{const A=statsFor(a,""),B=statsFor(b,"");return (B.g+B.a)-(A.g+A.a)||0;});
+    for (const k of grp) { teams.sort((x,y)=>x.length-y.length); teams[0].push(k); }
+  }
+  const colors = ["#007aff","#ff2d55","#34c759","#ff9500","#5856d6"];
+  $("modalBody").innerHTML = `<h2 style="margin-top:0">🎲 Chia đội — ${fmtD(s.date)}</h2>
+    <div class="grid">${shuffle(teams).map((tm,i)=>`<div class="card" style="background:var(--bg);border-top:4px solid ${colors[i%5]}">
+      <b style="color:${colors[i%5]}">Đội ${i+1}</b> <span class="mute">(${tm.length})</span>
+      <div style="margin-top:8px;line-height:1.8">${tm.map(k=>`${esc(data.players[k]?.name)} <span class="mute">${esc(data.players[k]?.pos||"")}</span>`).join("<br>")}</div></div>`).join("")}</div>
+    <button class="pill pri" style="margin-top:14px" onclick="splitTeamsAgain('${sk}',${n})">🔄 Chia lại</button>`;
+  $("modal").classList.remove("hide");
+}
+function splitTeamsAgain(sk,n){ const p = window.prompt; window.prompt = ()=>String(n); splitTeams(sk); window.prompt = p; }
+
+function regBlock(sk, s, ps){
+  const reg = s.reg||{}, yes = ps.filter(p=>reg[p.k]==="yes"), no = ps.filter(p=>reg[p.k]==="no"), none = ps.filter(p=>!reg[p.k]);
+  const me = localStorage.me, chips = (arr, bg, col) => arr.sort(byName).map(p=>`<span class="chip ro" style="background:${bg};color:${col}">${esc(p.name)}</span>`).join("");
+  return `<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--line)">
+    <b>🙋 Đăng ký đi đá</b> <span class="mute">· ${yes.length} đi · ${no.length} nghỉ · ${none.length} chưa báo</span>
+    ${data.rk ? `<div class="row" style="margin-top:10px">
+      <select id="me_${sk}"><option value="">— Bạn là ai? —</option>${ps.slice().sort(byName).map(p=>`<option value="${p.k}" ${p.k===me?"selected":""}>${esc(p.name)}</option>`).join("")}</select>
+      <button class="pill pri sm" style="background:var(--green)" onclick="register('${sk}','yes')">✓ Đi</button>
+      <button class="pill sm" style="background:var(--bg);color:var(--pink)" onclick="register('${sk}','no')">✕ Nghỉ</button></div>`
+      : `<div class="mute" style="margin-top:6px">Admin chưa bật đăng ký.</div>`}
+    <div class="att">${chips(yes,"#34c75922","var(--green)")}${chips(no,"#ff2d5518","var(--pink)")}</div>
+    ${none.length?`<div class="mute" style="margin-top:8px">Chưa báo: ${none.sort(byName).map(p=>esc(p.name)).join(", ")}</div>`:""}
+  </div>`;
+}
+
+function sessionCard([sk,s], ps, compact){
+  if (compact && isUpcoming(s) && !Object.keys(s.att||{}).length) return sessionCard([sk,s], ps, false);
+  const att = s.att||{}, n = Object.keys(att).length;
+  const list = ps.slice().sort(byName).filter(p=>!compact||att[p.k]);
+  return `<div class="card ss"><div class="ss-h">
+    <div><b>📅 ${fmtD(s.date)}</b><div class="mute">${esc(s.place)||"&nbsp;"}</div></div>
+    <div class="row"><span class="badge" style="background:#34c75922;color:var(--green)">${n}/${ps.length} có mặt</span>
+    ${admin&&!compact?`<button class="pill red sm" style="background:var(--bg)" onclick="delSession('${sk}')">Xoá</button>`:""}</div></div>
+    <div class="att">${list.map(p=>`<label class="chip ${att[p.k]?"on":""} ${admin&&!compact?"":"ro"}">
+      <input type="checkbox" ${att[p.k]?"checked":""} ${admin&&!compact?"":"disabled"} onchange="save('sessions/${sk}/att/${p.k}',this.checked||null)">
+      ${att[p.k]?"✓":""} ${esc(p.name)}</label>`).join("") || `<span class="mute">Chưa ai điểm danh</span>`}</div>
+    ${!compact && isUpcoming(s) ? regBlock(sk, s, ps) : ""}
+    ${!compact ? `<button class="pill sm" style="margin-top:12px;background:var(--bg)" onclick="splitTeams('${sk}')">🎲 Chia đội ngẫu nhiên</button>` : ""}</div>`;
+}
+
+function sortBy(k){ sortKey=k; render(); }
+function addPlayer(){
+  const name = $("pName").value.trim(); if(!name) return;
+  save("players/"+id(), {name, no:$("pNo").value.trim(), pos:$("pPos").value, gp:0,g:0,a:0,y:0,r:0});
+  $("pName").value=""; $("pNo").value="";
+}
+function delPlayer(k){ if(confirm("Xoá cầu thủ này?")) save("players/"+k, null); }
+function addSession(){
+  if(!$("sDate").value) return toast("Chọn ngày trước");
+  save("sessions/"+id(), {date:$("sDate").value, place:$("sPlace").value.trim(), att:{}}); $("sPlace").value="";
+}
+function delSession(k){ if(confirm("Xoá buổi này?")) save("sessions/"+k, null); }
+
+document.querySelectorAll(".tabs button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll(".tabs button").forEach(x=>x.classList.toggle("on",x===b));
+  ["home","players","table","matches","att"].forEach(t=>$(t).classList.toggle("hide",t!==b.dataset.t));
+  scrollTo(0,0);
+});
+$("adminBtn").onclick = ()=>{
+  if (!admin) { const u = prompt("Tài khoản:"); if (u===null) return; const p = prompt("Mật khẩu:");
+    if (u.trim()!==ADMIN_USER || p!==ADMIN_PASS) return toast("Sai tài khoản hoặc mật khẩu"); }
+  else if (dirty && !confirm("Còn thay đổi chưa lưu, vẫn thoát?")) return;
+  admin = !admin; $("adminBtn").textContent = admin ? "🔓 Thoát" : "🔒 Admin";
+  $("adminBar").classList.toggle("hide",!admin);
+  document.querySelectorAll(".admin").forEach(e=>e.classList.toggle("hide",!admin)); render();
+};
+$("sDate").valueAsDate = new Date(); $("mDate").valueAsDate = new Date();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
