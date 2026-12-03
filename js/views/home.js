@@ -3,8 +3,8 @@ import { state, hasToken, isLocal } from "../store.js";
 import { user, isAdmin } from "../auth.js";
 import { icon, avatar, pname } from "../ui.js";
 import { esc, fmtCountdown, fmtShort } from "../utils.js";
-import { nextDate, status, regLists, kickoff, record, playerRows, hasScore, evt, pastDates } from "../domain.js";
-import { statusChip, regActions, crest, formDots, matchRow, fmtDeadline, skeleton, empty, standings } from "./shared.js";
+import { nextDate, status, regLists, kickoff, record, playerRows, hasScore, evt, pastDates, regNotYet } from "../domain.js";
+import { statusChip, regActions, crest, formDots, matchRow, fmtDeadline, fmtRegOpen, skeleton, empty, standings } from "./shared.js";
 
 const LEADERS = [
   ["g", "Vua phá lưới", "ball", "#e11d48", "bàn"],
@@ -39,7 +39,7 @@ export function renderHome() {
         <div class="mh-meta"><span>${icon("pin", 15)} ${esc(SCHEDULE.venue)}</span><span>${icon("clock", 15)} ${when}</span></div>
         ${st === "cancelled" ? "" : `<div class="mh-reg">
           <div class="progress"><i style="width:${Math.min(100, l.confirmed.length / max * 100)}%"></i></div>
-          <div class="row between mh-count"><span><b>${l.confirmed.length}</b>/${max} đã chốt${l.waitlist.length ? ` · ${l.waitlist.length} chờ` : ""}</span><span>Hạn chót ${fmtDeadline(k)}</span></div>
+          <div class="row between mh-count"><span><b>${l.confirmed.length}</b>/${max} đã chốt${l.waitlist.length ? ` · ${l.waitlist.length} chờ` : ""}</span><span>${regNotYet(k) ? `Mở đăng ký từ ${fmtRegOpen(k)}` : `Hạn chót ${fmtDeadline(k)}`}</span></div>
           ${regActions(k)}
         </div>`}
       </section>

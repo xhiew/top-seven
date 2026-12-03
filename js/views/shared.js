@@ -2,7 +2,7 @@ import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
 import { user } from "../auth.js";
 import { icon } from "../ui.js";
 import { esc, dayParts, fmtShort, fmtClock, dateKey } from "../utils.js";
-import { evt, status, result, hasScore, regOpen, regLists, regPosition, regOf, deadline } from "../domain.js";
+import { evt, status, result, hasScore, regOpen, regNotYet, regLists, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
 
 export const RES_TEXT = { W: "Thắng", D: "Hoà", L: "Thua" };
 export const RES_LETTER = { W: "T", D: "H", L: "B" };
@@ -11,7 +11,7 @@ export function statusChip(k) {
   const st = status(k);
   if (st === "done") { const r = result(evt(k)); return `<span class="chip res-${r}">${RES_TEXT[r]}</span>`; }
   const [c, t] = {
-    upcoming: regOpen(k) ? ["open", "Mở đăng ký"] : ["locked", "Đã chốt danh sách"],
+    upcoming: regNotYet(k) ? ["soon", "Chưa mở đăng ký"] : regOpen(k) ? ["open", "Mở đăng ký"] : ["locked", "Đã chốt danh sách"],
     live: ["live", "Đang diễn ra"],
     pending: ["pending", "Chờ kết quả"],
     cancelled: ["cancel", "Đã huỷ"],
@@ -43,6 +43,7 @@ export const crest = side => side === "us"
   : `<div class="crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</div>`;
 
 export const fmtDeadline = k => { const d = deadline(k); return `${fmtClock(d)} ${fmtShort(dateKey(d))}`; };
+export const fmtRegOpen = k => fmtShort(dateKey(regOpenAt(k)));
 
 export const skeleton = () => `<div class="page-head"><div class="sk" style="height:34px;width:200px"></div></div>
   <div class="sk" style="height:320px;border-radius:22px"></div><div class="sk" style="height:140px;margin-top:16px"></div>`;
@@ -71,6 +72,7 @@ export function regActions(k) {
   const u = user();
   if (!u) return `<button class="btn block" data-act="login">${icon("lock", 18)} Đăng nhập để đăng ký</button>`;
   if (u.role === "admin") return `<button class="btn block" data-act="manageReg" data-k="${k}">${icon("users", 18)} Quản lý đăng ký</button>`;
+  if (regNotYet(k)) return `<div class="reg-actions"><div class="mute sm">Mở đăng ký từ ${fmtRegOpen(k)}</div></div>`;
   const cur = regOf(k, u.id), pos = regPosition(k, u.id), open = regOpen(k);
   const text = pos?.list === "confirmed" ? `Bạn đã chốt · #${pos.i + 1}`
     : pos?.list === "waitlist" ? `Bạn đang chờ · #${pos.i + 1}`

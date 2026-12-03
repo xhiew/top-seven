@@ -13,6 +13,7 @@ export const SCHEDULE = {
 
 export const REGISTRATION = {
   maxPlayers: 12,             // vượt số này sẽ vào danh sách chờ
+  openDaysBefore: 5,          // chỉ mở đăng ký khi buổi đá còn cách bấy nhiêu ngày
   closeHoursBefore: 6,        // khoá đăng ký trước giờ đá bao nhiêu tiếng
 };
 
