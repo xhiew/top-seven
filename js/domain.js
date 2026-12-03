@@ -14,6 +14,8 @@ export const byName = (a, b) => String(a.name).localeCompare(String(b.name), "vi
 export const kickoff = k => fromKey(k, SCHEDULE.time);
 export const endTime = k => new Date(kickoff(k).getTime() + SCHEDULE.durationMin * 60000);
 export const deadline = k => new Date(kickoff(k).getTime() - REGISTRATION.closeHoursBefore * 3600000);
+// Mở đăng ký từ 00:00 của ngày cách buổi đá openDaysBefore ngày
+export const regOpenAt = k => addDays(fromKey(k), -REGISTRATION.openDaysBefore);
 export const evt = k => D().events[k] || {};
 export const ensureEvt = (d, k) => (d.events[k] ??= {});
 
@@ -48,7 +50,8 @@ export function status(k, now = new Date()) {
   if (now < endTime(k)) return "live";
   return "pending";
 }
-export const regOpen = (k, now = new Date()) => !evt(k).cancelled && now < deadline(k);
+export const regNotYet = (k, now = new Date()) => now < regOpenAt(k);
+export const regOpen = (k, now = new Date()) => !evt(k).cancelled && !regNotYet(k, now) && now < deadline(k);
 
 /* ===== Đăng ký: ai đăng ký trước được chốt trước, vượt giới hạn vào danh sách chờ ===== */
 export function regLists(k) {

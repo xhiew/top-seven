@@ -4,8 +4,8 @@ import { state } from "../store.js";
 import { isAdmin, myPid } from "../auth.js";
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
-import { evt, ensureEvt, status, hasScore, regLists, regOf, regOpen, mvpOf, mvpScore, byNameId, STAT_KEYS } from "../domain.js";
-import { statusChip, regActions, crest, fmtDeadline } from "./shared.js";
+import { evt, ensureEvt, status, hasScore, regLists, regOf, regOpen, regNotYet, mvpOf, mvpScore, byNameId, STAT_KEYS } from "../domain.js";
+import { statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
 import { openLogin } from "./account.js";
 
 const pos = id => state.data.players[id]?.pos;
@@ -38,7 +38,7 @@ function regSection(k) {
   const row = (x, i) => `<div class="li"><span class="idx">${i + 1}</span>${avatar(x.id, 34)}
     <div class="grow"><b>${pname(x.id)}${x.id === myPid() ? ` <span class="me-tag">Bạn</span>` : ""}</b><span class="mute sm">${x.t ? `Đăng ký lúc ${fmtTime(x.t)}` : ""}</span></div>${posBadge(pos(x.id))}</div>`;
   const pills = (arr, cls = "") => `<div class="pills">${arr.map(x => `<span class="pill ${cls}">${avatar(x.id, 24)}${pname(x.id)}</span>`).join("")}</div>`;
-  return `<div class="sheet-section"><h4><span>Đăng ký</span><span>Hạn chót ${fmtDeadline(k)}</span></h4><div class="card">${regActions(k)}</div></div>
+  return `<div class="sheet-section"><h4><span>Đăng ký</span><span>${regNotYet(k) ? `Mở từ ${fmtRegOpen(k)}` : `Hạn chót ${fmtDeadline(k)}`}</span></h4><div class="card">${regActions(k)}</div></div>
     <div class="sheet-section"><h4><span>Chính thức</span><span>${l.confirmed.length}/${max}</span></h4>
       ${l.confirmed.length ? `<div class="list">${l.confirmed.map(row).join("")}</div>` : `<div class="card empty">Chưa có ai đăng ký.</div>`}</div>
     ${l.waitlist.length ? `<div class="sheet-section"><h4><span>Danh sách chờ</span><span>${l.waitlist.length}</span></h4>
@@ -115,7 +115,7 @@ export const actions = {
   register({ k, v }) {
     const pid = myPid();
     if (!pid) return openLogin();
-    if (!regOpen(k)) return toast("Đã hết hạn đăng ký", "error");
+    if (!regOpen(k)) return toast(regNotYet(k) ? `Đăng ký mở từ ${fmtRegOpen(k)}` : "Đã hết hạn đăng ký", "error");
     if (regOf(k, pid) === v) return;
     const t = Date.now();
     if (!write(d => { (ensureEvt(d, k).reg ??= {})[pid] = { s: v, t }; }, `${state.data.players[pid]?.name} ${v === "yes" ? "đăng ký đi" : "báo nghỉ"} ${k}`)) return;
