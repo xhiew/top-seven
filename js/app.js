@@ -37,7 +37,7 @@ function header() {
   const u = user();
   const userBtn = !u
     ? `<button class="btn sm primary" data-act="login">${icon("user", 16)}<span class="hide-xs">Đăng nhập</span></button>`
-    : `<button class="user-btn" data-act="openMenu">${u.role === "admin" ? adminAvatar(30) : avatar(u.id, 30)}<span class="un">${u.role === "admin" ? "Admin" : pname(u.id)}</span></button>`;
+    : `<button class="user-btn" data-act="openMenu">${u.role === "admin" ? adminAvatar(30) : avatar(u.id, 30)}<span class="un">${u.role === "admin" ? "Manager" : pname(u.id)}</span></button>`;
   return `<div class="wrap hdr-inner">
     <button class="brand" data-act="tab" data-t="home"><div class="logo">iOS</div><div class="brand-t"><b>${teamHtml}</b><span>${esc(SCHEDULE.venue)}</span></div></button>
     <nav class="topnav">${navButtons(18)}</nav>

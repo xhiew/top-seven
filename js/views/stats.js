@@ -1,9 +1,9 @@
-import { MVP_POINTS } from "../config.js";
+import { MVP_POINTS, MATCH_POINTS } from "../config.js";
 import { state } from "../store.js";
 import { ui, bus, avatar } from "../ui.js";
 import { esc, monthLabel } from "../utils.js";
-import { playerRows, heldCount, months, byName } from "../domain.js";
-import { skeleton } from "./shared.js";
+import { playerRows, heldCount, months, byName, record } from "../domain.js";
+import { skeleton, standings } from "./shared.js";
 
 const COLS = [["pts", "Điểm"], ["gp", "Trận"], ["g", "Bàn"], ["a", "KT"], ["og", "PL"], ["mvp", "MVP"], ["rate", "Ra sân"]];
 
@@ -17,6 +17,9 @@ export function renderStats() {
   return `<div class="page-head"><div><h1>Thống kê</h1><p>${held} trận đã đá${m ? ` trong ${monthLabel(m).toLowerCase()}` : ""}</p></div>
     <select class="auto" data-change="month"><option value="">Toàn bộ</option>
       ${months().map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${monthLabel(x)}</option>`).join("")}</select></div>
+  <div class="section-title"><h2>Bảng điểm đối đầu</h2><span class="mute sm">Thắng ${MATCH_POINTS.W} · Hoà ${MATCH_POINTS.D} · Thua ${MATCH_POINTS.L}</span></div>
+  <div class="card table-card" style="margin-bottom:22px">${standings(record(m))}</div>
+  <div class="section-title"><h2>Cầu thủ</h2></div>
   <div class="card table-card"><div class="tbl-wrap"><table class="tbl">
     <thead><tr><th>#</th><th class="l ${key === "name" ? "on" : ""}" data-act="sort" data-key="name">Cầu thủ</th>
       ${COLS.map(([k, l]) => `<th class="${key === k ? "on" : ""}" data-act="sort" data-key="${k}">${l}</th>`).join("")}</tr></thead>

@@ -1,10 +1,10 @@
-import { SCHEDULE, REGISTRATION, TEAM, ACCOUNTS } from "../config.js";
+import { SCHEDULE, REGISTRATION, TEAM, ACCOUNTS, MATCH_POINTS } from "../config.js";
 import { state, hasToken, isLocal } from "../store.js";
 import { user, isAdmin } from "../auth.js";
 import { icon, avatar, pname } from "../ui.js";
 import { esc, fmtCountdown, fmtShort } from "../utils.js";
 import { nextDate, status, regLists, kickoff, record, playerRows, hasScore, evt, pastDates } from "../domain.js";
-import { statusChip, regActions, crest, formDots, matchRow, fmtDeadline, skeleton, empty } from "./shared.js";
+import { statusChip, regActions, crest, formDots, matchRow, fmtDeadline, skeleton, empty, standings } from "./shared.js";
 
 const LEADERS = [
   ["g", "Vua phá lưới", "ball", "#e11d48", "bàn"],
@@ -52,14 +52,8 @@ export function renderHome() {
 
     <div class="stack-lg">
       <section class="card">
-        <div class="row between"><h3>Thành tích đối đầu</h3><span class="mute sm">vs ${esc(SCHEDULE.opponent)}</span></div>
-        <div class="record">
-          <div><b>${rec.p}</b><span>Trận</span></div>
-          <div class="w"><b>${rec.w}</b><span>Thắng</span></div>
-          <div class="d"><b>${rec.d}</b><span>Hoà</span></div>
-          <div class="l"><b>${rec.l}</b><span>Thua</span></div>
-        </div>
-        <div class="kv"><span class="mute">Bàn thắng – thua</span><b>${rec.gf} – ${rec.ga}</b></div>
+        <div class="row between"><h3>Bảng điểm đối đầu</h3><span class="mute sm">Thắng ${MATCH_POINTS.W} · Hoà ${MATCH_POINTS.D} · Thua ${MATCH_POINTS.L}</span></div>
+        <div class="standings-wrap">${standings(rec)}</div>
         <div class="kv"><span class="mute">Phong độ 5 trận</span><div class="row" style="gap:4px">${formDots(rec.form)}</div></div>
       </section>
 

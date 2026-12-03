@@ -1,5 +1,5 @@
 // Nghiệp vụ: lịch, đăng ký, kết quả, thống kê, MVP, đội hình
-import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, MVP_POINTS } from "./config.js";
+import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, MVP_POINTS, MATCH_POINTS } from "./config.js";
 import { state } from "./store.js";
 import { dateKey, fromKey, addDays } from "./utils.js";
 
@@ -109,14 +109,17 @@ export const heldCount = (month = "") => activeEvents().filter(([k, e]) => (!mon
 export const playerRows = (month = "") => Object.entries(D().players).map(([id, p]) => ({ id, ...p, ...statsFor(id, month) }));
 export const months = () => [...new Set(activeEvents().filter(([, e]) => isHeld(e)).map(([k]) => k.slice(0, 7)))].sort().reverse();
 
-export function record() {
-  const done = activeEvents().filter(([, e]) => hasScore(e)).sort((a, b) => a[0].localeCompare(b[0]));
+// Thành tích đối đầu; pts/oppPts = điểm của đội mình / đối thủ (thắng 3, hoà 1, thua 0)
+export function record(month = "") {
+  const done = activeEvents().filter(([k, e]) => hasScore(e) && (!month || k.startsWith(month))).sort((a, b) => a[0].localeCompare(b[0]));
   const r = { p: done.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
   for (const [, e] of done) {
     r[{ W: "w", D: "d", L: "l" }[result(e)]]++;
     r.gf += e.us;
     r.ga += e.them;
   }
+  r.pts = r.w * MATCH_POINTS.W + r.d * MATCH_POINTS.D + r.l * MATCH_POINTS.L;
+  r.oppPts = r.l * MATCH_POINTS.W + r.d * MATCH_POINTS.D + r.w * MATCH_POINTS.L;
   r.form = done.slice(-5).map(([k, e]) => ({ k, res: result(e) }));
   return r;
 }

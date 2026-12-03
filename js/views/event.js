@@ -130,7 +130,7 @@ export const actions = {
       const reg = (ensureEvt(d, k).reg ??= {});
       if (v === "none") delete reg[pid];
       else reg[pid] = { s: v, t };
-    }, `Admin cập nhật đăng ký ${k}`);
+    }, `HLV Trưởng cập nhật đăng ký ${k}`);
     refreshSheet();
   },
 

@@ -245,6 +245,17 @@ main { padding: 4px 16px 28px; }
 .tbl .top1 .rank { color: #eab308; } .tbl .top2 .rank { color: #94a3b8; } .tbl .top3 .rank { color: #c2410c; }
 .tbl .who { display: flex; align-items: center; gap: 10px; }
 .tbl td.hl { font-weight: 800; color: var(--brand); }
+.standings-wrap { margin: 12px -16px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.standings th, .standings td { padding: 10px 8px; }
+.standings tbody tr { cursor: default; }
+.standings tbody tr:hover { background: none; }
+.standings tr.us td { background: var(--brand-soft); }
+.standings td.hl { font-size: 16px; }
+.standings .who b { max-width: 150px; }
+@media (max-width: 520px) { .standings .hide-sm { display: none; } .standings th, .standings td { padding: 10px 5px; } .standings .who b { max-width: 105px; } }
+.mini-crest { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 900; flex: none; }
+.mini-crest.us { background: linear-gradient(135deg, #3b82f6, #8b5cf6); }
+.mini-crest.them { background: linear-gradient(135deg, #4ade80, #15803d); font-size: 13px; }
 
 /* ===== Sheet ===== */
 .sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }

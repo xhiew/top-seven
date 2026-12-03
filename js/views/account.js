@@ -14,7 +14,7 @@ function loginSheet() {
     return `${sheetHead("Đăng nhập", "Bạn là ai?")}
     <div class="acc-grid">
       ${ids.map(id => `<button class="acc" data-act="pickAcc" data-id="${id}">${avatar(id, 48)}<span>${pname(id)}</span></button>`).join("")}
-      <button class="acc" data-act="pickAcc" data-id="admin">${adminAvatar(48)}<span>Quản trị viên</span></button>
+      <button class="acc" data-act="pickAcc" data-id="admin">${adminAvatar(48)}<span>${ACCOUNTS.admin.name}</span></button>
     </div>`;
   }
   const isAdm = pick === "admin";
@@ -36,8 +36,9 @@ function menuSheet() {
   const adm = u.role === "admin";
   return `${sheetHead("Tài khoản")}
   <div class="list">
-    <div class="li">${adm ? adminAvatar(44) : avatar(u.id, 44)}<div class="grow"><b>${adm ? ACCOUNTS.admin.name : pname(u.id)}</b><span class="mute sm">${adm ? "Quản trị viên · toàn quyền" : "Cầu thủ"}</span></div></div>
-    ${!adm ? `<button class="li" data-act="openPlayer" data-id="${u.id}">${icon("user")}<span class="grow">Hồ sơ của tôi</span>${icon("chevronRight", 16)}</button>` : ""}
+    <div class="li">${adm ? adminAvatar(44) : avatar(u.id, 44)}<div class="grow"><b>${adm ? ACCOUNTS.admin.name : pname(u.id)}</b><span class="mute sm">${adm ? "Manager · toàn quyền" : "Cầu thủ"}</span></div></div>
+    ${!adm ? `<button class="li" data-act="openPlayer" data-id="${u.id}">${icon("user")}<span class="grow">Hồ sơ của tôi</span>${icon("chevronRight", 16)}</button>
+      <button class="li" data-act="changePin">${icon("lock")}<span class="grow">Đổi mã PIN</span>${icon("chevronRight", 16)}</button>` : ""}
     ${adm ? `<button class="li" data-act="openSettings">${icon("settings")}<span class="grow">Cài đặt đồng bộ</span>${hasToken() ? "" : `<span class="chip st-pending">Chưa cài</span>`}${icon("chevronRight", 16)}</button>` : ""}
     <button class="li" data-act="reload">${icon("refresh")}<span class="grow">Tải lại dữ liệu</span></button>
     <button class="li danger" data-act="logout">${icon("logout")}<span class="grow">Đăng xuất</span></button>
@@ -45,7 +46,7 @@ function menuSheet() {
 }
 
 function settingsSheet() {
-  return `${sheetHead("Cài đặt đồng bộ", "Quản trị")}
+  return `${sheetHead("Cài đặt đồng bộ", "Manager")}
   <div class="card stack">
     <div class="row between"><b>Token GitHub</b>${hasToken() ? `<span class="chip st-open">Đã cài</span>` : `<span class="chip st-pending">Chưa cài</span>`}</div>
     <p class="mute sm" style="margin:0">Dữ liệu lưu trong <code>data.json</code> của repo <b>${REPO || "(đang chạy local)"}</b>. Token được dùng chung để mọi tài khoản ghi được dữ liệu.</p>

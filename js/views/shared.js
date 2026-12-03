@@ -23,6 +23,21 @@ export const formDots = form => form.length
   ? form.map(f => `<span class="fd res-${f.res}" title="${fmtShort(f.k)}">${RES_LETTER[f.res]}</span>`).join("")
   : `<span class="mute sm">Chưa có trận</span>`;
 
+// Bảng điểm 2 đội: đội nhiều điểm hơn đứng trên
+export function standings(r) {
+  const rows = [
+    { side: "us", name: TEAM.short, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts },
+    { side: "them", name: SCHEDULE.opponent, w: r.l, d: r.d, l: r.w, gf: r.ga, ga: r.gf, pts: r.oppPts },
+  ].sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga));
+  const gd = x => (x > 0 ? `+${x}` : x);
+  return `<div class="tbl-wrap"><table class="tbl standings">
+    <thead><tr><th>#</th><th class="l">Đội</th><th>Tr</th><th>T</th><th>H</th><th>B</th><th class="hide-sm">BT-BB</th><th>HS</th><th>Điểm</th></tr></thead>
+    <tbody>${rows.map((x, i) => `<tr class="${x.side}"><td class="rank">${i + 1}</td>
+      <td class="l"><div class="who"><span class="mini-crest ${x.side}">${x.side === "us" ? "iOS" : esc(SCHEDULE.opponent.trim()[0] || "?")}</span><b class="ellipsis">${esc(x.name)}</b></div></td>
+      <td>${r.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td class="hide-sm">${x.gf}-${x.ga}</td><td>${gd(x.gf - x.ga)}</td><td class="hl">${x.pts}</td></tr>`).join("")}</tbody>
+  </table></div>`;
+}
+
 export const crest = side => side === "us"
   ? `<div class="crest us">iOS</div>`
   : `<div class="crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</div>`;

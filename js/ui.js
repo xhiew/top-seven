@@ -64,7 +64,7 @@ export function toast(msg, type = "") {
 /* ===== Ghi dữ liệu kèm thông báo khi chưa cài token ===== */
 export function write(fn, msg) {
   if (mutate(fn, msg)) return true;
-  toast(isAdmin() ? "Chưa cài token đồng bộ, mở Tài khoản → Cài đặt" : "Admin chưa bật đồng bộ dữ liệu", "error");
+  toast(isAdmin() ? "Chưa cài token đồng bộ, mở Tài khoản → Cài đặt" : "HLV Trưởng chưa bật đồng bộ dữ liệu", "error");
   return false;
 }
 

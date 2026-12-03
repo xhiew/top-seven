@@ -16,6 +16,9 @@ export const REGISTRATION = {
   closeHoursBefore: 6,        // khoá đăng ký trước giờ đá bao nhiêu tiếng
 };
 
+// Bảng điểm giữa 2 đội
+export const MATCH_POINTS = { W: 3, D: 1, L: 0 };
+
 // MVP tự tính: điểm = bàn × g + kiến tạo × a + phản lưới × og
 export const MVP_POINTS = { g: 3, a: 2, og: -2 };
 
@@ -25,9 +28,10 @@ export const POSITIONS = { GK: "Thủ môn", DF: "Hậu vệ", MF: "Tiền vệ"
 export const FORMATIONS = { "2-3-1": [2, 3, 1], "3-2-1": [3, 2, 1], "3-1-2": [3, 1, 2], "2-2-2": [2, 2, 2] };
 export const DEFAULT_FORMATION = "2-3-1";
 
-// Tài khoản cố định. Key = id cầu thủ trong data.json, PIN 4 số.
+// Tài khoản cố định. Key = id cầu thủ trong data.json, PIN mặc định 4 số.
+// Cầu thủ đổi PIN trong app thì PIN mới ghi đè PIN ở đây; admin "Đặt lại PIN" sẽ quay về PIN ở đây.
 export const ACCOUNTS = {
-  admin: { name: "Quản trị viên", pin: "2468", role: "admin" },
+  admin: { name: "HLV Trưởng", pin: "1111", role: "admin" },
   p1: { pin: "1011", role: "player" },
   p2: { pin: "1017", role: "player" },
   p3: { pin: "1009", role: "player" },

@@ -31,6 +31,7 @@ function normalize(d) {
   d = d && typeof d === "object" ? d : {};
   d.players ??= {};
   d.events ??= {};
+  d.pins ??= {};
   for (const s of Object.values(d.sessions || {})) {
     if (!s?.date) continue;
     const e = (d.events[s.date] ??= {});

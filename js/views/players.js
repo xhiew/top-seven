@@ -1,8 +1,8 @@
 // Danh sách cầu thủ, hồ sơ cá nhân, thêm/sửa/xoá
-import { SCHEDULE, POSITIONS } from "../config.js";
+import { SCHEDULE, POSITIONS, ACCOUNTS } from "../config.js";
 import { state } from "../store.js";
-import { isAdmin, myPid, canEditPlayer, hasAccount } from "../auth.js";
-import { icon, avatar, pname, posBadge, openSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
+import { isAdmin, myPid, canEditPlayer, hasAccount, usesCustomPin, checkPin, hashPin, DEFAULT_NEW_PIN } from "../auth.js";
+import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
 import { esc, uid, fmtShort, fromKey } from "../utils.js";
 import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName } from "../domain.js";
 import { skeleton, empty } from "./shared.js";
@@ -50,8 +50,36 @@ function profileSheet(id) {
     </div>
     ${hist.length ? `<div class="sheet-section"><h4>Lịch sử ra sân</h4><div class="hist">
       ${hist.map(k => `<span class="${evt(k).pl?.[id] ? "on" : ""}" title="${fmtShort(k)}">${fromKey(k).getDate()}</span>`).join("")}</div></div>` : ""}
-    ${isAdmin() && !hasAccount(id) ? `<p class="mute sm">Cầu thủ này chưa có tài khoản đăng nhập. Thêm dòng <code>${esc(id)}: { pin: "xxxx", role: "player" },</code> vào <code>js/config.js</code>.</p>` : ""}`;
+    ${pinSection(id)}`;
   };
+}
+
+/* ===== Quản lý PIN ===== */
+function pinSection(id) {
+  if (myPid() === id) {
+    return `<div class="sheet-section"><h4>Bảo mật</h4><div class="list">
+      <button class="li" data-act="changePin">${icon("lock")}<div class="grow"><b>Đổi mã PIN</b><span class="mute sm">${usesCustomPin(id) ? "Bạn đã đặt PIN riêng" : "Đang dùng PIN mặc định"}</span></div>${icon("chevronRight", 16)}</button>
+    </div></div>`;
+  }
+  if (!isAdmin()) return "";
+  const def = ACCOUNTS[id]?.role === "player" ? ACCOUNTS[id].pin : null;
+  const statusText = !hasAccount(id) ? "Chưa có tài khoản đăng nhập"
+    : usesCustomPin(id) ? "Cầu thủ đã tự đổi PIN" : `Đang dùng PIN mặc định: <b>${def}</b>`;
+  const canReset = !hasAccount(id) || usesCustomPin(id);
+  return `<div class="sheet-section"><h4>Mã PIN</h4><div class="list"><div class="li">${icon("lock")}
+    <div class="grow"><b>Tài khoản đăng nhập</b><span class="mute sm">${statusText}</span></div>
+    ${canReset ? `<button class="btn sm" data-act="resetPin" data-id="${id}">${icon("refresh", 16)} ${hasAccount(id) ? "Đặt lại PIN" : "Cấp PIN"}</button>` : ""}
+  </div></div></div>`;
+}
+
+function changePinSheet() {
+  const f = (name, label) => `<label class="field">${label}<input name="${name}" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="off" required></label>`;
+  return `<form data-form="changePin" class="stack">
+    ${sheetHead("Đổi mã PIN", pname(myPid()))}
+    ${f("cur", "PIN hiện tại")}${f("next", "PIN mới (4 chữ số)")}${f("again", "Nhập lại PIN mới")}
+    <p class="mute sm" style="margin:0">Sau khi đổi, các máy khác đang đăng nhập tài khoản của bạn sẽ bị đăng xuất. Quên PIN thì nhờ HLV Trưởng đặt lại.</p>
+    <div class="sheet-actions"><button class="btn primary block" type="submit">Lưu PIN mới</button></div>
+  </form>`;
 }
 
 function editSheet(id) {
@@ -79,6 +107,20 @@ export const actions = {
   openPlayer({ id }) { openSheet(profileSheet(id)); },
   editPlayer({ id }) { if (canEditPlayer(id)) openSheet(editSheet(id)); },
   addPlayer() { if (isAdmin()) openSheet(editSheet(null)); },
+  changePin() { if (myPid()) openSheet(changePinSheet); },
+  async resetPin({ id }) {
+    if (!isAdmin()) return;
+    const p = state.data.players[id], def = ACCOUNTS[id]?.role === "player" ? ACCOUNTS[id].pin : DEFAULT_NEW_PIN;
+    if (!(await confirmDialog({ title: `${hasAccount(id) ? "Đặt lại" : "Cấp"} PIN cho ${p?.name}?`, message: `PIN mới sẽ là ${def}. Cầu thủ đang đăng nhập trên máy khác sẽ bị đăng xuất.`, ok: "Đồng ý" }))) return;
+    const h = hashPin(id, def);
+    if (!write(d => {
+      d.pins ??= {};
+      if (ACCOUNTS[id]?.role === "player") delete d.pins[id];
+      else d.pins[id] = h;
+    }, `HLV Trưởng đặt lại PIN cho ${p?.name}`)) return;
+    toast(`PIN của ${p?.name} giờ là ${def}`, "success");
+    refreshSheet();
+  },
   async deletePlayer({ id }) {
     if (!isAdmin()) return;
     const name = state.data.players[id]?.name;
@@ -88,6 +130,20 @@ export const actions = {
 };
 
 export const forms = {
+  changePin(fd) {
+    const id = myPid();
+    if (!id) return;
+    const cur = String(fd.get("cur") || ""), next = String(fd.get("next") || ""), again = String(fd.get("again") || "");
+    if (!checkPin(id, cur)) return toast("PIN hiện tại không đúng", "error");
+    if (!/^\d{4}$/.test(next)) return toast("PIN mới phải gồm đúng 4 chữ số", "error");
+    if (next !== again) return toast("Nhập lại PIN mới chưa khớp", "error");
+    if (next === cur) return toast("PIN mới trùng PIN cũ", "error");
+    const h = hashPin(id, next), prevSession = localStorage.session;
+    localStorage.session = JSON.stringify({ id, v: h });   // giữ máy này đăng nhập với PIN mới
+    if (!write(d => { (d.pins ??= {})[id] = h; }, `${state.data.players[id]?.name} đổi PIN`)) { localStorage.session = prevSession; return; }
+    toast("Đã đổi PIN", "success");
+    backSheet();
+  },
   savePlayer(fd, f) {
     const id = f.dataset.id, admin = isAdmin();
     if (id ? !canEditPlayer(id) : !admin) return;
