@@ -1,0 +1,165 @@
+// Nghiệp vụ: lịch, đăng ký, kết quả, thống kê, MVP, đội hình
+import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, MVP_POINTS } from "./config.js";
+import { state } from "./store.js";
+import { dateKey, fromKey, addDays } from "./utils.js";
+
+const D = () => state.data;
+export const STAT_KEYS = ["g", "a", "og"];
+
+export const pnameRaw = id => String(D().players[id]?.name || "?");
+export const byNameId = (a, b) => pnameRaw(a).localeCompare(pnameRaw(b), "vi");
+export const byName = (a, b) => String(a.name).localeCompare(String(b.name), "vi");
+
+/* ===== Lịch ===== */
+export const kickoff = k => fromKey(k, SCHEDULE.time);
+export const endTime = k => new Date(kickoff(k).getTime() + SCHEDULE.durationMin * 60000);
+export const deadline = k => new Date(kickoff(k).getTime() - REGISTRATION.closeHoursBefore * 3600000);
+export const evt = k => D().events[k] || {};
+export const ensureEvt = (d, k) => (d.events[k] ??= {});
+
+const alignToWeekday = d => addDays(d, (SCHEDULE.weekday - d.getDay() + 7) % 7);
+const seasonStart = () => alignToWeekday(fromKey(SCHEDULE.seasonStart));
+
+export function nextDate(now = new Date()) {
+  let d = alignToWeekday(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
+  while (endTime(dateKey(d)) <= now) d = addDays(d, 7);
+  if (d < seasonStart()) d = seasonStart();
+  return dateKey(d);
+}
+export const upcomingDates = (n = 4) => {
+  const first = fromKey(nextDate());
+  return Array.from({ length: n }, (_, i) => dateKey(addDays(first, i * 7)));
+};
+export function pastDates() {
+  const next = nextDate(), res = new Set();
+  for (let d = seasonStart(); dateKey(d) < next; d = addDays(d, 7)) res.add(dateKey(d));
+  for (const k of Object.keys(D().events)) if (k < next) res.add(k);
+  return [...res].sort().reverse();
+}
+
+/* ===== Trạng thái & kết quả ===== */
+export const hasScore = e => Number.isFinite(e.us) && Number.isFinite(e.them);
+export const result = e => !hasScore(e) ? null : e.us > e.them ? "W" : e.us < e.them ? "L" : "D";
+export function status(k, now = new Date()) {
+  const e = evt(k);
+  if (e.cancelled) return "cancelled";
+  if (hasScore(e)) return "done";
+  if (now < kickoff(k)) return "upcoming";
+  if (now < endTime(k)) return "live";
+  return "pending";
+}
+export const regOpen = (k, now = new Date()) => !evt(k).cancelled && now < deadline(k);
+
+/* ===== Đăng ký: ai đăng ký trước được chốt trước, vượt giới hạn vào danh sách chờ ===== */
+export function regLists(k) {
+  const reg = evt(k).reg || {}, players = D().players;
+  const valid = Object.entries(reg).filter(([p]) => players[p]);
+  const yes = valid.filter(([, v]) => v.s === "yes").sort((a, b) => (a[1].t || 0) - (b[1].t || 0)).map(([id, v]) => ({ id, t: v.t }));
+  const max = REGISTRATION.maxPlayers;
+  return {
+    confirmed: yes.slice(0, max),
+    waitlist: yes.slice(max),
+    out: valid.filter(([, v]) => v.s === "no").map(([id, v]) => ({ id, t: v.t })),
+    none: Object.keys(players).filter(p => !reg[p]).sort(byNameId).map(id => ({ id })),
+  };
+}
+export const regOf = (k, pid) => evt(k).reg?.[pid]?.s || null;
+export function regPosition(k, pid) {
+  const l = regLists(k);
+  let i = l.confirmed.findIndex(x => x.id === pid);
+  if (i >= 0) return { list: "confirmed", i };
+  i = l.waitlist.findIndex(x => x.id === pid);
+  return i >= 0 ? { list: "waitlist", i } : null;
+}
+
+/* ===== MVP tự tính theo điểm ===== */
+export const mvpScore = x => STAT_KEYS.reduce((s, k) => s + MVP_POINTS[k] * (+x?.[k] || 0), 0);
+// Điểm cao nhất; hoà điểm → nhiều bàn hơn → nhiều kiến tạo hơn; vẫn hoà → đồng MVP
+export function mvpOf(e) {
+  if (e.cancelled) return [];
+  const cands = Object.entries(e.pl || {})
+    .filter(([id]) => D().players[id])
+    .map(([id, x]) => ({ id, s: mvpScore(x), g: +x.g || 0, a: +x.a || 0 }))
+    .filter(c => c.s > 0);
+  if (!cands.length) return [];
+  cands.sort((x, y) => y.s - x.s || y.g - x.g || y.a - x.a);
+  const top = cands[0];
+  return cands.filter(c => c.s === top.s && c.g === top.g && c.a === top.a).map(c => c.id);
+}
+
+/* ===== Thống kê ===== */
+const activeEvents = () => Object.entries(D().events).filter(([, e]) => !e.cancelled);
+const isHeld = e => hasScore(e) || Object.keys(e.pl || {}).length > 0;
+
+// played = số trận ra sân thực tế; gp/g/a/og "Toàn bộ" cộng thêm phần điều chỉnh tay
+export function statsFor(pid, month = "") {
+  const p = D().players[pid] || {}, o = { gp: 0, g: 0, a: 0, og: 0, mvp: 0, played: 0, pts: 0 };
+  for (const [k, e] of activeEvents()) {
+    if (month && !k.startsWith(month)) continue;
+    const x = e.pl?.[pid];
+    if (x) { o.played++; for (const s of STAT_KEYS) o[s] += +x[s] || 0; }
+    if (mvpOf(e).includes(pid)) o.mvp++;
+  }
+  o.gp = o.played;
+  if (!month) for (const s of ["gp", ...STAT_KEYS]) o[s] += +p[s] || 0;
+  o.pts = mvpScore(o);
+  return o;
+}
+export const heldCount = (month = "") => activeEvents().filter(([k, e]) => (!month || k.startsWith(month)) && isHeld(e)).length;
+export const playerRows = (month = "") => Object.entries(D().players).map(([id, p]) => ({ id, ...p, ...statsFor(id, month) }));
+export const months = () => [...new Set(activeEvents().filter(([, e]) => isHeld(e)).map(([k]) => k.slice(0, 7)))].sort().reverse();
+
+export function record() {
+  const done = activeEvents().filter(([, e]) => hasScore(e)).sort((a, b) => a[0].localeCompare(b[0]));
+  const r = { p: done.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
+  for (const [, e] of done) {
+    r[{ W: "w", D: "d", L: "l" }[result(e)]]++;
+    r.gf += e.us;
+    r.ga += e.them;
+  }
+  r.form = done.slice(-5).map(([k, e]) => ({ k, res: result(e) }));
+  return r;
+}
+
+/* ===== Đội hình ===== */
+export const formationOf = e => FORMATIONS[e.lu?.f] ? e.lu.f : DEFAULT_FORMATION;
+
+// Toạ độ % trên sân dọc, khung thành nhà ở dưới
+export function slots(f) {
+  const rows = FORMATIONS[f] || FORMATIONS[DEFAULT_FORMATION];
+  const out = [{ x: 50, y: 89, role: "GK" }], top = 17, bottom = 69;
+  rows.forEach((n, ri) => {
+    const y = rows.length === 1 ? 45 : bottom - (bottom - top) * ri / (rows.length - 1);
+    const role = ri === 0 ? "DF" : ri === rows.length - 1 ? "FW" : "MF";
+    for (let i = 0; i < n; i++) out.push({ x: (i + 1) / (n + 1) * 100, y, role });
+  });
+  return out;
+}
+
+export function autoLineup(k, f) {
+  const ss = slots(f), pool = regLists(k).confirmed.map(x => x.id), res = {}, used = new Set();
+  const pos = id => D().players[id]?.pos;
+  const fill = test => ss.forEach((s, i) => {
+    if (res[i]) return;
+    const c = pool.find(id => !used.has(id) && test(id, s));
+    if (c) { res[i] = c; used.add(c); }
+  });
+  fill((id, s) => pos(id) === s.role);                    // đúng vị trí sở trường
+  fill((id, s) => s.role !== "GK" && pos(id) !== "GK");   // cầu thủ chưa chọn vị trí vào sân
+  fill(() => true);                                       // còn trống thì ai cũng được
+  return res;
+}
+
+export function splitTeams(pool, n) {
+  const teams = Array.from({ length: n }, () => []);
+  const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const order = ["GK", "DF", "MF", "FW"], pos = id => D().players[id]?.pos;
+  const score = id => statsFor(id).pts;
+  // chia đều theo vị trí, người có điểm cao được rải đều giữa các đội
+  for (const p of [...order, null]) {
+    const grp = shuffle(pool.filter(id => p ? pos(id) === p : !order.includes(pos(id))));
+    grp.sort((a, b) => score(b) - score(a));
+    for (const id of grp) { teams.sort((x, y) => x.length - y.length); teams[0].push(id); }
+  }
+  return shuffle(teams);
+}

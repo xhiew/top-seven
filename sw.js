@@ -1,7 +1,9 @@
 // Cho phép "Thêm vào màn hình chính". Luôn lấy bản mới nhất từ mạng, mất mạng thì dùng bản đã lưu.
-const C = "ios-team-v1";
-self.addEventListener("install", e => self.skipWaiting());
-self.addEventListener("activate", e => self.clients.claim());
+const C = "ios-team-v2";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())
+));
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (e.request.method !== "GET" || u.origin !== location.origin) return;

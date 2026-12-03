@@ -1,0 +1,132 @@
+import { TEAM, SCHEDULE } from "./config.js";
+import { state, subscribe, load, flush, pendingCount, isLocal } from "./store.js";
+import { user } from "./auth.js";
+import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen } from "./ui.js";
+import { $, esc } from "./utils.js";
+import { renderHome } from "./views/home.js";
+import { renderSchedule, actions as scheduleActions } from "./views/schedule.js";
+import { renderLineup, actions as lineupActions } from "./views/lineup.js";
+import { renderPlayers, actions as playerActions, forms as playerForms } from "./views/players.js";
+import { renderStats, actions as statsActions, changes as statsChanges } from "./views/stats.js";
+import { actions as eventActions, forms as eventForms } from "./views/event.js";
+import { actions as accountActions, forms as accountForms, handleKey } from "./views/account.js";
+
+const TABS = [
+  ["home", "Tổng quan", "home", renderHome],
+  ["schedule", "Lịch đấu", "calendar", renderSchedule],
+  ["lineup", "Đội hình", "pitch", renderLineup],
+  ["players", "Cầu thủ", "users", renderPlayers],
+  ["stats", "Thống kê", "chart", renderStats],
+];
+
+const teamHtml = esc(TEAM.name).replace("&lt;3", `<i class="heart">❤︎</i>`);
+const navButtons = size => TABS.map(([t, label, ic]) => `<button class="${ui.tab === t ? "on" : ""}" data-act="tab" data-t="${t}">${icon(ic, size)}<span>${label}</span></button>`).join("");
+
+function syncChip() {
+  if (isLocal) return `<span class="sync">Chế độ xem thử</span>`;
+  switch (state.sync) {
+    case "pending":
+    case "saving": return `<span class="sync"><i class="spin"></i>Đang lưu</span>`;
+    case "saved": return `<span class="sync saved">${icon("check", 14)}Đã lưu</span>`;
+    case "error": return `<button class="sync error" data-act="retrySync" title="${esc(state.syncError)}">${icon("alert", 14)}Lỗi lưu · Thử lại</button>`;
+    default: return "";
+  }
+}
+
+function header() {
+  const u = user();
+  const userBtn = !u
+    ? `<button class="btn sm primary" data-act="login">${icon("user", 16)}<span class="hide-xs">Đăng nhập</span></button>`
+    : `<button class="user-btn" data-act="openMenu">${u.role === "admin" ? adminAvatar(30) : avatar(u.id, 30)}<span class="un">${u.role === "admin" ? "Admin" : pname(u.id)}</span></button>`;
+  return `<div class="wrap hdr-inner">
+    <button class="brand" data-act="tab" data-t="home"><div class="logo">iOS</div><div class="brand-t"><b>${teamHtml}</b><span>${esc(SCHEDULE.venue)}</span></div></button>
+    <nav class="topnav">${navButtons(18)}</nav>
+    <div class="hdr-right">${syncChip()}${userBtn}</div>
+  </div>`;
+}
+
+function render() {
+  $("#header").innerHTML = header();
+  $("#view").innerHTML = (TABS.find(t => t[0] === ui.tab) || TABS[0])[3]();
+  $("#tabbar").innerHTML = navButtons(22);
+}
+
+function go(tab) {
+  if (!TABS.some(t => t[0] === tab)) tab = "home";
+  ui.tab = tab;
+  history.replaceState(null, "", `#${tab}`);
+  render();
+  scrollTo(0, 0);
+}
+bus.render = render;
+bus.go = go;
+
+const actions = {
+  ...scheduleActions, ...lineupActions, ...playerActions, ...statsActions, ...eventActions, ...accountActions,
+  tab({ t }) { closeSheet(); go(t); },
+  closeSheet() { closeSheet(); },
+  backSheet() { backSheet(); },
+  retrySync() { state.sync = "pending"; flush(); },
+};
+const forms = { ...playerForms, ...eventForms, ...accountForms };
+const changes = { ...statsChanges };
+
+document.addEventListener("click", e => {
+  const el = e.target.closest("[data-act]");
+  if (!el || el.disabled) return;
+  const fn = actions[el.dataset.act];
+  if (!fn) return;
+  e.preventDefault();
+  fn(el.dataset, el, e);
+});
+document.addEventListener("submit", e => {
+  const f = e.target.closest("form[data-form]");
+  if (!f) return;
+  e.preventDefault();
+  forms[f.dataset.form]?.(new FormData(f), f);
+});
+document.addEventListener("change", e => {
+  const el = e.target.closest("[data-change]");
+  if (el) changes[el.dataset.change]?.(el);
+});
+// Nhập bàn/kiến tạo trong form kết quả → tự tick ra sân
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.matches(".pl-table input.n") && +t.value > 0) {
+    const cb = t.closest(".r")?.querySelector("input[type=checkbox]");
+    if (cb) cb.checked = true;
+  }
+});
+document.addEventListener("keydown", e => {
+  if (handleKey(e)) return e.preventDefault();
+  if (e.key === "Escape") {
+    if (!$("#dialog").hidden) $("#dialog").click();
+    else if (sheetOpen()) closeSheet();
+  }
+});
+
+let savedTimer = 0;
+subscribe(() => {
+  render();
+  if (state.sync === "saved") {
+    clearTimeout(savedTimer);
+    savedTimer = setTimeout(() => { if (state.sync === "saved") { state.sync = "idle"; render(); } }, 2000);
+  }
+});
+
+window.addEventListener("beforeunload", e => { if (pendingCount()) { e.preventDefault(); e.returnValue = ""; } });
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && !pendingCount() && !sheetOpen()) load();
+});
+// cập nhật đồng hồ đếm ngược / trạng thái trận mỗi phút
+setInterval(() => { if (!document.hidden && !sheetOpen() && ["home", "schedule"].includes(ui.tab)) render(); }, 60000);
+
+window.addEventListener("hashchange", () => {
+  const t = location.hash.slice(1);
+  if (t !== ui.tab && TABS.some(x => x[0] === t)) { closeSheet(); go(t); }
+});
+
+ui.tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : "home";
+render();
+load();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});

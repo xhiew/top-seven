@@ -1,2 +1,2 @@
-{"name":"iOS <3","short_name":"iOS <3","start_url":"./","display":"standalone","background_color":"#f2f2f7","theme_color":"#007aff",
-"icons":[{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any maskable"}]}
+{"name":"iOS <3 · Quản lý đội bóng","short_name":"iOS <3","start_url":"./","display":"standalone","background_color":"#f3f4f7","theme_color":"#2563eb",
+"icons":[{"src":"icon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},{"src":"icon-512.png","sizes":"512x512","type":"image/png","purpose":"any"}]}
