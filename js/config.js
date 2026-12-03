@@ -7,7 +7,7 @@ export const SCHEDULE = {
   time: "18:00",
   durationMin: 90,
   venue: "Sân bóng La Thành",
-  opponent: "Andorid đáng ghét",
+  opponent: "Android đáng ghét",
   seasonStart: "2026-12-08",  // buổi đầu tiên hiển thị trong lịch
 };
 
