@@ -151,7 +151,16 @@
    "r": 0
   }
  },
- "events": {},
+ "events": {
+  "2026-12-08": {
+   "reg": {
+    "p6": {
+     "s": "yes",
+     "t": 1796291446755
+    }
+   }
+  }
+ },
  "pins": {},
  "rk": "MWFrWXd3UmhBWFZKVUxPWU5pZ1V3amNLSjZaU05SNGM4ejEwV0xqSkdseExTMGJtYkRnclhOeXdXN1hfbFBZMFRHOHEwak9ZMEk1UVJBV0ExMV90YXBfYnVodGln"
 }
