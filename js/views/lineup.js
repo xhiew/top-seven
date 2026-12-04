@@ -1,10 +1,10 @@
 // Sơ đồ đội hình sân 7, xuất ảnh, chia đội tập
 import { SCHEDULE, TEAM, FORMATIONS, POSITIONS } from "../config.js";
-import { state } from "../store.js";
+import { state, setFormation as dbSetFormation, assignSlot as dbAssignSlot, setLineup as dbSetLineup, clearLineup as dbClearLineup } from "../db.js";
 import { isAdmin } from "../auth.js";
 import { ui, bus, icon, avatar, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
 import { esc, fmtDate, dayParts } from "../utils.js";
-import { nextDate, upcomingDates, pastDates, evt, ensureEvt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId } from "../domain.js";
+import { nextDate, upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId } from "../domain.js";
 import { skeleton } from "./shared.js";
 
 const COLORS = ["#2563eb", "#e11d48", "#16a34a", "#ea580c"];
@@ -155,36 +155,28 @@ async function exportImage(k) {
   setTimeout(() => URL.revokeObjectURL(a.href), 3000);
 }
 
-const ensureLu = (d, k) => { const e = ensureEvt(d, k); e.lu ??= {}; e.lu.s ??= {}; return e.lu; };
-
 export const actions = {
   lineupDate({ k }) { ui.lineupDate = k; bus.render(); },
   setFormation({ k, f }) {
     if (!isAdmin() || formationOf(evt(k)) === f) return;
-    write(d => { ensureLu(d, k).f = f; }, `Đổi sơ đồ ${f} cho ${k}`);
+    write(dbSetFormation(k, f, `Đổi sơ đồ ${f} cho ${k}`));
   },
   pickSlot({ k, i }) { if (isAdmin()) openSheet(slotSheet(k, +i)); },
   assignSlot({ k, i, pid }) {
     if (!isAdmin()) return;
-    write(d => {
-      const lu = ensureLu(d, k), prev = lu.s[i];
-      if (!pid) { delete lu.s[i]; return; }
-      const j = Object.keys(lu.s).find(x => lu.s[x] === pid);
-      if (j !== undefined && j !== String(i)) { if (prev) lu.s[j] = prev; else delete lu.s[j]; }   // đổi chỗ
-      lu.s[i] = pid;
-    }, `Xếp đội hình ${k}`);
+    write(dbAssignSlot(k, i, pid, `Xếp đội hình ${k}`));
     closeSheet();
   },
   autoLineup({ k }) {
     if (!isAdmin()) return;
     if (!regLists(k).confirmed.length) return toast("Chưa có ai chốt đăng ký", "error");
     const f = formationOf(evt(k)), s = autoLineup(k, f);
-    if (write(d => { ensureLu(d, k).s = s; }, `Tự xếp đội hình ${k}`)) toast("Đã xếp theo vị trí sở trường", "success");
+    if (write(dbSetLineup(k, s, `Tự xếp đội hình ${k}`))) toast("Đã xếp theo vị trí sở trường", "success");
   },
   async clearLineup({ k }) {
     if (!isAdmin() || !placedOf(evt(k)).length) return;
     if (!(await confirmDialog({ title: "Xoá toàn bộ đội hình?", ok: "Xoá", danger: true }))) return;
-    write(d => { ensureLu(d, k).s = {}; }, `Xoá đội hình ${k}`);
+    write(dbClearLineup(k, `Xoá đội hình ${k}`));
   },
   async exportLineup({ k }) {
     if (!placedOf(evt(k)).length) return toast("Chưa xếp ai vào đội hình", "error");

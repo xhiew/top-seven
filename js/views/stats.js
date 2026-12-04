@@ -1,5 +1,5 @@
 import { MVP_POINTS, MATCH_POINTS } from "../config.js";
-import { state } from "../store.js";
+import { state } from "../db.js";
 import { ui, bus, avatar } from "../ui.js";
 import { esc, monthLabel } from "../utils.js";
 import { playerRows, heldCount, months, byName, record } from "../domain.js";

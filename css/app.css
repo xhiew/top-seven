@@ -393,3 +393,8 @@ button.li:hover { background: var(--surface-2); }
 .toast.show { transform: translate(-50%, 0); }
 .toast.error { background: var(--loss); color: #fff; }
 .toast.success { background: var(--win); color: #fff; }
+
+/* Đang chờ request: làm mờ các chấm PIN để thấy rõ là đang kiểm tra */
+.pin-dots.busy { opacity: .45; animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { opacity: .18; } }
+.pinpad button:disabled { opacity: .4; cursor: default; }
