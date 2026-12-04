@@ -1,5 +1,5 @@
 import { SCHEDULE, REGISTRATION, TEAM, ACCOUNTS, MATCH_POINTS } from "../config.js";
-import { state, hasToken, isLocal } from "../store.js";
+import { state, hasToken, isLocal } from "../db.js";
 import { user, isAdmin } from "../auth.js";
 import { icon, avatar, pname } from "../ui.js";
 import { esc, fmtCountdown, fmtShort } from "../utils.js";

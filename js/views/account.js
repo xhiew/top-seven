@@ -1,12 +1,12 @@
 // Đăng nhập (chọn tên + PIN), menu tài khoản, cài đặt đồng bộ
-import { ACCOUNTS } from "../config.js";
-import { state, REPO, hasToken, saveToken, load } from "../store.js";
+import { ACCOUNTS, PIN_LEN, SUPABASE } from "../config.js";
+import { state, REPO, hasToken, saveToken, load, isSupabase } from "../db.js";
 import { user, login, logout, hasAccount, isAdmin } from "../auth.js";
 import { icon, avatar, adminAvatar, pname, openSheet, refreshSheet, closeSheet, sheetHead, toast, bus } from "../ui.js";
-import { $ } from "../utils.js";
+import { $, esc } from "../utils.js";
 import { byNameId } from "../domain.js";
 
-let pick = null, pin = "";
+let pick = null, pin = "", busy = false;
 
 function loginSheet() {
   if (!pick) {
@@ -21,11 +21,11 @@ function loginSheet() {
   return `${sheetHead("Nhập mã PIN", isAdm ? ACCOUNTS.admin.name : pname(pick), "loginBack")}
   <div class="pin-view">
     ${isAdm ? adminAvatar(64) : avatar(pick, 64)}
-    <div class="pin-dots" id="pinDots">${[0, 1, 2, 3].map(i => `<i class="${i < pin.length ? "on" : ""}"></i>`).join("")}</div>
+    <div class="pin-dots${busy ? " busy" : ""}" id="pinDots">${Array.from({ length: PIN_LEN }, (_, i) => `<i class="${i < pin.length ? "on" : ""}"></i>`).join("")}</div>
     <div class="pinpad">
-      ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-act="pinKey" data-d="${n}">${n}</button>`).join("")}
-      <span></span><button data-act="pinKey" data-d="0">0</button>
-      <button class="ghost" data-act="pinDel" aria-label="Xoá">${icon("del", 24)}</button>
+      ${[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => `<button data-act="pinKey" data-d="${n}" ${busy ? "disabled" : ""}>${n}</button>`).join("")}
+      <span></span><button data-act="pinKey" data-d="0" ${busy ? "disabled" : ""}>0</button>
+      <button class="ghost" data-act="pinDel" aria-label="Xoá" ${busy ? "disabled" : ""}>${icon("del", 24)}</button>
     </div>
   </div>`;
 }
@@ -46,6 +46,15 @@ function menuSheet() {
 }
 
 function settingsSheet() {
+  if (isSupabase) {
+    const host = SUPABASE.url.replace(/^https?:\/\//, "") || "(chưa cấu hình)";
+    return `${sheetHead("Cài đặt đồng bộ", "Manager")}
+    <div class="card stack">
+      <div class="row between"><b>Supabase</b><span class="chip st-open">Đang dùng</span></div>
+      <p class="mute sm" style="margin:0">Dữ liệu lưu trong Postgres tại <b>${esc(host)}</b>, ghi theo từng dòng và được bảo vệ bằng RLS. Mỗi người đăng nhập bằng tài khoản riêng nên không cần token dùng chung.</p>
+      <p class="mute sm" style="margin:0">Quên PIN thì vào hồ sơ cầu thủ → <b>Đặt lại PIN</b>.</p>
+    </div>`;
+  }
   return `${sheetHead("Cài đặt đồng bộ", "Manager")}
   <div class="card stack">
     <div class="row between"><b>Token GitHub</b>${hasToken() ? `<span class="chip st-open">Đã cài</span>` : `<span class="chip st-pending">Chưa cài</span>`}</div>
@@ -63,14 +72,19 @@ function settingsSheet() {
   </div>`;
 }
 
-export function openLogin() { pick = null; pin = ""; openSheet(loginSheet, { replace: true }); }
+export function openLogin() { pick = null; pin = ""; busy = false; openSheet(loginSheet, { replace: true }); }
 
-function pressDigit(d) {
-  if (!pick || pin.length >= 4) return;
+async function pressDigit(d) {
+  if (!pick || busy || pin.length >= PIN_LEN) return;
   pin += d;
   refreshSheet();
-  if (pin.length < 4) return;
-  if (login(pick, pin)) {
+  if (pin.length < PIN_LEN) return;
+  busy = true;                     // backend supabase: đăng nhập là một lượt gọi mạng
+  refreshSheet();
+  let ok = false, err = "";
+  try { ok = await login(pick, pin); } catch (e) { err = e.message; }
+  busy = false;
+  if (ok) {
     const name = pick === "admin" ? ACCOUNTS.admin.name : state.data.players[pick]?.name;
     pick = null; pin = "";
     closeSheet();
@@ -79,13 +93,14 @@ function pressDigit(d) {
   } else {
     pin = "";
     setTimeout(() => { refreshSheet(); $("#pinDots")?.classList.add("shake"); }, 120);
-    toast("Sai mã PIN", "error");
+    toast(err || "Sai mã PIN", "error");
   }
 }
 
 // Gõ PIN bằng bàn phím trên máy tính
 export function handleKey(e) {
   if (!pick || !$("#pinDots")) return false;
+  if (busy) return true;
   if (/^\d$/.test(e.key)) { pressDigit(e.key); return true; }
   if (e.key === "Backspace") { pin = pin.slice(0, -1); refreshSheet(); return true; }
   return false;
@@ -99,7 +114,7 @@ export const actions = {
   pinDel() { pin = pin.slice(0, -1); refreshSheet(); },
   openMenu() { openSheet(menuSheet, { replace: true }); },
   openSettings() { if (isAdmin()) openSheet(settingsSheet); },
-  logout() { logout(); closeSheet(); toast("Đã đăng xuất"); bus.render(); },
+  async logout() { await logout(); closeSheet(); toast("Đã đăng xuất"); bus.render(); },
   async reload() { closeSheet(); await load(); toast("Đã tải dữ liệu mới nhất"); },
 };
 

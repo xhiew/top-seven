@@ -1,7 +1,7 @@
 import { TEAM, SCHEDULE } from "./config.js";
-import { state, subscribe, load, flush, pendingCount, isLocal } from "./store.js";
+import { state, subscribe, load, flush, pendingCount, isLocal, isSupabase, configured, localWritesLive } from "./db.js";
 import { user } from "./auth.js";
-import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen } from "./ui.js";
+import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast } from "./ui.js";
 import { $, esc } from "./utils.js";
 import { renderHome } from "./views/home.js";
 import { renderSchedule, actions as scheduleActions } from "./views/schedule.js";
@@ -24,6 +24,9 @@ const navButtons = size => TABS.map(([t, label, ic]) => `<button class="${ui.tab
 
 function syncChip() {
   if (isLocal) return `<span class="sync">Chế độ xem thử</span>`;
+  if (isSupabase && !configured) return `<span class="sync error">${icon("alert", 14)}Chưa cấu hình Supabase</span>`;
+  // Chạy local vẫn ghi thật vào Supabase — hiện chip để không nhầm là đang thử nghiệm
+  if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local → Supabase thật</span>`;
   switch (state.sync) {
     case "pending":
     case "saving": return `<span class="sync"><i class="spin"></i>Đang lưu</span>`;
@@ -105,9 +108,13 @@ document.addEventListener("keydown", e => {
   }
 });
 
-let savedTimer = 0;
+let savedTimer = 0, lastSync = "idle";
 subscribe(() => {
   render();
+  // Ghi là lạc quan: write() đã trả true từ trước, nên lỗi phải báo thành toast —
+  // chip trên header rất dễ bị bỏ qua trên điện thoại.
+  if (state.sync === "error" && lastSync !== "error") toast(state.syncError, "error");
+  lastSync = state.sync;
   if (state.sync === "saved") {
     clearTimeout(savedTimer);
     savedTimer = setTimeout(() => { if (state.sync === "saved") { state.sync = "idle"; render(); } }, 2000);

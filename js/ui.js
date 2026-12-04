@@ -1,6 +1,6 @@
 // Thành phần giao diện dùng chung: icon, avatar, sheet, dialog, toast
 import { POSITIONS } from "./config.js";
-import { state, mutate } from "./store.js";
+import { state, isSupabase } from "./db.js";
 import { isAdmin } from "./auth.js";
 import { esc, $ } from "./utils.js";
 
@@ -61,10 +61,35 @@ export function toast(msg, type = "") {
   el._t = setTimeout(() => { el.className = "toast"; }, 2600);
 }
 
-/* ===== Ghi dữ liệu kèm thông báo khi chưa cài token ===== */
-export function write(fn, msg) {
-  if (mutate(fn, msg)) return true;
-  toast(isAdmin() ? "Chưa cài token đồng bộ, mở Tài khoản → Cài đặt" : "HLV Trưởng chưa bật đồng bộ dữ liệu", "error");
+/* ===== Chặn bấm lại khi đang chờ request =====
+   Dùng cho các hành động PHẢI chờ mạng (gọi Edge Function, đổi PIN qua GoTrue,
+   tải lại dữ liệu). app.js bỏ qua phần tử disabled nên đây là chặn thật, không
+   chỉ là hiệu ứng. Các lệnh ghi thường không cần: chúng áp lạc quan rồi xếp vào
+   hàng chờ, chặn lại sẽ làm UI chậm đi vô ích. */
+export async function busyBtn(el, fn, label = "Đang xử lý…") {
+  if (!el || el.disabled) return;
+  // Giữ node con thật rồi gắn lại, KHÔNG đi qua innerHTML: không serialise/parse lại
+  // HTML, nên không có sink XSS và cũng không cần esc() cho label (nó là text node).
+  const kids = [...el.childNodes];
+  const spin = document.createElement("i");
+  spin.className = "spin";
+  el.disabled = true;
+  el.replaceChildren(spin, document.createTextNode(` ${label}`));
+  try {
+    return await fn();
+  } finally {
+    // fn() có thể đã đóng/vẽ lại sheet → el thành node rời, gắn lại cũng vô hại
+    el.disabled = false;
+    el.replaceChildren(...kids);
+  }
+}
+
+/* ===== Bọc kết quả của hàm CRUD trong db.js, báo khi backend chưa ghi được ===== */
+export function write(ok) {
+  if (ok) return true;
+  toast(isSupabase
+    ? "Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình"
+    : isAdmin() ? "Chưa cài token đồng bộ, mở Tài khoản → Cài đặt" : "HLV Trưởng chưa bật đồng bộ dữ liệu", "error");
   return false;
 }
 

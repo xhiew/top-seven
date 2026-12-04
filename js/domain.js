@@ -1,6 +1,6 @@
 // Nghiệp vụ: lịch, đăng ký, kết quả, thống kê, MVP, đội hình
 import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, MVP_POINTS, MATCH_POINTS } from "./config.js";
-import { state } from "./store.js";
+import { state } from "./db.js";
 import { dateKey, fromKey, addDays } from "./utils.js";
 
 const D = () => state.data;

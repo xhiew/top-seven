@@ -1,10 +1,10 @@
 // Chi tiết buổi đá, đăng ký, nhập kết quả
 import { SCHEDULE, REGISTRATION, TEAM, MVP_POINTS } from "../config.js";
-import { state } from "../store.js";
+import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult } from "../db.js";
 import { isAdmin, myPid } from "../auth.js";
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
-import { evt, ensureEvt, status, hasScore, regLists, regOf, regOpen, regNotYet, mvpOf, mvpScore, byNameId, STAT_KEYS } from "../domain.js";
+import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, mvpOf, mvpScore, byNameId, STAT_KEYS } from "../domain.js";
 import { statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
 import { openLogin } from "./account.js";
 
@@ -118,7 +118,7 @@ export const actions = {
     if (!regOpen(k)) return toast(regNotYet(k) ? `Đăng ký mở từ ${fmtRegOpen(k)}` : "Đã hết hạn đăng ký", "error");
     if (regOf(k, pid) === v) return;
     const t = Date.now();
-    if (!write(d => { (ensureEvt(d, k).reg ??= {})[pid] = { s: v, t }; }, `${state.data.players[pid]?.name} ${v === "yes" ? "đăng ký đi" : "báo nghỉ"} ${k}`)) return;
+    if (!write(setRegistration(k, pid, v, t, `${state.data.players[pid]?.name} ${v === "yes" ? "đăng ký đi" : "báo nghỉ"} ${k}`))) return;
     toast(v === "yes" ? "Đã đăng ký đi đá" : "Đã báo nghỉ", "success");
     refreshSheet();
   },
@@ -126,11 +126,7 @@ export const actions = {
   setReg({ k, pid, v }) {
     if (!isAdmin() || (regOf(k, pid) || "none") === v) return;
     const t = Date.now();
-    write(d => {
-      const reg = (ensureEvt(d, k).reg ??= {});
-      if (v === "none") delete reg[pid];
-      else reg[pid] = { s: v, t };
-    }, `HLV Trưởng cập nhật đăng ký ${k}`);
+    write(setRegistrationAdmin(k, pid, v, t, `HLV Trưởng cập nhật đăng ký ${k}`));
     refreshSheet();
   },
 
@@ -138,7 +134,7 @@ export const actions = {
     if (!isAdmin()) return;
     const cancelled = !!evt(k).cancelled;
     if (!cancelled && !(await confirmDialog({ title: "Huỷ buổi đá?", message: `${fmtDate(k)} sẽ được đánh dấu huỷ. Danh sách đăng ký vẫn được giữ.`, ok: "Huỷ buổi", danger: true }))) return;
-    write(d => { const e = ensureEvt(d, k); if (cancelled) delete e.cancelled; else e.cancelled = true; }, `${cancelled ? "Khôi phục" : "Huỷ"} buổi ${k}`);
+    write(setCancelled(k, !cancelled, `${cancelled ? "Khôi phục" : "Huỷ"} buổi ${k}`));
     refreshSheet();
   },
 
@@ -161,12 +157,9 @@ export const forms = {
       if (fd.get(`pl_${id}`) || STAT_KEYS.some(s => x[s])) pl[id] = x;
     }
     const note = String(fd.get("note") || "").trim().slice(0, 120);
-    if (!write(d => {
-      const e = ensureEvt(d, k);
-      if (us === "") { delete e.us; delete e.them; } else { e.us = clamp(us, 99); e.them = clamp(them, 99); }
-      e.pl = pl;
-      if (note) e.note = note; else delete e.note;
-    }, `Cập nhật kết quả ${k}`)) return;
+    // us === "" nghĩa là chưa đá → truyền null để ghi NULL, không được ghi 0
+    const su = us === "" ? null : clamp(us, 99), st = us === "" ? null : clamp(them, 99);
+    if (!write(setEventResult(k, su, st, note, pl, `Cập nhật kết quả ${k}`))) return;
     toast("Đã lưu kết quả", "success");
     backSheet();
   },

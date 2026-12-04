@@ -51,3 +51,25 @@ export const ACCOUNTS = {
 };
 
 export const BRANCH = "main";
+
+/* ===== BACKEND DỮ LIỆU =====
+   "supabase" — Postgres + RLS, đọc/ghi qua REST (js/supabase.js). Ghi theo từng dòng.
+   "json"     — data.json + GitHub Contents API (js/store.js). Cách cũ, giữ làm đường quay về.
+   Đổi sang "supabase" sau khi đã điền SUPABASE bên dưới và chạy supabase/schema.sql. */
+export const BACKEND = "supabase";
+
+// Key công khai nằm trong repo public là ĐÚNG thiết kế của Supabase, nhưng CHỈ an toàn
+// khi đã bật RLS (xem supabase/02_rls.sql). Khoá bí mật (Secret key / service_role) thì
+// TUYỆT ĐỐI không được để ở đây — nó bỏ qua mọi RLS.
+export const SUPABASE = {
+  url: "https://wrdljdygxktqvhkglhsk.supabase.co",   // Settings → Data API → Project URL
+  key: "sb_publishable_3vEgk1IU5Vlt1XHM8oqDQw_j9PDhvig",   // Settings → API Keys → Publishable key
+};
+
+// Email trong Supabase Auth là `<username>@<EMAIL_DOMAIN>`. Domain không tồn tại thật
+// nên phải tắt "Confirm email" trong dashboard.
+export const EMAIL_DOMAIN = "top-seven.local";
+
+// Backend supabase dùng PIN làm password Supabase Auth (GoTrue yêu cầu tối thiểu 6 ký tự).
+// Backend json vẫn dùng PIN 4 số trong ACCOUNTS ở trên.
+export const PIN_LEN = BACKEND === "supabase" ? 6 : 4;
