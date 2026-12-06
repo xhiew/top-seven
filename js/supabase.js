@@ -195,8 +195,8 @@ export async function adminUsers(body) {
    pid: policy trên storage.objects phải là mẫu chuẩn auth.uid()::text của Supabase, gọi
    public.current_pid() trong đó thì storage-api trả 403 "new row violates RLS". Bảng
    avatars đã ánh xạ key -> url nên đường dẫn không cần mang ý nghĩa pid.
-   Tên file cố định nên ảnh mới đè ảnh cũ (x-upsert), không để lại rác; đổi lại URL bị
-   CDN cache nên phải kèm ?v=<epochMs> khi lưu vào bảng avatars. */
+   Tên file cố định nên ảnh mới thay ảnh cũ, không để lại rác; đổi lại URL bị CDN cache
+   nên phải kèm ?v=<epochMs> khi lưu vào bảng avatars. */
 const avPath = () => {
   const uid = myUid();
   if (!uid) throw new Error("Không xác định được tài khoản, đăng nhập lại giúp mình");
@@ -211,18 +211,31 @@ async function storage(path, opts) {
   });
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
-    // Kèm path: lỗi RLS của Storage hầu như luôn là "thư mục không khớp auth.uid()",
-    // mà không nhìn thấy path thì rất dễ đi tìm nhầm ở phía policy.
+    // ĐỪNG tin r.status: storage-api trả HTTP 400 cho cả 403/404/409, mã thật nằm
+    // trong body ở `statusCode`. Bắt nhầm ở đây là nhánh "đã tồn tại" không bao giờ chạy.
     const e = new Error(`${j.message || j.error || `Lỗi ${r.status}`} (${path})`);
-    e.status = r.status;
+    e.status = Number(j.statusCode) || r.status;
+    e.code = j.code || "";
     throw e;
   }
   return r;
 }
 
-// Trả về URL công khai để lưu vào bảng avatars
+// Trả về URL công khai để lưu vào bảng avatars.
+// KHÔNG dùng header x-upsert: nó bắt storage-api chạy INSERT ... ON CONFLICT DO UPDATE,
+// và dưới RLS câu lệnh đó đòi thêm quyền SELECT trên storage.objects — bộ policy của
+// app chỉ có INSERT/UPDATE/DELETE nên Postgres từ chối với đúng thông điệp khó hiểu
+// "new row violates row-level security policy". Thay ảnh = xoá rồi ghi, chỉ cần 2
+// quyền đã có. Chỉ xoá khi đã biết chắc là trùng (409) để lỡ ghi hỏng thì ảnh cũ còn.
 export async function uploadAvatar(blob) {
-  await storage(avPath(), { method: "POST", headers: { "Content-Type": "image/webp", "x-upsert": "true" }, body: blob });
+  const put = () => storage(avPath(), { method: "POST", headers: { "Content-Type": "image/webp" }, body: blob });
+  try {
+    await put();
+  } catch (e) {
+    if (e.status !== 409) throw e;
+    await deleteAvatar();
+    await put();
+  }
   return `${BASE}/storage/v1/object/public/${avPath()}?v=${Date.now()}`;
 }
 
