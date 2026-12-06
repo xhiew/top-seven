@@ -3,6 +3,7 @@
 // để app giữ nguyên tính chất zero-dependency và service worker cache được mọi thứ.
 import { SUPABASE, EMAIL_DOMAIN } from "./config.js";
 import { toState, prune } from "./schema.js";
+import { unb64 } from "./utils.js";
 
 const BASE = SUPABASE.url.replace(/\/+$/, "");
 const KEY = SUPABASE.key;
@@ -46,7 +47,16 @@ const store = j => setSession({
 });
 
 export const signedIn = () => !!session?.access_token;
-export const myUid = () => session?.uid || null;
+
+// `sub` trong access token là nguồn chuẩn: phiên lưu từ bản cũ có thể thiếu uid, mà
+// policy Storage so khớp thư mục với auth.uid() nên uid sai/thiếu là 403 ngay.
+function uidFromToken() {
+  try {
+    const seg = session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(unb64(seg + "=".repeat((4 - seg.length % 4) % 4))).sub || null;
+  } catch { return null; }
+}
+export const myUid = () => (session?.access_token ? uidFromToken() : null) || session?.uid || null;
 
 /* ===== Transport ===== */
 async function gotrue(path, opts = {}) {
@@ -187,7 +197,11 @@ export async function adminUsers(body) {
    avatars đã ánh xạ key -> url nên đường dẫn không cần mang ý nghĩa pid.
    Tên file cố định nên ảnh mới đè ảnh cũ (x-upsert), không để lại rác; đổi lại URL bị
    CDN cache nên phải kèm ?v=<epochMs> khi lưu vào bảng avatars. */
-const avPath = () => `avatars/${encodeURIComponent(myUid())}/avatar.webp`;
+const avPath = () => {
+  const uid = myUid();
+  if (!uid) throw new Error("Không xác định được tài khoản, đăng nhập lại giúp mình");
+  return `avatars/${encodeURIComponent(uid)}/avatar.webp`;
+};
 
 async function storage(path, opts) {
   if (!(await fresh())) throw new Error("Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình");
