@@ -145,6 +145,7 @@ export const clearAvatar = (key, msg) => run(msg,
 
 // Upload/xoá file là thao tác CHỜ MẠNG, không xếp vào hàng đợi op: phải có URL thật
 // rồi mới gọi setAvatar() được. View await 2 hàm này trước.
+// File nằm ở avatars/<auth.uid()>/avatar.webp nên 2 hàm này không cần key.
 export const uploadAvatarFile = isSupabase ? sb.uploadAvatar
   : async () => { throw new Error("Backend json không lưu được ảnh"); };
 export const deleteAvatarFile = isSupabase ? sb.deleteAvatar : async () => {};

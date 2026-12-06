@@ -70,7 +70,7 @@ async function uploadAvatar(file) {
   avBusy = true;
   refreshSheet();
   try {
-    const url = await uploadAvatarFile(key, blob);
+    const url = await uploadAvatarFile(blob);
     if (write(setAvatar(key, url, "Cập nhật ảnh đại diện"))) toast("Đã cập nhật ảnh đại diện", "success");
   } catch (e) {
     toast(e.message, "error");
@@ -88,7 +88,7 @@ async function removeAvatar() {
   avBusy = true;
   refreshSheet();
   try {
-    await deleteAvatarFile(key);
+    await deleteAvatarFile();
     if (write(clearAvatar(key, "Xoá ảnh đại diện"))) toast("Đã xoá ảnh đại diện");
   } catch (e) {
     toast(e.message, "error");

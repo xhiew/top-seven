@@ -181,10 +181,13 @@ export async function adminUsers(body) {
 }
 
 /* ===== Storage (ảnh đại diện) =====
-   Đường dẫn avatars/<key>/avatar.webp, key = pid hoặc 'admin'. Tên file cố định nên
-   ảnh mới đè ảnh cũ (x-upsert), không để lại rác; đổi lại URL bị CDN cache nên phải
-   kèm ?v=<epochMs> khi lưu vào bảng avatars. */
-const avPath = key => `avatars/${encodeURIComponent(key)}/avatar.webp`;
+   Đường dẫn avatars/<auth.uid()>/avatar.webp — thư mục theo uid của GoTrue, KHÔNG theo
+   pid: policy trên storage.objects phải là mẫu chuẩn auth.uid()::text của Supabase, gọi
+   public.current_pid() trong đó thì storage-api trả 403 "new row violates RLS". Bảng
+   avatars đã ánh xạ key -> url nên đường dẫn không cần mang ý nghĩa pid.
+   Tên file cố định nên ảnh mới đè ảnh cũ (x-upsert), không để lại rác; đổi lại URL bị
+   CDN cache nên phải kèm ?v=<epochMs> khi lưu vào bảng avatars. */
+const avPath = () => `avatars/${encodeURIComponent(myUid())}/avatar.webp`;
 
 async function storage(path, opts) {
   if (!(await fresh())) throw new Error("Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình");
@@ -202,14 +205,14 @@ async function storage(path, opts) {
 }
 
 // Trả về URL công khai để lưu vào bảng avatars
-export async function uploadAvatar(key, blob) {
-  await storage(avPath(key), { method: "POST", headers: { "Content-Type": "image/webp", "x-upsert": "true" }, body: blob });
-  return `${BASE}/storage/v1/object/public/${avPath(key)}?v=${Date.now()}`;
+export async function uploadAvatar(blob) {
+  await storage(avPath(), { method: "POST", headers: { "Content-Type": "image/webp", "x-upsert": "true" }, body: blob });
+  return `${BASE}/storage/v1/object/public/${avPath()}?v=${Date.now()}`;
 }
 
-export async function deleteAvatar(key) {
+export async function deleteAvatar() {
   // 404 = chưa từng có file (ví dụ dòng avatars còn sót): coi như đã xoá xong
-  await storage(avPath(key), { method: "DELETE" }).catch(e => { if (e.status !== 404) throw e; });
+  await storage(avPath(), { method: "DELETE" }).catch(e => { if (e.status !== 404) throw e; });
 }
 
 /* ===== Đọc dữ liệu ===== */
