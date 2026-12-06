@@ -180,8 +180,40 @@ export async function adminUsers(body) {
   return j;
 }
 
+/* ===== Storage (ảnh đại diện) =====
+   Đường dẫn avatars/<key>/avatar.webp, key = pid hoặc 'admin'. Tên file cố định nên
+   ảnh mới đè ảnh cũ (x-upsert), không để lại rác; đổi lại URL bị CDN cache nên phải
+   kèm ?v=<epochMs> khi lưu vào bảng avatars. */
+const avPath = key => `avatars/${encodeURIComponent(key)}/avatar.webp`;
+
+async function storage(path, opts) {
+  if (!(await fresh())) throw new Error("Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình");
+  const r = await fetch(`${BASE}/storage/v1/object/${path}`, {
+    ...opts, cache: "no-store",
+    headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, ...opts.headers },
+  });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    const e = new Error(j.message || j.error || `Lỗi ${r.status} khi gọi Storage`);
+    e.status = r.status;
+    throw e;
+  }
+  return r;
+}
+
+// Trả về URL công khai để lưu vào bảng avatars
+export async function uploadAvatar(key, blob) {
+  await storage(avPath(key), { method: "POST", headers: { "Content-Type": "image/webp", "x-upsert": "true" }, body: blob });
+  return `${BASE}/storage/v1/object/public/${avPath(key)}?v=${Date.now()}`;
+}
+
+export async function deleteAvatar(key) {
+  // 404 = chưa từng có file (ví dụ dòng avatars còn sót): coi như đã xoá xong
+  await storage(avPath(key), { method: "DELETE" }).catch(e => { if (e.status !== 404) throw e; });
+}
+
 /* ===== Đọc dữ liệu ===== */
-const TABLES = ["players", "events", "registrations", "event_players", "lineups", "accounts"];
+const TABLES = ["players", "events", "registrations", "event_players", "lineups", "accounts", "avatars"];
 
 export async function load() {
   if (configured) {
@@ -206,7 +238,7 @@ export async function load() {
   // Chưa cấu hình hoặc lỗi → đọc data.json, CHỈ XEM, không ghi được
   try {
     const d = await (await fetch(`data.json?t=${Date.now()}`, { cache: "no-store" })).json();
-    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {};
+    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {}; d.avatars ??= {};
     delete d.rk;
     state.data = prune(d);
   } catch { /* giữ dữ liệu đang có */ }
@@ -254,6 +286,8 @@ const RUN = {
   delLineup: o => del("lineups", `date=eq.${o.date}`),
   // Dòng đã tồn tại thì PATCH, không upsert: upsert là INSERT ... ON CONFLICT nên Postgres
   // vẫn đòi quyền INSERT (chỉ admin có), cầu thủ tự sửa hồ sơ mình sẽ bị 403.
+  setAvatar: o => upsert("avatars", [{ key: o.key, url: o.url, updated_at: new Date().toISOString() }], "key"),
+  delAvatar: o => del("avatars", `key=eq.${o.key}`),
   patchPlayer: o => patch("players", `pid=eq.${o.pid}`, o.fields),
   upsertPlayer: o => upsert("players", [o.row], "pid"),
   delPlayer: o => del("players", `pid=eq.${o.pid}`),

@@ -184,6 +184,27 @@ main { padding: 4px 16px 28px; }
 
 /* ===== Avatar & badge ===== */
 .av { width: var(--s); height: var(--s); border-radius: 50%; background: var(--c); color: #fff; display: inline-grid; place-items: center; font-weight: 800; font-size: calc(var(--s) * .38); flex: none; letter-spacing: -.02em; }
+.av.has-img { background: none; overflow: hidden; }
+.av.has-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+/* ===== Đổi ảnh đại diện (popup Tài khoản) ===== */
+.profile-head { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 16px; }
+.profile-head > b { font-size: 17px; margin-top: 8px; }
+
+.av-edit { position: relative; flex: none; display: inline-flex; }
+.av-pen { position: absolute; right: -4px; bottom: -4px; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); color: var(--brand); border: 2px solid var(--brand); cursor: pointer; padding: 0; box-shadow: var(--shadow); }
+.av-pen:disabled { opacity: .5; cursor: default; }
+.av-spin { position: absolute; inset: 0; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--surface) 70%, transparent); }
+
+.pop-back { position: fixed; inset: 0; z-index: 40; }
+.pop-menu { position: absolute; z-index: 41; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); min-width: 240px; padding: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); box-shadow: 0 8px 28px rgba(16, 24, 40, .16); display: flex; flex-direction: column; gap: 2px; }
+.pop-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: 0; border-radius: 12px; background: none; color: var(--text); font: inherit; font-weight: 600; text-align: left; cursor: pointer; }
+.pop-item:hover:not(:disabled) { background: var(--surface-2); }
+.pop-item:disabled { opacity: .45; cursor: default; }
+.pop-item .ic { flex: none; color: var(--text-2); }
+.pop-item.danger { color: var(--loss); }
+.pop-item.danger .ic { color: var(--loss); }
+
 .pos { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .03em; background: var(--surface-2); color: var(--text-2); flex: none; }
 .pos-GK { background: #eab30824; color: #ca8a04; }
 .pos-DF { background: #2563eb1f; color: var(--brand); }

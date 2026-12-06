@@ -36,3 +36,33 @@ export const fmtCountdown = ms => {
   const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
   return d ? `${d} ngày ${h} giờ` : h ? `${h} giờ ${mi} phút` : `${mi} phút`;
 };
+
+/* ===== Ảnh đại diện =====
+   Kiểm tra rồi chuẩn hoá ảnh người dùng chọn thành WebP vuông nhỏ gọn, bằng canvas
+   của trình duyệt (app không có dependency). Giới hạn 1MB áp lên FILE GỐC; file thật
+   sự tải lên sau khi nén thường chỉ 30–60KB. */
+export const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+export const AVATAR_MAX_BYTES = 1024 * 1024;
+const AVATAR_SIZE = 512;
+
+export async function toSquareWebp(file) {
+  if (!file) throw new Error("Chưa chọn ảnh");
+  if (!AVATAR_TYPES.includes(file.type)) throw new Error("Chỉ nhận ảnh PNG, JPG, WebP hoặc GIF");
+  if (file.size > AVATAR_MAX_BYTES) throw new Error("Ảnh phải nhỏ hơn 1MB");
+
+  // Decode thật sự: đuôi file và MIME do trình duyệt đoán đều có thể sai/giả
+  let bmp;
+  try { bmp = await createImageBitmap(file); } catch { throw new Error("Không đọc được ảnh này"); }
+
+  // Cắt vuông ở giữa rồi thu về 512px (ảnh nhỏ hơn thì giữ nguyên, không phóng to)
+  const side = Math.min(bmp.width, bmp.height);
+  const out = Math.min(side, AVATAR_SIZE);
+  const c = document.createElement("canvas");
+  c.width = c.height = out;
+  c.getContext("2d").drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
+  bmp.close?.();
+
+  const blob = await new Promise(r => c.toBlob(r, "image/webp", .85));
+  if (!blob) throw new Error("Không xử lý được ảnh này");
+  return blob;
+}

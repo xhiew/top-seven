@@ -9,7 +9,7 @@ import { renderLineup, actions as lineupActions } from "./views/lineup.js";
 import { renderPlayers, actions as playerActions, forms as playerForms } from "./views/players.js";
 import { renderStats, actions as statsActions, changes as statsChanges } from "./views/stats.js";
 import { actions as eventActions, forms as eventForms } from "./views/event.js";
-import { actions as accountActions, forms as accountForms, handleKey } from "./views/account.js";
+import { actions as accountActions, forms as accountForms, changes as accountChanges, handleKey } from "./views/account.js";
 
 const TABS = [
   ["home", "Tổng quan", "home", renderHome],
@@ -72,7 +72,7 @@ const actions = {
   retrySync() { state.sync = "pending"; flush(); },
 };
 const forms = { ...playerForms, ...eventForms, ...accountForms };
-const changes = { ...statsChanges };
+const changes = { ...statsChanges, ...accountChanges };
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]");

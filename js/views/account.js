@@ -1,12 +1,17 @@
 // Đăng nhập (chọn tên + PIN), menu tài khoản, cài đặt đồng bộ
 import { ACCOUNTS, PIN_LEN, SUPABASE } from "../config.js";
-import { state, REPO, hasToken, saveToken, load, isSupabase } from "../db.js";
+import { state, REPO, hasToken, saveToken, load, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
 import { user, login, logout, hasAccount, isAdmin } from "../auth.js";
-import { icon, avatar, adminAvatar, pname, openSheet, refreshSheet, closeSheet, sheetHead, toast, bus } from "../ui.js";
-import { $, esc } from "../utils.js";
+import { icon, avatar, adminAvatar, avatarUrl, pname, openSheet, refreshSheet, closeSheet, sheetHead, toast, bus, write, confirmDialog } from "../ui.js";
+import { $, esc, toSquareWebp, AVATAR_TYPES } from "../utils.js";
 import { byNameId } from "../domain.js";
 
 let pick = null, pin = "", busy = false;
+// Ảnh đại diện: avMenu = popup nhỏ đang mở, avBusy = đang tải lên / xoá (chờ mạng thật)
+let avMenu = false, avBusy = false;
+
+// Khoá trong bảng avatars: pid của cầu thủ, hoặc "admin" (admin không có pid)
+const avKey = () => user()?.id || null;
 
 function loginSheet() {
   if (!pick) {
@@ -30,13 +35,81 @@ function loginSheet() {
   </div>`;
 }
 
+/* ===== Ảnh đại diện =====
+   Backend json không có Storage nên không hiện nút sửa. Lưu ý: avPick CỐ TÌNH không
+   gọi refreshSheet — vẽ lại sẽ thay node <input> trong lúc hộp thoại chọn file đang
+   mở, và sự kiện change khi đó không bao giờ về. */
+function avatarBlock(u, adm) {
+  const face = adm ? adminAvatar(56) : avatar(u.id, 56);
+  if (!isSupabase) return face;
+  return `<div class="av-edit">
+    ${face}
+    ${avBusy ? `<span class="av-spin"><i class="spin"></i></span>` : ""}
+    <button class="av-pen" data-act="avToggle" aria-label="Đổi ảnh đại diện" ${avBusy ? "disabled" : ""}>${icon("edit", 14)}</button>
+    <input type="file" id="avFile" accept="${AVATAR_TYPES.join(",")}" data-change="avFile" hidden>
+    ${avMenu ? avatarMenu(u) : ""}
+  </div>`;
+}
+
+function avatarMenu(u) {
+  const has = !!avatarUrl(u.id);
+  return `<div class="pop-back" data-act="avClose"></div>
+  <div class="pop-menu" role="menu">
+    <button class="pop-item" data-act="avPick">${icon("imageUp")}<span>Tải lên ảnh đại diện</span></button>
+    <button class="pop-item danger" data-act="avRemove" ${has ? "" : "disabled"}>${icon("trash")}<span>Xoá ảnh đại diện</span></button>
+  </div>`;
+}
+
+async function uploadAvatar(file) {
+  const key = avKey();
+  if (!key || avBusy) return;
+  let blob;
+  // Kiểm tra trước, chưa chạm mạng: sai định dạng / quá 1MB thì dừng ngay tại máy
+  try { blob = await toSquareWebp(file); } catch (e) { return toast(e.message, "error"); }
+  avMenu = false;
+  avBusy = true;
+  refreshSheet();
+  try {
+    const url = await uploadAvatarFile(key, blob);
+    if (write(setAvatar(key, url, "Cập nhật ảnh đại diện"))) toast("Đã cập nhật ảnh đại diện", "success");
+  } catch (e) {
+    toast(e.message, "error");
+  }
+  avBusy = false;
+  refreshSheet();
+  bus.render();
+}
+
+async function removeAvatar() {
+  const key = avKey();
+  if (!key || avBusy) return;
+  avMenu = false;
+  if (!await confirmDialog({ title: "Xoá ảnh đại diện?", message: "Ảnh sẽ quay về mặc định.", ok: "Xoá", danger: true })) return refreshSheet();
+  avBusy = true;
+  refreshSheet();
+  try {
+    await deleteAvatarFile(key);
+    if (write(clearAvatar(key, "Xoá ảnh đại diện"))) toast("Đã xoá ảnh đại diện");
+  } catch (e) {
+    toast(e.message, "error");
+  }
+  avBusy = false;
+  refreshSheet();
+  bus.render();
+}
+
 function menuSheet() {
   const u = user();
   if (!u) return sheetHead("Tài khoản");
   const adm = u.role === "admin";
+  // Khối avatar để NGOÀI .list: .list có overflow:hidden nên popup đổi ảnh sẽ bị cắt
   return `${sheetHead("Tài khoản")}
+  <div class="profile-head">
+    ${avatarBlock(u, adm)}
+    <b>${adm ? ACCOUNTS.admin.name : pname(u.id)}</b>
+    <span class="mute sm">${adm ? "Manager · toàn quyền" : "Cầu thủ"}</span>
+  </div>
   <div class="list">
-    <div class="li">${adm ? adminAvatar(44) : avatar(u.id, 44)}<div class="grow"><b>${adm ? ACCOUNTS.admin.name : pname(u.id)}</b><span class="mute sm">${adm ? "Manager · toàn quyền" : "Cầu thủ"}</span></div></div>
     ${!adm ? `<button class="li" data-act="openPlayer" data-id="${u.id}">${icon("user")}<span class="grow">Hồ sơ của tôi</span>${icon("chevronRight", 16)}</button>
       <button class="li" data-act="changePin">${icon("lock")}<span class="grow">Đổi mã PIN</span>${icon("chevronRight", 16)}</button>` : ""}
     ${adm ? `<button class="li" data-act="openSettings">${icon("settings")}<span class="grow">Cài đặt đồng bộ</span>${hasToken() ? "" : `<span class="chip st-pending">Chưa cài</span>`}${icon("chevronRight", 16)}</button>` : ""}
@@ -112,10 +185,23 @@ export const actions = {
   loginBack() { pick = null; pin = ""; refreshSheet(); },
   pinKey({ d }) { pressDigit(d); },
   pinDel() { pin = pin.slice(0, -1); refreshSheet(); },
-  openMenu() { openSheet(menuSheet, { replace: true }); },
+  openMenu() { avMenu = false; openSheet(menuSheet, { replace: true }); },
+  avToggle() { avMenu = !avMenu; refreshSheet(); },
+  avClose() { avMenu = false; refreshSheet(); },
+  // KHÔNG refreshSheet ở đây: vẽ lại sẽ thay node input đang mở hộp thoại chọn file
+  avPick() { $("#avFile")?.click(); },
+  avRemove() { removeAvatar(); },
   openSettings() { if (isAdmin()) openSheet(settingsSheet); },
   async logout() { await logout(); closeSheet(); toast("Đã đăng xuất"); bus.render(); },
   async reload() { closeSheet(); await load(); toast("Đã tải dữ liệu mới nhất"); },
+};
+
+export const changes = {
+  avFile(el) {
+    const f = el.files?.[0];
+    el.value = "";            // chọn lại đúng file đó lần nữa vẫn phải nổ change
+    if (f) uploadAvatar(f);
+  },
 };
 
 export const forms = {
