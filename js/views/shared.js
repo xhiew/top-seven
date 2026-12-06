@@ -34,13 +34,13 @@ export function standings(r) {
   return `<div class="tbl-wrap standings-box"><table class="tbl standings">
     <thead><tr><th>#</th><th class="l">Đội</th><th>Tr</th><th>T</th><th>H</th><th>B</th><th class="hide-sm">BT-BB</th><th>HS</th><th>Điểm</th></tr></thead>
     <tbody>${rows.map((x, i) => `<tr class="${x.side}"><td class="rank">${i + 1}</td>
-      <td class="l"><div class="who"><span class="mini-crest ${x.side}">${x.side === "us" ? "iOS" : esc(SCHEDULE.opponent.trim()[0] || "?")}</span><b class="ellipsis">${esc(x.name)}</b></div></td>
+      <td class="l"><div class="who">${x.side === "us" ? `<img class="mini-crest us" src="logo.png" alt="">` : `<span class="mini-crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</span>`}<b class="ellipsis">${esc(x.name)}</b></div></td>
       <td>${r.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td class="hide-sm">${x.gf}-${x.ga}</td><td>${gd(x.gf - x.ga)}</td><td class="hl">${x.pts}</td></tr>`).join("")}</tbody>
   </table></div>`;
 }
 
 export const crest = side => side === "us"
-  ? `<div class="crest us">iOS</div>`
+  ? `<img class="crest us" src="logo.png" alt="">`
   : `<div class="crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</div>`;
 
 export const fmtDeadline = k => { const d = deadline(k); return `${fmtClock(d)} ${fmtShort(dateKey(d))}`; };
