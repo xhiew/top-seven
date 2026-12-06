@@ -211,7 +211,9 @@ async function storage(path, opts) {
   });
   if (!r.ok) {
     const j = await r.json().catch(() => ({}));
-    const e = new Error(j.message || j.error || `Lỗi ${r.status} khi gọi Storage`);
+    // Kèm path: lỗi RLS của Storage hầu như luôn là "thư mục không khớp auth.uid()",
+    // mà không nhìn thấy path thì rất dễ đi tìm nhầm ở phía policy.
+    const e = new Error(`${j.message || j.error || `Lỗi ${r.status}`} (${path})`);
     e.status = r.status;
     throw e;
   }
