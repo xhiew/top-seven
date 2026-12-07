@@ -28,6 +28,7 @@ const P = {
   check: '<path d="M20 6 9 17l-5-5"/>',
   x: '<path d="M18 6 6 18M6 6l12 12"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  minus: '<path d="M5 12h14"/>',
   edit: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   trash: '<path d="M3 6h18M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>',
   star: '<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
@@ -204,22 +205,6 @@ export function sheetHead(title, sub = "", backAct = "") {
     <div class="sh-t">${sub ? `<span class="eyebrow">${sub}</span>` : ""}<h2>${title}</h2></div>
     <button class="icon-btn" data-act="closeSheet" aria-label="Đóng">${icon("x")}</button>
   </div>`;
-}
-
-/* ===== Xem ảnh đại diện cỡ lớn ===== */
-export function imageViewer(url) {
-  const el = $("#dialog");
-  el.innerHTML = `<div class="img-view" role="dialog" aria-modal="true">
-    <img src="${esc(url)}" alt="Ảnh đại diện">
-    <button class="icon-btn img-close" data-r="0" aria-label="Đóng">${icon("x")}</button>
-  </div>`;
-  el.hidden = false;
-  el.onclick = e => {
-    // Bấm ngoài ảnh hoặc bấm nút đóng: ảnh thì bỏ qua để không tự đóng khi xem
-    if (!e.target.closest("[data-r]") && e.target !== el) return;
-    el.hidden = true;
-    el.onclick = null;
-  };
 }
 
 /* ===== Hộp thoại xác nhận ===== */

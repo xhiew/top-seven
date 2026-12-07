@@ -1,8 +1,9 @@
 import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
 import { user } from "../auth.js";
-import { isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
-import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog, imageViewer } from "../ui.js";
-import { $, esc, dayParts, fmtShort, fmtClock, dateKey, toSquareJpeg, AVATAR_TYPES } from "../utils.js";
+import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
+import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
+import { $, esc, dayParts, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES } from "../utils.js";
+import { cropAvatar } from "../cropper.js";
 import { evt, status, result, hasScore, regOpen, regNotYet, regLists, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
 
 export const RES_TEXT = { W: "Thắng", D: "Hoà", L: "Thua" };
@@ -99,9 +100,36 @@ export const resetAvatarMenu = () => { avMenu = false; };
 
 const avKey = () => user()?.id || null;
 
-// align = "left" khi avatar nằm sát mép trái (sheet Hồ sơ); mặc định canh giữa avatar.
-export function avatarEditor(key, size = 56, align = "center") {
+// Avatar bấm được để xem ảnh lớn; chưa có ảnh thì trả về badge thường (không có gì để xem).
+export function previewableAvatar(key, size = 64) {
   const face = key === "admin" ? adminAvatar(size) : avatar(key, size);
+  return avatarUrl(key) ? `<button class="av-zoom" data-act="avPreview" data-key="${esc(key)}" aria-label="Xem ảnh đại diện">${face}</button>` : face;
+}
+
+// Ảnh lớn trên nền tối, dùng chung khung #dialog. Bấm bất kỳ đâu / Esc để đóng.
+function openAvatarPreview(key) {
+  const url = avatarUrl(key);
+  if (!url) return;
+  const name = key === "admin" ? "Manager" : state.data.players[key]?.name || "";
+  const el = $("#dialog");
+  el.innerHTML = `<figure class="av-preview" role="dialog" aria-label="Ảnh đại diện">
+    <img src="${esc(url)}" alt="">${name ? `<figcaption>${esc(name)}</figcaption>` : ""}
+  </figure>
+  <button class="icon-btn av-close" aria-label="Đóng">${icon("x")}</button>`;
+  el.classList.add("dark");
+  el.hidden = false;
+  el.onclick = () => {
+    el.hidden = true;
+    el.onclick = null;
+    el.classList.remove("dark");
+    el.innerHTML = "";
+  };
+}
+
+// align = "left" khi avatar nằm sát mép trái (sheet Hồ sơ); mặc định canh giữa avatar.
+// preview = true: bấm vào avatar (khi đã có ảnh) để xem ảnh lớn.
+export function avatarEditor(key, size = 56, align = "center", preview = false) {
+  const face = preview ? previewableAvatar(key, size) : key === "admin" ? adminAvatar(size) : avatar(key, size);
   if (!isSupabase) return face;
   return `<div class="av-edit">
     ${face}
@@ -125,10 +153,15 @@ function avatarMenu(key, align) {
 async function uploadAvatar(file) {
   const key = avKey();
   if (!key || avBusy) return;
-  let blob;
+  let bmp, blob;
   // Kiểm tra trước, chưa chạm mạng: sai định dạng / quá 10MB thì dừng ngay tại máy
-  try { blob = await toSquareJpeg(file); } catch (e) { return toast(e.message, "error"); }
+  try { bmp = await loadAvatarImage(file); } catch (e) { return toast(e.message, "error"); }
   avMenu = false;
+  refreshSheet();
+  // Cho người dùng căn chỉnh / cắt trước khi tải lên; huỷ thì không làm gì
+  try { blob = await cropAvatar(bmp); } catch (e) { toast(e.message || "Không xử lý được ảnh này", "error"); }
+  finally { bmp.close?.(); }
+  if (!blob) return;
   avBusy = true;
   refreshSheet();
   try {
@@ -167,12 +200,12 @@ export const avatarActions = {
   // file đang mở, và sự kiện change khi đó không bao giờ về.
   avPick() { $("#avFile")?.click(); },
   avView() {
-    const url = avatarUrl(avKey());
     avMenu = false;
     refreshSheet();
-    if (url) imageViewer(url);
+    openAvatarPreview(avKey());
   },
   avRemove() { removeAvatar(); },
+  avPreview({ key }) { openAvatarPreview(key); },
 };
 
 export const avatarChanges = {

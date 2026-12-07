@@ -5,7 +5,7 @@ import { isAdmin, myPid, canEditPlayer, hasAccount, defaultPinFor, canResetPin, 
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, busyBtn } from "../ui.js";
 import { esc, uid, fmtShort, fromKey } from "../utils.js";
 import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName } from "../domain.js";
-import { skeleton, empty, avatarEditor, resetAvatarMenu } from "./shared.js";
+import { skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
 
 export function renderPlayers() {
   if (!state.loaded) return skeleton();
@@ -34,7 +34,7 @@ function profileSheet(id) {
     const contrib = x => [x.g && `${x.g} bàn`, x.a && `${x.a} KT`, x.og && `${x.og} phản lưới`].filter(Boolean).join(" · ") || "Ra sân";
     const tiles = [["Trận", s.gp], ["Bàn thắng", s.g], ["Kiến tạo", s.a], ["MVP", s.mvp], ["Phản lưới", s.og], ["Tỉ lệ ra sân", held ? `${Math.round(s.played / held * 100)}%` : "—"]];
     return `${sheetHead(esc(p.name), POSITIONS[p.pos] || "Cầu thủ")}
-    <div class="profile-head">${id === myPid() ? avatarEditor(id, 64, "left") : avatar(id, 64)}
+    <div class="profile-head">${id === myPid() ? avatarEditor(id, 64, "left", true) : previewableAvatar(id, 64)}
       <div class="grow"><div class="row">${posBadge(p.pos)}<span class="mute sm">Số áo ${esc(p.no) || "—"}</span></div>
         ${id === myPid() ? `<span class="me-tag" style="margin-top:6px">Tài khoản của bạn</span>` : ""}</div>
       ${canEditPlayer(id) ? `<button class="btn sm" data-act="editPlayer" data-id="${id}">${icon("edit", 16)} Sửa</button>` : ""}

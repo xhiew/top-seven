@@ -45,27 +45,27 @@ export const AVATAR_TYPES = ["image/png", "image/jpeg", "image/webp", "image/gif
 export const AVATAR_MAX_BYTES = 10 * 1024 * 1024;
 const AVATAR_SIZE = 512;
 
-export async function toSquareJpeg(file) {
+// Kiểm tra + decode file người dùng chọn. Trả ImageBitmap để màn cắt ảnh dùng.
+export async function loadAvatarImage(file) {
   if (!file) throw new Error("Chưa chọn ảnh");
   if (!AVATAR_TYPES.includes(file.type)) throw new Error("Chỉ nhận ảnh PNG, JPG, WebP hoặc GIF");
   if (file.size > AVATAR_MAX_BYTES) throw new Error("Ảnh phải nhỏ hơn 10MB");
-
   // Decode thật sự: đuôi file và MIME do trình duyệt đoán đều có thể sai/giả
-  let bmp;
-  try { bmp = await createImageBitmap(file); } catch { throw new Error("Không đọc được ảnh này"); }
+  try { return await createImageBitmap(file); } catch { throw new Error("Không đọc được ảnh này"); }
+}
 
-  // Cắt vuông ở giữa rồi thu về 512px (ảnh nhỏ hơn thì giữ nguyên, không phóng to)
-  const side = Math.min(bmp.width, bmp.height);
-  const out = Math.min(side, AVATAR_SIZE);
+// Cắt vùng vuông (sx, sy, side) theo toạ độ ảnh gốc rồi thu về tối đa 512px
+// (vùng nhỏ hơn thì giữ nguyên, không phóng to).
+export async function cropToJpeg(bmp, sx, sy, side) {
+  const out = Math.max(1, Math.round(Math.min(side, AVATAR_SIZE)));
   const c = document.createElement("canvas");
   c.width = c.height = out;
   const ctx = c.getContext("2d");
   // JPEG không có alpha: lót trắng để ảnh PNG/GIF trong suốt không thành nền đen
   ctx.fillStyle = "#fff";
   ctx.fillRect(0, 0, out, out);
-  ctx.drawImage(bmp, (bmp.width - side) / 2, (bmp.height - side) / 2, side, side, 0, 0, out, out);
-  bmp.close?.();
-
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(bmp, sx, sy, side, side, 0, 0, out, out);
   const blob = await new Promise(r => c.toBlob(r, "image/jpeg", 1));
   if (!blob) throw new Error("Không xử lý được ảnh này");
   return blob;
