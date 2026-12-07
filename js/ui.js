@@ -76,12 +76,27 @@ export const pname = id => esc(state.data.players[id]?.name || "?");
 export const posBadge = pos => POSITIONS[pos] ? `<span class="pos pos-${pos}">${pos}</span>` : "";
 
 /* ===== Toast ===== */
+// type "busy" = popup đứng yên kèm vòng quay, KHÔNG tự tắt — người gọi phải thay
+// nó bằng một toast khác hoặc gọi hideToast(). Các type còn lại tự tắt sau 2.6s.
+// Dựng bằng node thật chứ không innerHTML: msg có thể mang dữ liệu người dùng nhập.
 export function toast(msg, type = "") {
   const el = $("#toast");
-  el.textContent = msg;
-  el.className = `toast show ${type}`;
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.className = "toast"; }, 2600);
+  el.className = `toast show ${type}`;
+  if (type === "busy") {
+    const spin = document.createElement("i");
+    spin.className = "spin";
+    el.replaceChildren(spin, document.createTextNode(msg));
+  } else {
+    el.textContent = msg;
+    el._t = setTimeout(() => { el.className = "toast"; }, 2600);
+  }
+}
+
+export function hideToast() {
+  const el = $("#toast");
+  clearTimeout(el._t);
+  el.className = "toast";
 }
 
 /* ===== Chặn bấm lại khi đang chờ request =====

@@ -155,7 +155,6 @@ input[type=checkbox] { width: 20px; height: 20px; padding: 0; accent-color: var(
 .form-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
 
 .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); border: 0; white-space: nowrap; }
-.sync.saved { color: var(--win); }
 .sync.error { background: #dc26261a; color: var(--loss); cursor: pointer; }
 .spin { width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -512,6 +511,7 @@ button.li:hover { background: var(--surface-2); }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 80; transform: translate(-50%, -160%); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow-lg); transition: transform .3s cubic-bezier(.2, .8, .2, 1); max-width: 90vw; text-align: center; pointer-events: none; }
 .toast.show { transform: translate(-50%, 0); }
+.toast.busy { display: inline-flex; align-items: center; gap: 9px; }
 .toast.error { background: var(--loss); color: #fff; }
 .toast.success { background: var(--win); color: #fff; }
 

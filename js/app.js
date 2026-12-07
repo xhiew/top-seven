@@ -1,7 +1,7 @@
 import { TEAM, SCHEDULE } from "./config.js";
 import { state, subscribe, load, flush, pendingCount, isLocal, isSupabase, configured, localWritesLive } from "./db.js";
 import { user } from "./auth.js";
-import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast } from "./ui.js";
+import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast, hideToast } from "./ui.js";
 import { $, esc } from "./utils.js";
 import { theme as currentTheme, toggleTheme } from "./theme.js";
 import { renderHome } from "./views/home.js";
@@ -29,13 +29,11 @@ function syncChip() {
   if (isSupabase && !configured) return `<span class="sync error">${icon("alert", 14)}Chưa cấu hình Supabase</span>`;
   // Chạy local vẫn ghi thật vào Supabase — hiện chip để không nhầm là đang thử nghiệm
   if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local</span>`;
-  switch (state.sync) {
-    case "pending":
-    case "saving": return `<span class="sync"><i class="spin"></i>Đang lưu</span>`;
-    case "saved": return `<span class="sync saved">${icon("check", 14)}Đã lưu</span>`;
-    case "error": return `<button class="sync error" data-act="retrySync" title="${esc(state.syncError)}">${icon("alert", 14)}Lỗi lưu · Thử lại</button>`;
-    default: return "";
-  }
+  // "Đang lưu" / "Đã lưu" đã chuyển hết sang toast — header không còn loading nữa.
+  // Riêng lỗi thì giữ lại ở đây vì toast không bấm được (pointer-events: none),
+  // mà đây là chỗ duy nhất có nút Thử lại.
+  if (state.sync === "error") return `<button class="sync error" data-act="retrySync" title="${esc(state.syncError)}">${icon("alert", 14)}Lỗi lưu · Thử lại</button>`;
+  return "";
 }
 
 const themeBtn = () => {
@@ -118,12 +116,18 @@ document.addEventListener("keydown", e => {
   }
 });
 
+const BUSY = { pending: 1, saving: 1 };
 let savedTimer = 0, lastSync = "idle";
 subscribe(() => {
   render();
-  // Ghi là lạc quan: write() đã trả true từ trước, nên lỗi phải báo thành toast —
-  // chip trên header rất dễ bị bỏ qua trên điện thoại.
-  if (state.sync === "error" && lastSync !== "error") toast(state.syncError, "error");
+  // Ghi là lạc quan: write() đã trả true từ trước, nên toàn bộ phản hồi của lượt
+  // ghi nằm ở toast — chip trên header rất dễ bị bỏ qua trên điện thoại.
+  if (state.sync !== lastSync) {
+    if (BUSY[state.sync]) { if (!BUSY[lastSync]) toast("Đang lưu", "busy"); }
+    else if (state.sync === "saved") toast("Đã lưu", "success");
+    else if (state.sync === "error") toast(state.syncError, "error");
+    else if (BUSY[lastSync]) hideToast();   // về idle giữa chừng, đừng để popup kẹt
+  }
   lastSync = state.sync;
   if (state.sync === "saved") {
     clearTimeout(savedTimer);
