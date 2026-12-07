@@ -2,7 +2,7 @@ import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
 import { user } from "../auth.js";
 import { isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
 import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
-import { $, esc, dayParts, fmtShort, fmtClock, dateKey, toSquareWebp, AVATAR_TYPES } from "../utils.js";
+import { $, esc, dayParts, fmtShort, fmtClock, dateKey, toSquareJpeg, AVATAR_TYPES } from "../utils.js";
 import { evt, status, result, hasScore, regOpen, regNotYet, regLists, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
 
 export const RES_TEXT = { W: "Thắng", D: "Hoà", L: "Thua" };
@@ -125,8 +125,8 @@ async function uploadAvatar(file) {
   const key = avKey();
   if (!key || avBusy) return;
   let blob;
-  // Kiểm tra trước, chưa chạm mạng: sai định dạng / quá 1MB thì dừng ngay tại máy
-  try { blob = await toSquareWebp(file); } catch (e) { return toast(e.message, "error"); }
+  // Kiểm tra trước, chưa chạm mạng: sai định dạng / quá 10MB thì dừng ngay tại máy
+  try { blob = await toSquareJpeg(file); } catch (e) { return toast(e.message, "error"); }
   avMenu = false;
   avBusy = true;
   refreshSheet();
