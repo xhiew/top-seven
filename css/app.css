@@ -313,6 +313,18 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
 .seg button:disabled { cursor: default; }
 .seg button:disabled:not(.on) { opacity: .6; }
+/* Cùng kiểu với tab ở thanh Menu: :active lún xuống, rồi keyframe pop trên nút
+   vừa chọn (class .just do renderSwap() gắn sau render). Biên độ nhỏ hơn tabPop
+   — 1.04 thay vì 1.14 — vì .seg và .date-chips đều overflow-x: auto nên phóng to
+   quá là bị container cắt, không tràn ra ngoài được như icon ở tabbar. */
+.seg button, .dchip { transition: transform .12s; }
+.seg button:active, .dchip:active { transform: scale(.94); }
+.seg button.just, .dchip.just { animation: ctrlPop .34s cubic-bezier(.34, 1.4, .5, 1); }
+@keyframes ctrlPop { 0% { transform: scale(.88); } 58% { transform: scale(1.04); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .seg button:active, .dchip:active { transform: none; }
+  .seg button.just, .dchip.just { animation: none; }
+}
 
 /* ===== Cầu thủ ===== */
 .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
@@ -465,7 +477,7 @@ button.li:hover { background: var(--surface-2); }
 /* ===== Đội hình ===== */
 .lineup-layout { display: grid; gap: 18px; }
 @media (min-width: 920px) { .lineup-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
-.date-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: none; }
+.date-chips { display: flex; gap: 8px; overflow-x: auto; padding: 3px 0 4px; margin-bottom: 13px; scrollbar-width: none; }
 .date-chips::-webkit-scrollbar { display: none; }
 .dchip { flex: none; display: flex; flex-direction: column; align-items: center; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 11px; color: var(--mute); font-weight: 700; }
 .dchip b { font-size: 15px; color: var(--text); }

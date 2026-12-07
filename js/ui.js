@@ -11,9 +11,10 @@ export const bus = { render() {}, go() {} };
 // được: render() ghi đè innerHTML của #view nên element là mới, không có trạng
 // thái "trước" để chuyển từ đó. Class .swap tự mất ở lần render sau (view không
 // sinh ra nó), nhờ vậy đồng bộ dữ liệu hay tick 60s không làm chạy lại animation.
-export function renderSwap(sel) {
+export function renderSwap(sel, ctrl) {
   bus.render();
   $(sel)?.classList.add("swap");
+  if (ctrl) $(ctrl)?.classList.add("just");   // nút vừa chọn nảy lên, như tab ở thanh Menu
 }
 
 const P = {

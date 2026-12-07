@@ -156,7 +156,7 @@ async function exportImage(k) {
 }
 
 export const actions = {
-  lineupDate({ k }) { ui.lineupDate = k; renderSwap(".lineup-layout"); },
+  lineupDate({ k }) { ui.lineupDate = k; renderSwap(".lineup-layout", ".dchip.on"); },
   setFormation({ k, f }) {
     if (!isAdmin() || formationOf(evt(k)) === f) return;
     write(dbSetFormation(k, f, `Đổi sơ đồ ${f} cho ${k}`));

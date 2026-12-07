@@ -19,5 +19,5 @@ export function renderSchedule() {
 }
 
 export const actions = {
-  schedTab({ v }) { ui.schedTab = v; renderSwap(".match-list"); },
+  schedTab({ v }) { ui.schedTab = v; renderSwap(".match-list", ".seg button.on"); },
 };
