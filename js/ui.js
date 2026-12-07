@@ -82,6 +82,8 @@ export const posBadge = pos => POSITIONS[pos] ? `<span class="pos pos-${pos}">${
 // kết quả rơi vào cùng một tick, popup bị xoá trước khi ai kịp thấy.
 // Thông báo cụ thể của action được giữ, chỉ lỗi mới ghi đè được nó.
 const MIN_BUSY = 2000;
+// EXIT phải khớp transition của .toast trong css/app.css — đổi một bên thì đổi cả hai
+const EXIT = 300;
 // busy là cờ riêng, KHÔNG hỏi truthy của busyAt: busyAt là mốc thời gian, mốc 0 là hợp lệ
 let busy = false, busyAt = 0, queued = null, qTimer = 0;
 
@@ -107,15 +109,22 @@ export function toast(msg, type = "") {
   if (busy) {
     if (!queued || type === "error") queued = { msg, type };
     clearTimeout(qTimer);
-    qTimer = setTimeout(() => {
-      const q = queued;
-      busy = false; queued = null;
-      toast(q.msg, q.type);
-    }, Math.max(0, MIN_BUSY - (Date.now() - busyAt)));
+    qTimer = setTimeout(exit, Math.max(0, MIN_BUSY - (Date.now() - busyAt)));
     return;
   }
+  clearTimeout(qTimer);
   paint(el, msg, type);
-  el._t = setTimeout(() => { el.className = "toast"; }, 2600);
+  // Bỏ "show" thôi, giữ lại class màu: xoá cả className lúc đang trượt lên sẽ
+  // làm nền toast đổi màu giữa chừng. paint() lần sau ghi đè sạch className.
+  el._t = setTimeout(() => { el.classList.remove("show"); }, 2600);
+}
+
+// Popup trượt LÊN khuất hẳn, chờ hết transition rồi kết quả mới trượt XUỐNG
+function exit() {
+  const q = queued;
+  busy = false; queued = null;
+  $("#toast").classList.remove("show");
+  qTimer = setTimeout(() => toast(q.msg, q.type), EXIT);
 }
 
 export function hideToast() {

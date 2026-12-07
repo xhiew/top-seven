@@ -28,7 +28,7 @@ function syncChip() {
   if (isLocal) return `<span class="sync">Chế độ xem thử</span>`;
   if (isSupabase && !configured) return `<span class="sync error">${icon("alert", 14)}Chưa cấu hình Supabase</span>`;
   // Chạy local vẫn ghi thật vào Supabase — hiện chip để không nhầm là đang thử nghiệm
-  // if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local</span>`;
+  if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local</span>`;
   // "Đang lưu" / "Đã lưu" đã chuyển hết sang toast — header không còn loading nữa.
   // Riêng lỗi thì giữ lại ở đây vì toast không bấm được (pointer-events: none),
   // mà đây là chỗ duy nhất có nút Thử lại.
