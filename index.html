@@ -14,8 +14,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="iOS <3">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" content="#f3f4f7" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0d12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f4f7">
+<script>
+// Đặt chủ đề TRƯỚC khi paint. js/app.js là module nên bị defer — đặt ở đó thì
+// người dùng chọn giao diện tối sẽ thấy một nhịp trắng loá rồi mới tối lại.
+// Chưa từng chọn tay (localStorage.theme rỗng) thì đi theo hệ thống như cũ.
+(function () {
+  var t = "";
+  try { t = localStorage.theme; } catch (e) { /* Safari riêng tư chặn đọc */ }
+  if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+  if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#0b0d12";
+})();
+</script>
 <link rel="stylesheet" href="css/app.css">
 <script type="module" src="js/app.js"></script>
 </head>

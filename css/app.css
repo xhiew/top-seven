@@ -7,11 +7,12 @@
   --r: 16px; --r-lg: 22px;
   --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 2px 8px rgba(16, 24, 40, .04);
   --shadow-lg: 0 20px 50px -12px rgba(16, 24, 40, .3);
-  color-scheme: light dark;
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0b0d12; --surface: #151821; --surface-2: #1e222d; --text: #eef1f6; --text-2: #b4bccb; --mute: #7c8699; --line: #262b37; --brand: #3b82f6; --brand-soft: #3b82f622; --shadow: none; }
-}
+/* Chủ đề bám <html data-theme>, KHÔNG bám prefers-color-scheme: giữ cả hai thì
+   khối biến màu dark phải viết ở 2 nơi và bắt chúng khớp nhau. Script inline
+   trong index.html đặt data-theme theo hệ thống khi người dùng chưa chọn tay. */
+html[data-theme="dark"] { --bg: #0b0d12; --surface: #151821; --surface-2: #1e222d; --text: #eef1f6; --text-2: #b4bccb; --mute: #7c8699; --line: #262b37; --brand: #3b82f6; --brand-soft: #3b82f622; --shadow: none; color-scheme: dark; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* scrollbar-gutter: giữ chỗ cho thanh cuộn kể cả khi trang ngắn — thiếu nó thì
@@ -110,7 +111,7 @@ main { padding: 4px 16px 28px; }
 @media (min-width: 920px) { .home-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; } }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #d977061a; color: #b45309; font-weight: 600; font-size: 14px; margin-top: 16px; }
 .banner span { flex: 1; }
-@media (prefers-color-scheme: dark) { .banner { color: #fbbf24; } }
+html[data-theme="dark"] .banner { color: #fbbf24; }
 
 /* ===== Thẻ trận tiếp theo ===== */
 .match-hero { position: relative; overflow: hidden; border-radius: var(--r-lg); padding: 20px; color: #fff; cursor: pointer; background: radial-gradient(120% 140% at 0% 0%, #1e3a8a 0%, #0f172a 60%); box-shadow: var(--shadow-lg); }

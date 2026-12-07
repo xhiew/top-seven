@@ -3,6 +3,7 @@ import { state, subscribe, load, flush, pendingCount, isLocal, isSupabase, confi
 import { user } from "./auth.js";
 import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast } from "./ui.js";
 import { $, esc } from "./utils.js";
+import { theme, toggleTheme } from "./theme.js";
 import { renderHome } from "./views/home.js";
 import { renderSchedule, actions as scheduleActions } from "./views/schedule.js";
 import { renderLineup, actions as lineupActions } from "./views/lineup.js";
@@ -37,6 +38,11 @@ function syncChip() {
   }
 }
 
+const themeBtn = () => {
+  const dark = theme() === "dark";
+  return `<button class="icon-btn" data-act="theme" aria-label="Đổi giao diện" title="${dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}">${icon(dark ? "sun" : "moon", 18)}</button>`;
+};
+
 function header() {
   const u = user();
   const userBtn = !u
@@ -45,7 +51,7 @@ function header() {
   return `<div class="wrap hdr-inner">
     <button class="brand" data-act="tab" data-t="home"><img class="logo" src="logo.png" alt="" width="38" height="38"><div class="brand-t"><b>${teamHtml}</b><span>${esc(SCHEDULE.venue)}</span></div></button>
     <nav class="topnav">${navButtons(18)}</nav>
-    <div class="hdr-right">${syncChip()}${userBtn}</div>
+    <div class="hdr-right">${themeBtn()}${syncChip()}${userBtn}</div>
   </div>`;
 }
 
@@ -68,6 +74,7 @@ bus.go = go;
 const actions = {
   ...scheduleActions, ...lineupActions, ...playerActions, ...statsActions, ...eventActions, ...accountActions, ...avatarActions,
   tab({ t }) { closeSheet(); go(t); },
+  theme() { toggleTheme(); render(); },
   closeSheet() { closeSheet(); },
   backSheet() { backSheet(); },
   retrySync() { state.sync = "pending"; flush(); },
