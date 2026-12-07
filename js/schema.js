@@ -1,8 +1,16 @@
-// Mapper giữa 6 bảng phẳng trên Supabase và state.data lồng nhau.
+// Mapper giữa 7 bảng phẳng trên Supabase và state.data lồng nhau.
 // state.data giữ Y NGUYÊN hình dạng của data.json cũ, nhờ vậy domain.js và toàn bộ
 // view phía đọc không phụ thuộc backend.
 
+import { SUPABASE } from "./config.js";
+
 const num = v => (v == null || v === "" ? 0 : +v || 0);
+
+// Ảnh đại diện chỉ được trỏ vào Storage của chính project này. avatars.url do client
+// ghi, nên một tài khoản bị chiếm có thể PATCH url sang nơi khác để theo dấu người xem
+// (ảnh bị nhúng ở mọi màn hình). Lọc ở đây rẻ hơn là tin vào từng chỗ render.
+const AV_PREFIX = `${SUPABASE.url.replace(/\/+$/, "")}/storage/v1/object/public/avatars/`;
+const safeAvatar = u => (typeof u === "string" && u.startsWith(AV_PREFIX) ? u : "");
 
 // Bỏ các container rỗng để hình dạng sau khi patch trên máy khớp đúng hình dạng
 // mà toState() trả về. Thiếu bước này thì UI nháy lại sau mỗi lần tải lại dữ liệu.
@@ -20,7 +28,7 @@ export function prune(d) {
 }
 
 export function toState(t) {
-  const d = { players: {}, events: {}, pins: {}, accounts: {} };
+  const d = { players: {}, events: {}, pins: {}, accounts: {}, avatars: {} };
 
   for (const r of t.players || []) {
     d.players[r.pid] = {
@@ -57,6 +65,12 @@ export function toState(t) {
   // accounts: khoá là pid, riêng admin (pid NULL) dùng khoá "admin" cho khớp ACCOUNTS cũ
   for (const r of t.accounts || []) {
     d.accounts[r.pid || "admin"] = { username: r.username, role: r.role, pid: r.pid || null };
+  }
+
+  // avatars: khoá là pid, riêng admin dùng 'admin' (accounts.pid của admin là NULL)
+  for (const r of t.avatars || []) {
+    const u = safeAvatar(r.url);
+    if (u) d.avatars[r.key] = u;
   }
 
   return prune(d);

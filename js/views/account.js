@@ -5,6 +5,7 @@ import { user, login, logout, hasAccount, isAdmin } from "../auth.js";
 import { icon, avatar, adminAvatar, pname, openSheet, refreshSheet, closeSheet, sheetHead, toast, bus } from "../ui.js";
 import { $, esc } from "../utils.js";
 import { byNameId } from "../domain.js";
+import { avatarEditor, resetAvatarMenu } from "./shared.js";
 
 let pick = null, pin = "", busy = false;
 
@@ -34,9 +35,14 @@ function menuSheet() {
   const u = user();
   if (!u) return sheetHead("Tài khoản");
   const adm = u.role === "admin";
+  // Khối avatar để NGOÀI .list: .list có overflow:hidden nên popup đổi ảnh sẽ bị cắt
   return `${sheetHead("Tài khoản")}
+  <div class="acct-head">
+    ${avatarEditor(u.id, 56)}
+    <b>${adm ? ACCOUNTS.admin.name : pname(u.id)}</b>
+    <span class="mute sm">${adm ? "Manager · toàn quyền" : "Cầu thủ"}</span>
+  </div>
   <div class="list">
-    <div class="li">${adm ? adminAvatar(44) : avatar(u.id, 44)}<div class="grow"><b>${adm ? ACCOUNTS.admin.name : pname(u.id)}</b><span class="mute sm">${adm ? "Manager · toàn quyền" : "Cầu thủ"}</span></div></div>
     ${!adm ? `<button class="li" data-act="openPlayer" data-id="${u.id}">${icon("user")}<span class="grow">Hồ sơ của tôi</span>${icon("chevronRight", 16)}</button>
       <button class="li" data-act="changePin">${icon("lock")}<span class="grow">Đổi mã PIN</span>${icon("chevronRight", 16)}</button>` : ""}
     ${adm ? `<button class="li" data-act="openSettings">${icon("settings")}<span class="grow">Cài đặt đồng bộ</span>${hasToken() ? "" : `<span class="chip st-pending">Chưa cài</span>`}${icon("chevronRight", 16)}</button>` : ""}
@@ -112,7 +118,7 @@ export const actions = {
   loginBack() { pick = null; pin = ""; refreshSheet(); },
   pinKey({ d }) { pressDigit(d); },
   pinDel() { pin = pin.slice(0, -1); refreshSheet(); },
-  openMenu() { openSheet(menuSheet, { replace: true }); },
+  openMenu() { resetAvatarMenu(); openSheet(menuSheet, { replace: true }); },
   openSettings() { if (isAdmin()) openSheet(settingsSheet); },
   async logout() { await logout(); closeSheet(); toast("Đã đăng xuất"); bus.render(); },
   async reload() { closeSheet(); await load(); toast("Đã tải dữ liệu mới nhất"); },

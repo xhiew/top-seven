@@ -3,6 +3,7 @@
 // để app giữ nguyên tính chất zero-dependency và service worker cache được mọi thứ.
 import { SUPABASE, EMAIL_DOMAIN } from "./config.js";
 import { toState, prune } from "./schema.js";
+import { unb64 } from "./utils.js";
 
 const BASE = SUPABASE.url.replace(/\/+$/, "");
 const KEY = SUPABASE.key;
@@ -46,7 +47,16 @@ const store = j => setSession({
 });
 
 export const signedIn = () => !!session?.access_token;
-export const myUid = () => session?.uid || null;
+
+// `sub` trong access token là nguồn chuẩn: phiên lưu từ bản cũ có thể thiếu uid, mà
+// policy Storage so khớp thư mục với auth.uid() nên uid sai/thiếu là 403 ngay.
+function uidFromToken() {
+  try {
+    const seg = session.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    return JSON.parse(unb64(seg + "=".repeat((4 - seg.length % 4) % 4))).sub || null;
+  } catch { return null; }
+}
+export const myUid = () => (session?.access_token ? uidFromToken() : null) || session?.uid || null;
 
 /* ===== Transport ===== */
 async function gotrue(path, opts = {}) {
@@ -180,8 +190,62 @@ export async function adminUsers(body) {
   return j;
 }
 
+/* ===== Storage (ảnh đại diện) =====
+   Đường dẫn avatars/<auth.uid()>/avatar.webp — thư mục theo uid của GoTrue, KHÔNG theo
+   pid: policy trên storage.objects phải là mẫu chuẩn auth.uid()::text của Supabase, gọi
+   public.current_pid() trong đó thì storage-api trả 403 "new row violates RLS". Bảng
+   avatars đã ánh xạ key -> url nên đường dẫn không cần mang ý nghĩa pid.
+   Tên file cố định nên ảnh mới thay ảnh cũ, không để lại rác; đổi lại URL bị CDN cache
+   nên phải kèm ?v=<epochMs> khi lưu vào bảng avatars. */
+const avPath = () => {
+  const uid = myUid();
+  if (!uid) throw new Error("Không xác định được tài khoản, đăng nhập lại giúp mình");
+  return `avatars/${encodeURIComponent(uid)}/avatar.webp`;
+};
+
+async function storage(path, opts) {
+  if (!(await fresh())) throw new Error("Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình");
+  const r = await fetch(`${BASE}/storage/v1/object/${path}`, {
+    ...opts, cache: "no-store",
+    headers: { apikey: KEY, Authorization: `Bearer ${session.access_token}`, ...opts.headers },
+  });
+  if (!r.ok) {
+    const j = await r.json().catch(() => ({}));
+    // ĐỪNG tin r.status: storage-api trả HTTP 400 cho cả 403/404/409, mã thật nằm
+    // trong body ở `statusCode`. Bắt nhầm ở đây là nhánh "đã tồn tại" không bao giờ chạy.
+    const e = new Error(`${j.message || j.error || `Lỗi ${r.status}`} (${path})`);
+    e.status = Number(j.statusCode) || r.status;
+    e.code = j.code || "";
+    throw e;
+  }
+  return r;
+}
+
+// Trả về URL công khai để lưu vào bảng avatars.
+// KHÔNG dùng header x-upsert: nó bắt storage-api chạy INSERT ... ON CONFLICT DO UPDATE,
+// và dưới RLS câu lệnh đó đòi thêm quyền SELECT trên storage.objects — bộ policy của
+// app chỉ có INSERT/UPDATE/DELETE nên Postgres từ chối với đúng thông điệp khó hiểu
+// "new row violates row-level security policy". Thay ảnh = xoá rồi ghi, chỉ cần 2
+// quyền đã có. Chỉ xoá khi đã biết chắc là trùng (409) để lỡ ghi hỏng thì ảnh cũ còn.
+export async function uploadAvatar(blob) {
+  const put = () => storage(avPath(), { method: "POST", headers: { "Content-Type": "image/webp" }, body: blob });
+  try {
+    await put();
+  } catch (e) {
+    if (e.status !== 409) throw e;
+    await deleteAvatar();
+    await put();
+  }
+  return `${BASE}/storage/v1/object/public/${avPath()}?v=${Date.now()}`;
+}
+
+export async function deleteAvatar() {
+  // 404 = chưa từng có file (ví dụ dòng avatars còn sót): coi như đã xoá xong
+  await storage(avPath(), { method: "DELETE" }).catch(e => { if (e.status !== 404) throw e; });
+}
+
 /* ===== Đọc dữ liệu ===== */
-const TABLES = ["players", "events", "registrations", "event_players", "lineups", "accounts"];
+const TABLES = ["players", "events", "registrations", "event_players", "lineups", "accounts", "avatars"];
 
 export async function load() {
   if (configured) {
@@ -206,7 +270,7 @@ export async function load() {
   // Chưa cấu hình hoặc lỗi → đọc data.json, CHỈ XEM, không ghi được
   try {
     const d = await (await fetch(`data.json?t=${Date.now()}`, { cache: "no-store" })).json();
-    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {};
+    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {}; d.avatars ??= {};
     delete d.rk;
     state.data = prune(d);
   } catch { /* giữ dữ liệu đang có */ }
@@ -254,6 +318,8 @@ const RUN = {
   delLineup: o => del("lineups", `date=eq.${o.date}`),
   // Dòng đã tồn tại thì PATCH, không upsert: upsert là INSERT ... ON CONFLICT nên Postgres
   // vẫn đòi quyền INSERT (chỉ admin có), cầu thủ tự sửa hồ sơ mình sẽ bị 403.
+  setAvatar: o => upsert("avatars", [{ key: o.key, url: o.url, updated_at: new Date().toISOString() }], "key"),
+  delAvatar: o => del("avatars", `key=eq.${o.key}`),
   patchPlayer: o => patch("players", `pid=eq.${o.pid}`, o.fields),
   upsertPlayer: o => upsert("players", [o.row], "pid"),
   delPlayer: o => del("players", `pid=eq.${o.pid}`),

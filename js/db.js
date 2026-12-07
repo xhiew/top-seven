@@ -131,6 +131,25 @@ export const deletePlayer = (pid, msg) => run(msg,
   d => { delete d.players[pid]; },
   [{ op: "delPlayer", pid }]);
 
+/* ===== Ảnh đại diện =====
+   File nằm trong Supabase Storage, bảng avatars chỉ giữ URL. key = pid cầu thủ,
+   riêng admin là 'admin' (accounts.pid của admin là NULL). Mỗi người chỉ sửa được
+   ảnh của chính mình — RLS trong supabase/04_avatars.sql chặn phần còn lại. */
+export const setAvatar = (key, url, msg) => run(msg,
+  d => { (d.avatars ??= {})[key] = url; },
+  [{ op: "setAvatar", key, url }]);
+
+export const clearAvatar = (key, msg) => run(msg,
+  d => { delete (d.avatars ??= {})[key]; },
+  [{ op: "delAvatar", key }]);
+
+// Upload/xoá file là thao tác CHỜ MẠNG, không xếp vào hàng đợi op: phải có URL thật
+// rồi mới gọi setAvatar() được. View await 2 hàm này trước.
+// File nằm ở avatars/<auth.uid()>/avatar.webp nên 2 hàm này không cần key.
+export const uploadAvatarFile = isSupabase ? sb.uploadAvatar
+  : async () => { throw new Error("Backend json không lưu được ảnh"); };
+export const deleteAvatarFile = isSupabase ? sb.deleteAvatar : async () => {};
+
 /* ===== PIN =====
    Backend supabase: credential do Supabase Auth giữ, không có bảng pins.
    Backend json: hash FNV trong data.json.pins như cũ. */

@@ -1,5 +1,5 @@
 // Cho phép "Thêm vào màn hình chính". Luôn hỏi server bản mới nhất (bỏ qua cache HTTP), mất mạng thì dùng bản đã lưu.
-const C = "ios-team-v3";
+const C = "ios-team-v4";   // v4: xoá cache cũ để ép tải client mới (đường dẫn avatar theo auth.uid())
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(
   caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())

@@ -37,18 +37,29 @@ const P = {
   alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
   del: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
+  imageUp: '<path d="M21 13V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><circle cx="9" cy="9" r="2"/><path d="m3 16 4-4 4 4"/><path d="M18 22v-6M15 19l3-3 3 3"/>',
 };
 export const icon = (n, s = 20) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
 
 const PALETTE = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#0891b2", "#059669", "#4f46e5", "#c026d3", "#0d9488", "#d97706", "#e11d48", "#65a30d"];
+// Ảnh đã tải lên (nếu có). URL đã được schema.js lọc về đúng Storage của project.
+export const avatarUrl = key => state.data.avatars?.[key] || "";
+const avImg = (url, size) => `<span class="av has-img" style="--s:${size}px"><img src="${esc(url)}" alt=""></span>`;
+
 export function avatar(id, size = 40) {
+  const url = avatarUrl(id);
+  if (url) return avImg(url, size);
   const p = state.data.players[id] || {};
   let h = 0;
   for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const label = String(p.no || "").trim() || (String(p.name || "").trim().split(/\s+/).pop()[0] || "?").toUpperCase();
   return `<span class="av" style="--s:${size}px;--c:${PALETTE[h % PALETTE.length]}">${esc(label)}</span>`;
 }
-export const adminAvatar = (size = 40) => `<span class="av" style="--s:${size}px;--c:#0f172a">${icon("lock", Math.round(size * .42))}</span>`;
+export const adminAvatar = (size = 40) => {
+  const url = avatarUrl("admin");
+  return url ? avImg(url, size)
+    : `<span class="av" style="--s:${size}px;--c:#0f172a">${icon("lock", Math.round(size * .42))}</span>`;
+};
 export const pname = id => esc(state.data.players[id]?.name || "?");
 export const posBadge = pos => POSITIONS[pos] ? `<span class="pos pos-${pos}">${pos}</span>` : "";
 

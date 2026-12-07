@@ -1,7 +1,8 @@
 import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
 import { user } from "../auth.js";
-import { icon } from "../ui.js";
-import { esc, dayParts, fmtShort, fmtClock, dateKey } from "../utils.js";
+import { isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
+import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
+import { $, esc, dayParts, fmtShort, fmtClock, dateKey, toSquareWebp, AVATAR_TYPES } from "../utils.js";
 import { evt, status, result, hasScore, regOpen, regNotYet, regLists, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
 
 export const RES_TEXT = { W: "Thắng", D: "Hoà", L: "Thua" };
@@ -33,13 +34,13 @@ export function standings(r) {
   return `<div class="tbl-wrap standings-box"><table class="tbl standings">
     <thead><tr><th>#</th><th class="l">Đội</th><th>Tr</th><th>T</th><th>H</th><th>B</th><th class="hide-sm">BT-BB</th><th>HS</th><th>Điểm</th></tr></thead>
     <tbody>${rows.map((x, i) => `<tr class="${x.side}"><td class="rank">${i + 1}</td>
-      <td class="l"><div class="who"><span class="mini-crest ${x.side}">${x.side === "us" ? "iOS" : esc(SCHEDULE.opponent.trim()[0] || "?")}</span><b class="ellipsis">${esc(x.name)}</b></div></td>
+      <td class="l"><div class="who">${x.side === "us" ? `<img class="mini-crest us" src="logo.png" alt="">` : `<span class="mini-crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</span>`}<b class="ellipsis">${esc(x.name)}</b></div></td>
       <td>${r.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td class="hide-sm">${x.gf}-${x.ga}</td><td>${gd(x.gf - x.ga)}</td><td class="hl">${x.pts}</td></tr>`).join("")}</tbody>
   </table></div>`;
 }
 
 export const crest = side => side === "us"
-  ? `<div class="crest us">iOS</div>`
+  ? `<img class="crest us" src="logo.png" alt="">`
   : `<div class="crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</div>`;
 
 export const fmtDeadline = k => { const d = deadline(k); return `${fmtClock(d)} ${fmtShort(dateKey(d))}`; };
@@ -85,3 +86,92 @@ export function regActions(k) {
     </div>` : `<div class="mute sm">Đã hết hạn đăng ký</div>`}
   </div>`;
 }
+
+
+/* ===== Ảnh đại diện: nút sửa + popup =====
+   Dùng chung cho sheet Tài khoản và sheet Hồ sơ, nên state nằm ở đây chứ không ở
+   từng view. CHỈ gọi cho chính người đang đăng nhập: RLS không cho sửa ảnh người khác,
+   hiện nút cho hồ sơ người khác là bày ra một việc chắc chắn thất bại.
+   avMenu = popup đang mở, avBusy = đang chờ mạng (tải lên / xoá). */
+let avMenu = false, avBusy = false;
+
+export const resetAvatarMenu = () => { avMenu = false; };
+
+const avKey = () => user()?.id || null;
+
+// align = "left" khi avatar nằm sát mép trái (sheet Hồ sơ); mặc định canh giữa avatar.
+export function avatarEditor(key, size = 56, align = "center") {
+  const face = key === "admin" ? adminAvatar(size) : avatar(key, size);
+  if (!isSupabase) return face;
+  return `<div class="av-edit">
+    ${face}
+    ${avBusy ? `<span class="av-spin"><i class="spin"></i></span>` : ""}
+    <button class="av-pen" data-act="avToggle" aria-label="Đổi ảnh đại diện" ${avBusy ? "disabled" : ""}>${icon("edit", 14)}</button>
+    <input type="file" id="avFile" accept="${AVATAR_TYPES.join(",")}" data-change="avFile" hidden>
+    ${avMenu ? avatarMenu(key, align) : ""}
+  </div>`;
+}
+
+function avatarMenu(key, align) {
+  const has = !!avatarUrl(key);
+  return `<div class="pop-back" data-act="avClose"></div>
+  <div class="pop-menu${align === "left" ? " left" : ""}" role="menu">
+    <button class="pop-item" data-act="avPick">${icon("imageUp")}<span>Tải lên ảnh đại diện</span></button>
+    <button class="pop-item danger" data-act="avRemove" ${has ? "" : "disabled"}>${icon("trash")}<span>Xoá ảnh đại diện</span></button>
+  </div>`;
+}
+
+async function uploadAvatar(file) {
+  const key = avKey();
+  if (!key || avBusy) return;
+  let blob;
+  // Kiểm tra trước, chưa chạm mạng: sai định dạng / quá 1MB thì dừng ngay tại máy
+  try { blob = await toSquareWebp(file); } catch (e) { return toast(e.message, "error"); }
+  avMenu = false;
+  avBusy = true;
+  refreshSheet();
+  try {
+    const url = await uploadAvatarFile(blob);
+    if (write(setAvatar(key, url, "Cập nhật ảnh đại diện"))) toast("Đã cập nhật ảnh đại diện", "success");
+  } catch (e) {
+    toast(e.message, "error");
+  }
+  avBusy = false;
+  refreshSheet();
+  bus.render();
+}
+
+async function removeAvatar() {
+  const key = avKey();
+  if (!key || avBusy) return;
+  avMenu = false;
+  if (!await confirmDialog({ title: "Xoá ảnh đại diện?", message: "Ảnh sẽ quay về mặc định.", ok: "Xoá", danger: true })) return refreshSheet();
+  avBusy = true;
+  refreshSheet();
+  try {
+    await deleteAvatarFile();
+    if (write(clearAvatar(key, "Xoá ảnh đại diện"))) toast("Đã xoá ảnh đại diện");
+  } catch (e) {
+    toast(e.message, "error");
+  }
+  avBusy = false;
+  refreshSheet();
+  bus.render();
+}
+
+export const avatarActions = {
+  avToggle() { avMenu = !avMenu; refreshSheet(); },
+  avClose() { avMenu = false; refreshSheet(); },
+  // CỐ TÌNH không refreshSheet: vẽ lại sẽ thay node <input> trong lúc hộp thoại chọn
+  // file đang mở, và sự kiện change khi đó không bao giờ về.
+  avPick() { $("#avFile")?.click(); },
+  avRemove() { removeAvatar(); },
+};
+
+export const avatarChanges = {
+  avFile(el) {
+    const f = el.files?.[0];
+    el.value = "";            // chọn lại đúng file đó lần nữa vẫn phải nổ change
+    if (f) uploadAvatar(f);
+  },
+};
