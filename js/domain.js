@@ -28,16 +28,25 @@ export function nextDate(now = new Date()) {
   if (d < seasonStart()) d = seasonStart();
   return dateKey(d);
 }
+// Buổi đã huỷ không nằm trong "Sắp tới"/"Đã đá" mà ở danh sách riêng (cancelledDates),
+// nên ở đây phải bỏ qua chúng và lấy bù cho đủ n buổi còn hiệu lực.
 export const upcomingDates = (n = 4) => {
-  const first = fromKey(nextDate());
-  return Array.from({ length: n }, (_, i) => dateKey(addDays(first, i * 7)));
+  const res = [];
+  let d = fromKey(nextDate());
+  for (let i = 0; res.length < n && i < n + 52; i++, d = addDays(d, 7)) {
+    const k = dateKey(d);
+    if (!evt(k).cancelled) res.push(k);
+  }
+  return res;
 };
 export function pastDates() {
   const next = nextDate(), res = new Set();
   for (let d = seasonStart(); dateKey(d) < next; d = addDays(d, 7)) res.add(dateKey(d));
   for (const k of Object.keys(D().events)) if (k < next) res.add(k);
-  return [...res].sort().reverse();
+  return [...res].filter(k => !evt(k).cancelled).sort().reverse();
 }
+// Buổi đã huỷ, mới nhất trước; chỉ tồn tại khi admin đánh dấu nên đọc thẳng từ events
+export const cancelledDates = () => Object.entries(D().events).filter(([, e]) => e.cancelled).map(([k]) => k).sort().reverse();
 
 /* ===== Trạng thái & kết quả ===== */
 export const hasScore = e => Number.isFinite(e.us) && Number.isFinite(e.them);

@@ -221,12 +221,13 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .st-live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; animation: pulse 1.2s infinite; }
 @keyframes pulse { 50% { opacity: .3; } }
 .st-pending { background: #d977061f; color: var(--draw); }
-.st-cancel { background: #64748b1f; color: #64748b; }
+.st-cancel { background: #dc26261f; color: var(--loss); }
 .res-W { background: #16a34a1f; color: var(--win); }
 .res-D { background: #d977061f; color: var(--draw); }
 .res-L { background: #dc26261f; color: var(--loss); }
 .match-hero .chip { background: #ffffff1a; color: #fff; }
 .match-hero .st-open { color: #4ade80; background: #22c55e26; }
+.match-hero .st-cancel { color: #fca5a5; background: #ef444433; }
 .fd { width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; font-size: 12px; font-weight: 800; }
 .fd.res-W { background: var(--win); color: #fff; }
 .fd.res-D { background: var(--draw); color: #fff; }

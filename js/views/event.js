@@ -4,19 +4,26 @@ import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventRes
 import { isAdmin, myPid } from "../auth.js";
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
-import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, mvpOf, mvpScore, byNameId, STAT_KEYS } from "../domain.js";
+import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, mvpScore, byNameId, STAT_KEYS } from "../domain.js";
 import { statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
 import { openLogin } from "./account.js";
 
 const pos = id => state.data.players[id]?.pos;
+const pills = (arr, cls = "") => `<div class="pills">${arr.map(x => `<span class="pill ${cls}">${avatar(x.id, 24)}${pname(x.id)}</span>`).join("")}</div>`;
 
 function eventSheet(k) {
   return () => {
     const e = evt(k), st = status(k), admin = isAdmin();
+    // Buổi đã huỷ và đã qua giờ đá thì không còn nút nào — đừng để lại khung rỗng
+    const acts = [
+      admin && st !== "upcoming" && st !== "cancelled" ? `<button class="btn primary" data-act="editResult" data-k="${k}">${icon("edit", 18)} ${hasScore(e) ? "Sửa kết quả" : "Nhập kết quả"}</button>` : "",
+      st !== "cancelled" ? `<button class="btn" data-act="gotoLineup" data-k="${k}">${icon("pitch", 18)} Đội hình</button>` : "",
+      admin ? cancelBtn(k) : "",
+    ].join("");
     const score = hasScore(e)
       ? `<div class="es-score"><b>${e.us}</b><span>:</span><b>${e.them}</b></div>`
       : `<div class="es-score vs">${SCHEDULE.time}</div>`;
-    return `${sheetHead("Chi tiết buổi đá", fmtDate(k))}
+    return `${sheetHead("Chi tiết trận đấu", fmtDate(k))}
     <div class="es-board">
       <div class="team">${crest("us")}<b>${esc(TEAM.short)}</b></div>
       ${score}
@@ -24,20 +31,28 @@ function eventSheet(k) {
     </div>
     <div class="es-meta">${statusChip(k)}<span>${icon("pin", 15)} ${esc(SCHEDULE.venue)}</span></div>
     ${e.note ? `<p class="note">${esc(e.note)}</p>` : ""}
-    ${st === "upcoming" ? regSection(k) : st !== "cancelled" ? resultDetail(k) : ""}
-    <div class="sheet-actions">
-      ${admin && st !== "upcoming" && st !== "cancelled" ? `<button class="btn primary" data-act="editResult" data-k="${k}">${icon("edit", 18)} ${hasScore(e) ? "Sửa kết quả" : "Nhập kết quả"}</button>` : ""}
-      ${st !== "cancelled" ? `<button class="btn" data-act="gotoLineup" data-k="${k}">${icon("pitch", 18)} Đội hình</button>` : ""}
-      ${admin ? `<button class="btn ${e.cancelled ? "" : "danger-ghost"}" data-act="toggleCancel" data-k="${k}">${icon(e.cancelled ? "undo" : "x", 18)} ${e.cancelled ? "Khôi phục buổi" : "Huỷ buổi"}</button>` : ""}
-    </div>`;
+    ${st === "upcoming" ? regSection(k) : st === "cancelled" ? cancelledDetail(k) : resultDetail(k)}
+    ${acts ? `<div class="sheet-actions">${acts}</div>` : ""}`;
   };
+}
+
+/* Huỷ / Khôi phục: chỉ HLV Trưởng, và chỉ khi buổi còn chưa tới giờ bóng lăn.
+   - chưa huỷ + chưa đá (status "upcoming") → Huỷ buổi
+   - đã huỷ + chưa tới kickoff → Khôi phục buổi
+   Qua giờ đá rồi thì không còn nút nào: buổi đã đá / đã huỷ là lịch sử, không lật lại. */
+const canToggleCancel = k => evt(k).cancelled ? Date.now() < kickoff(k) : status(k) === "upcoming";
+
+function cancelBtn(k) {
+  if (!canToggleCancel(k)) return "";
+  return evt(k).cancelled
+    ? `<button class="btn" data-act="toggleCancel" data-k="${k}">${icon("undo", 18)} Khôi phục trận đấu</button>`
+    : `<button class="btn danger-ghost" data-act="toggleCancel" data-k="${k}">${icon("x", 18)} Huỷ trận đấu</button>`;
 }
 
 function regSection(k) {
   const l = regLists(k), max = REGISTRATION.maxPlayers;
   const row = (x, i) => `<div class="li"><span class="idx">${i + 1}</span>${avatar(x.id, 34)}
     <div class="grow"><b>${pname(x.id)}${x.id === myPid() ? ` <span class="me-tag">Bạn</span>` : ""}</b><span class="mute sm">${x.t ? `Đăng ký lúc ${fmtTime(x.t)}` : ""}</span></div>${posBadge(pos(x.id))}</div>`;
-  const pills = (arr, cls = "") => `<div class="pills">${arr.map(x => `<span class="pill ${cls}">${avatar(x.id, 24)}${pname(x.id)}</span>`).join("")}</div>`;
   return `<div class="sheet-section"><h4><span>Đăng ký</span><span>${regNotYet(k) ? `Mở từ ${fmtRegOpen(k)}` : `Hạn chót ${fmtDeadline(k)}`}</span></h4><div class="card">${regActions(k)}</div></div>
     <div class="sheet-section"><h4><span>Chính thức</span><span>${l.confirmed.length}/${max}</span></h4>
       ${l.confirmed.length ? `<div class="list">${l.confirmed.map(row).join("")}</div>` : `<div class="card empty">Chưa có ai đăng ký.</div>`}</div>
@@ -45,6 +60,16 @@ function regSection(k) {
       <div class="list">${l.waitlist.map(row).join("")}</div><p class="mute sm">Có người báo nghỉ sẽ tự động được đôn lên theo thứ tự.</p></div>` : ""}
     ${l.out.length ? `<div class="sheet-section"><h4><span>Báo nghỉ</span><span>${l.out.length}</span></h4>${pills(l.out)}</div>` : ""}
     ${l.none.length ? `<div class="sheet-section"><h4><span>Chưa báo</span><span>${l.none.length}</span></h4>${pills(l.none, "dim")}</div>` : ""}`;
+}
+
+/* Buổi đã huỷ: mọi vai trò đều CHỈ xem lại danh sách đăng ký trước khi huỷ.
+   Không có nút đăng ký (regActions trả "" khi cancelled) và không có kết quả để hiện. */
+function cancelledDetail(k) {
+  const l = regLists(k);
+  const sec = (title, arr, cls = "") => arr.length
+    ? `<div class="sheet-section"><h4><span>${title}</span><span>${arr.length}</span></h4>${pills(arr, cls)}</div>` : "";
+  return sec("Đã chốt", l.confirmed) + sec("Danh sách chờ", l.waitlist, "dim") + sec("Báo nghỉ", l.out, "dim")
+    || `<div class="sheet-section"><div class="card empty">Không có ai đăng ký trận đấu này.</div></div>`;
 }
 
 function resultDetail(k) {
@@ -131,11 +156,15 @@ export const actions = {
   },
 
   async toggleCancel({ k }) {
-    if (!isAdmin()) return;
+    if (!isAdmin() || !canToggleCancel(k)) return;
     const cancelled = !!evt(k).cancelled;
-    if (!cancelled && !(await confirmDialog({ title: "Huỷ buổi đá?", message: `${fmtDate(k)} sẽ được đánh dấu huỷ. Danh sách đăng ký vẫn được giữ.`, ok: "Huỷ buổi", danger: true }))) return;
-    write(setCancelled(k, !cancelled, `${cancelled ? "Khôi phục" : "Huỷ"} buổi ${k}`));
-    refreshSheet();
+    if (!cancelled && !(await confirmDialog({ title: "Huỷ trận đấu?", message: `${fmtDate(k)} sẽ được đánh dấu huỷ. Danh sách đăng ký vẫn được giữ.`, ok: "Huỷ trận đấu", danger: true }))) return;
+    if (!write(setCancelled(k, !cancelled, `${cancelled ? "Khôi phục" : "Huỷ"} trận đấu ${k}`))) return refreshSheet();
+    // Buổi vừa đổi trạng thái không còn nằm trong tab đang mở: đóng sheet rồi nhảy sang
+    // tab chứa nó. Khôi phục luôn về "Sắp tới" vì chỉ khôi phục được buổi chưa tới giờ đá.
+    ui.schedTab = cancelled ? "upcoming" : "cancelled";
+    closeSheet();
+    bus.go("schedule");
   },
 
   fillFromReg({ k }, el) {

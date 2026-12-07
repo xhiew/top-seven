@@ -55,7 +55,7 @@ export const empty = text => `<div class="card empty">${text}</div>`;
 export function matchRow(k) {
   const e = evt(k), dp = dayParts(k), st = status(k), l = regLists(k);
   const sub = st === "upcoming" ? `${l.confirmed.length}/${REGISTRATION.maxPlayers} đã chốt`
-    : st === "cancelled" ? "Buổi đá bị huỷ"
+    : st === "cancelled" ? "Trận đấu bị huỷ"
     : `${Object.keys(e.pl || {}).length} cầu thủ ra sân`;
   const right = hasScore(e) ? `<span class="score-pill res-${result(e)}">${e.us}<i>-</i>${e.them}</span>` : statusChip(k);
   return `<button class="match-row ${st}" data-act="openEvent" data-k="${k}">
