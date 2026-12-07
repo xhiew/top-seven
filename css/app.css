@@ -7,12 +7,27 @@
   --r: 16px; --r-lg: 22px;
   --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 2px 8px rgba(16, 24, 40, .04);
   --shadow-lg: 0 20px 50px -12px rgba(16, 24, 40, .3);
+  /* Màu riêng từng tab ở thanh điều hướng + công tắc sáng/tối. Để chung khối
+     palette này thay vì rải hex tại chỗ dùng: đổi theme chỉ phải sửa một nơi. */
+  --tab-schedule: var(--accent); --tab-lineup: var(--win); --tab-players: var(--draw); --tab-stats: var(--brand-2);
+  --sw-rim: #fff; --sw-track: #e3e7f4; --sw-off: #8e99b4;
+  --sw-shadow: inset 0 2px 5px rgba(23, 35, 80, .14), 0 2px 6px rgba(23, 35, 80, .1);
+  --sw-knob: linear-gradient(165deg, #5681ff, #1b3cd4 72%);
+  --sw-knob-sh: 0 0 9px rgba(53, 101, 255, .5), inset 0 1px 1px rgba(255, 255, 255, .35);
   color-scheme: light;
 }
 /* Chủ đề bám <html data-theme>, KHÔNG bám prefers-color-scheme: giữ cả hai thì
    khối biến màu dark phải viết ở 2 nơi và bắt chúng khớp nhau. Script inline
    trong index.html đặt data-theme theo hệ thống khi người dùng chưa chọn tay. */
-html[data-theme="dark"] { --bg: #0b0d12; --surface: #151821; --surface-2: #1e222d; --text: #eef1f6; --text-2: #b4bccb; --mute: #7c8699; --line: #262b37; --brand: #3b82f6; --brand-soft: #3b82f622; --shadow: none; color-scheme: dark; }
+html[data-theme="dark"] {
+  --bg: #0b0d12; --surface: #151821; --surface-2: #1e222d; --text: #eef1f6; --text-2: #b4bccb; --mute: #7c8699; --line: #262b37; --brand: #3b82f6; --brand-soft: #3b82f622; --shadow: none;
+  /* Màu tab nền tối dùng mức 400: mức 600 của nền sáng bị chìm vào nền đen */
+  --tab-schedule: #fb7185; --tab-lineup: #4ade80; --tab-players: #fbbf24; --tab-stats: #c084fc;
+  --sw-rim: #353d52; --sw-track: #161a26; --sw-off: #69748f;
+  --sw-shadow: inset 0 2px 6px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .04);
+  --sw-knob-sh: 0 0 14px 3px rgba(53, 101, 255, .7), inset 0 1px 1px rgba(255, 255, 255, .4);
+  color-scheme: dark;
+}
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 /* scrollbar-gutter: giữ chỗ cho thanh cuộn kể cả khi trang ngắn — thiếu nó thì
@@ -55,17 +70,15 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
    Light là mặc định, dark ghi đè qua html[data-theme="dark"] — cùng quy ước với
    khối biến màu ở đầu file. Hoạ tiết nhám của bản design bị lược: ở 24px không thấy. */
 .theme-sw { position: relative; flex: none; width: 56px; height: 32px; padding: 0; cursor: pointer; border-radius: 999px; border: 2px solid var(--sw-rim); background: var(--sw-track); box-shadow: var(--sw-shadow); transition: background .3s, border-color .3s, box-shadow .3s, transform .12s; }
-.theme-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(165deg, #5681ff, #1b3cd4 72%); box-shadow: 0 0 9px rgba(53, 101, 255, .5), inset 0 1px 1px rgba(255, 255, 255, .35); transition: transform .34s cubic-bezier(.34, 1.25, .5, 1), box-shadow .3s, scale .12s; }
+.theme-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--sw-knob); box-shadow: var(--sw-knob-sh); transition: transform .34s cubic-bezier(.34, 1.25, .5, 1), box-shadow .3s, scale .12s; }
 .theme-ic { position: absolute; top: 2px; width: 24px; height: 24px; display: grid; place-items: center; pointer-events: none; color: var(--sw-off); transition: color .3s, filter .3s; }
 .theme-ic.sun { left: 2px; color: #fff; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .9)); }
 .theme-ic.moon { right: 2px; }
-:root { --sw-rim: #fff; --sw-track: #e3e7f4; --sw-off: #8e99b4; --sw-shadow: inset 0 2px 5px rgba(23, 35, 80, .14), 0 2px 6px rgba(23, 35, 80, .1); }
-html[data-theme="dark"] { --sw-rim: #353d52; --sw-track: #161a26; --sw-off: #69748f; --sw-shadow: inset 0 2px 6px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .04); }
 /* Ấn: dùng thuộc tính `scale` riêng chứ không nhét vào `transform` — knob đang
    dùng transform để trượt, ghi đè sẽ làm nó nhảy về giữa track. */
 .theme-sw:active { transform: scale(.94); }
 .theme-sw:active .theme-knob { scale: .88; }
-html[data-theme="dark"] .theme-knob { transform: translateX(24px); box-shadow: 0 0 14px 3px rgba(53, 101, 255, .7), inset 0 1px 1px rgba(255, 255, 255, .4); }
+html[data-theme="dark"] .theme-knob { transform: translateX(24px); }
 html[data-theme="dark"] .theme-ic.sun { color: var(--sw-off); filter: none; }
 html[data-theme="dark"] .theme-ic.moon { color: #fff; filter: drop-shadow(0 0 5px rgba(255, 255, 255, .9)); }
 @media (prefers-reduced-motion: reduce) { .theme-sw, .theme-knob, .theme-ic { transition: none; } .theme-sw:active { transform: none; } .theme-sw:active .theme-knob { scale: 1; } }
@@ -76,6 +89,31 @@ html[data-theme="dark"] .theme-ic.moon { color: #fff; filter: drop-shadow(0 0 5p
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around; background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
 .tabbar button { flex: 1; max-width: 96px; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--mute); padding: 4px 0; cursor: pointer; }
 .tabbar button.on { color: var(--brand); }
+/* Ấn chuyển tab, 2 lớp vì nút bị dựng lại ngay sau click (render ghi đè innerHTML
+   của #tabbar/#header): :active cho phản hồi tức thì lúc ngón tay còn chạm, rồi
+   keyframe .just chạy trên element MỚI — transition thì không chạy được ở đó.
+   Class .just do go() gắn, tự mất ở lần render sau vì navButtons() không sinh ra nó. */
+.tabbar button, .topnav button { transition: transform .12s; }
+.tabbar button:active, .topnav button:active { transform: scale(.88); }
+.tabbar button.just .ic, .topnav button.just .ic { animation: tabPop .36s cubic-bezier(.34, 1.4, .5, 1); }
+@keyframes tabPop { 0% { transform: scale(.7); } 58% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .tabbar button:active, .topnav button:active { transform: none; }
+  .tabbar button.just .ic, .topnav button.just .ic { animation: none; }
+}
+/* Mỗi tab một màu riêng. Icon LUÔN có màu, tab không mở thì nhạt bớt chứ không
+   chuyển xám — chuyển xám thì chỉ còn đúng 1 icon có màu, hỏng ý "bộ icon nhiều màu".
+   Tín hiệu tab đang mở nằm ở độ đậm + nhãn đổi sang chính màu đó.
+   Hai bảng màu (mức 600 cho nền sáng, 400 cho nền tối) khai báo ở khối palette
+   đầu file — một bảng dùng chung thì hoặc bạc màu trên nền trắng, hoặc chìm trên nền đen. */
+.tabbar button[data-t="home"],     .topnav button[data-t="home"]     { --tc: var(--brand); }
+.tabbar button[data-t="schedule"], .topnav button[data-t="schedule"] { --tc: var(--tab-schedule); }
+.tabbar button[data-t="lineup"],   .topnav button[data-t="lineup"]   { --tc: var(--tab-lineup); }
+.tabbar button[data-t="players"],  .topnav button[data-t="players"]  { --tc: var(--tab-players); }
+.tabbar button[data-t="stats"],    .topnav button[data-t="stats"]    { --tc: var(--tab-stats); }
+.tabbar button .ic, .topnav button .ic { color: var(--tc); opacity: .62; transition: opacity .2s; }
+.tabbar button.on .ic, .topnav button.on .ic { opacity: 1; }
+.tabbar button.on, .topnav button.on { color: var(--tc); }
 @media (min-width: 920px) {
   .topnav { display: flex; flex: 1; justify-content: center; }
   .brand { flex: 0 0 auto; }

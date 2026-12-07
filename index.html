@@ -24,6 +24,9 @@
   try { t = localStorage.theme; } catch (e) { /* Safari riêng tư chặn đọc */ }
   if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   document.documentElement.dataset.theme = t;
+  // Hai màu này buộc phải viết cứng: script chạy TRƯỚC khi css/app.css tải xong
+  // nên getComputedStyle chưa đọc được --bg. Đổi --bg/--bg dark thì sửa cả ở đây.
+  // Sau khi app khởi động, js/theme.js lấy màu trực tiếp từ --bg.
   if (t === "dark") document.querySelector('meta[name="theme-color"]').content = "#0b0d12";
 })();
 </script>

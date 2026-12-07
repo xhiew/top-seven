@@ -28,7 +28,7 @@ const P = {
   settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
   sun: '<g fill="currentColor" stroke="none"><circle cx="12" cy="12" r="3.7"/><circle cx="12" cy="3.9" r="1.3"/><circle cx="17.73" cy="6.27" r="1.3"/><circle cx="20.1" cy="12" r="1.3"/><circle cx="17.73" cy="17.73" r="1.3"/><circle cx="12" cy="20.1" r="1.3"/><circle cx="6.27" cy="17.73" r="1.3"/><circle cx="3.9" cy="12" r="1.3"/><circle cx="6.27" cy="6.27" r="1.3"/></g>',
-  moon: '<path d="M20.6 11.6A7.6 7.6 0 0 1 12.3 3.3a6.2 6.2 0 1 0 8.3 8.3Z" fill="currentColor" stroke="none"/><path d="M2.7 14.8c.97-.9 1.93-.9 2.9 0s1.93.9 2.9 0 1.93-.9 2.9 0 1.93.9 2.9 0 1.93-.9 2.9 0M5.2 18.8c.97-.9 1.93-.9 2.9 0s1.93.9 2.9 0 1.93-.9 2.9 0" stroke-width="2.1"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" fill="currentColor" stroke="none"/>',
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
   chevronLeft: '<path d="m15 18-6-6 6-6"/>',
   refresh: '<path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',

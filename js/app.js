@@ -66,6 +66,8 @@ function go(tab) {
   ui.tab = tab;
   history.replaceState(null, "", `#${tab}`);
   render();
+  // Phải gắn SAU render: nút cũ vừa bị thay, keyframe chỉ chạy trên element mới
+  document.querySelectorAll(".tabbar button.on, .topnav button.on").forEach(b => b.classList.add("just"));
   scrollTo(0, 0);
 }
 bus.render = render;

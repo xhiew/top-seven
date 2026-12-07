@@ -3,7 +3,6 @@
 // Không gọi bus.render(): công tắc đổi hình hoàn toàn bằng CSS theo data-theme,
 // mà render lại header sẽ tạo element mới và transition trượt không bao giờ chạy.
 const KEY = "theme";
-const BAR = { light: "#f3f4f7", dark: "#0b0d12" };   // phải khớp --bg trong css/app.css
 
 // "" = chưa từng chọn tay, tức là đang đi theo hệ thống
 const saved = () => {
@@ -16,7 +15,10 @@ export const theme = () => document.documentElement.dataset.theme === "dark" ? "
 function apply(t) {
   const dark = t === "dark";
   document.documentElement.dataset.theme = t;
-  document.querySelector('meta[name="theme-color"]').content = BAR[t];
+  // Lấy màu thanh trạng thái từ chính --bg đã đổi theo data-theme, không chép lại
+  // giá trị sang đây: getPropertyValue ép tính lại style nên đọc được bản mới ngay.
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
+  if (bg) document.querySelector('meta[name="theme-color"]').content = bg;
   const sw = document.querySelector(".theme-sw");
   if (sw) {
     sw.setAttribute("aria-checked", dark);
