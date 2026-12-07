@@ -3,7 +3,7 @@ import { state, subscribe, load, flush, pendingCount, isLocal, isSupabase, confi
 import { user } from "./auth.js";
 import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast } from "./ui.js";
 import { $, esc } from "./utils.js";
-import { theme, toggleTheme } from "./theme.js";
+import { theme as currentTheme, toggleTheme } from "./theme.js";
 import { renderHome } from "./views/home.js";
 import { renderSchedule, actions as scheduleActions } from "./views/schedule.js";
 import { renderLineup, actions as lineupActions } from "./views/lineup.js";
@@ -39,8 +39,8 @@ function syncChip() {
 }
 
 const themeBtn = () => {
-  const dark = theme() === "dark";
-  return `<button class="icon-btn" data-act="theme" aria-label="Đổi giao diện" title="${dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}">${icon(dark ? "sun" : "moon", 18)}</button>`;
+  const dark = currentTheme() === "dark";
+  return `<button class="theme-sw" data-act="theme" role="switch" aria-checked="${dark}" aria-label="Giao diện tối" title="${dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}"><span class="theme-knob"></span><span class="theme-ic sun">${icon("sun", 14)}</span><span class="theme-ic moon">${icon("moon", 14)}</span></button>`;
 };
 
 function header() {
@@ -74,7 +74,7 @@ bus.go = go;
 const actions = {
   ...scheduleActions, ...lineupActions, ...playerActions, ...statsActions, ...eventActions, ...accountActions, ...avatarActions,
   tab({ t }) { closeSheet(); go(t); },
-  theme() { toggleTheme(); render(); },
+  theme() { toggleTheme(); },   // không render lại: xem chú thích trong js/theme.js
   closeSheet() { closeSheet(); },
   backSheet() { backSheet(); },
   retrySync() { state.sync = "pending"; flush(); },

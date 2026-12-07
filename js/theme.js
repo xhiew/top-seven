@@ -1,7 +1,7 @@
 // Chủ đề sáng/tối. Nguồn sự thật duy nhất là <html data-theme> — script inline
 // trong index.html đã đặt nó trước khi paint, module này chỉ đổi và lưu lựa chọn.
-import { bus } from "./ui.js";
-
+// Không gọi bus.render(): công tắc đổi hình hoàn toàn bằng CSS theo data-theme,
+// mà render lại header sẽ tạo element mới và transition trượt không bao giờ chạy.
 const KEY = "theme";
 const BAR = { light: "#f3f4f7", dark: "#0b0d12" };   // phải khớp --bg trong css/app.css
 
@@ -14,8 +14,14 @@ const saved = () => {
 export const theme = () => document.documentElement.dataset.theme === "dark" ? "dark" : "light";
 
 function apply(t) {
+  const dark = t === "dark";
   document.documentElement.dataset.theme = t;
   document.querySelector('meta[name="theme-color"]').content = BAR[t];
+  const sw = document.querySelector(".theme-sw");
+  if (sw) {
+    sw.setAttribute("aria-checked", dark);
+    sw.title = dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối";
+  }
 }
 
 export function toggleTheme() {
@@ -29,5 +35,4 @@ export function toggleTheme() {
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", e => {
   if (saved()) return;
   apply(e.matches ? "dark" : "light");
-  bus.render();   // icon trên header phải đổi theo
 });
