@@ -10,13 +10,15 @@
   /* Màu riêng từng tab ở thanh điều hướng + công tắc sáng/tối. Để chung khối
      palette này thay vì rải hex tại chỗ dùng: đổi theme chỉ phải sửa một nơi. */
   --tab-schedule: var(--accent); --tab-lineup: var(--win); --tab-players: var(--draw); --tab-stats: var(--brand-2);
-  --sw-rim: #fff; --sw-track: #e3e7f4; --sw-off: #8e99b4;
-  --sw-shadow: inset 0 2px 5px rgba(23, 35, 80, .14), 0 2px 6px rgba(23, 35, 80, .1);
-  /* Knob vàng ở light (mặt trời), xanh ở dark (mặt trăng) — xem khối dark bên dưới.
-     Chốt dưới của gradient cố tình đậm (#d97706): icon sun màu trắng nằm giữa knob,
-     vàng nhạt cả khối thì trắng trên vàng gần như không đọc được. */
-  --sw-knob: linear-gradient(165deg, #fbbf24, #d97706 72%);
-  --sw-knob-sh: 0 0 10px rgba(217, 119, 6, .45), inset 0 1px 1px rgba(255, 255, 255, .45);
+  /* Light: pill cam phẳng + knob trắng (theo ảnh mẫu). Dark vẫn là nền tối
+     neumorphic + knob xanh phát sáng — xem khối dark bên dưới.
+     --sw-on = icon NẰM TRONG knob, --sw-off = icon nằm trên track. Ở light knob
+     màu trắng nên sun bắt buộc là cam; để trắng thì trắng trên trắng, mất tiêu. */
+  --sw-rim: #ed732e; --sw-track: #ed732e; --sw-on: #ed732e; --sw-off: #ffffffcc;
+  --sw-on-glow: none;
+  --sw-shadow: 0 1px 3px rgba(150, 60, 18, .3);
+  --sw-knob: #fff;
+  --sw-knob-sh: 0 1px 3px rgba(120, 48, 12, .35);
   color-scheme: light;
 }
 /* Chủ đề bám <html data-theme>, KHÔNG bám prefers-color-scheme: giữ cả hai thì
@@ -26,7 +28,8 @@ html[data-theme="dark"] {
   --bg: #0b0d12; --surface: #151821; --surface-2: #1e222d; --text: #eef1f6; --text-2: #b4bccb; --mute: #7c8699; --line: #262b37; --brand: #3b82f6; --brand-soft: #3b82f622; --shadow: none;
   /* Màu tab nền tối dùng mức 400: mức 600 của nền sáng bị chìm vào nền đen */
   --tab-schedule: #fb7185; --tab-lineup: #4ade80; --tab-players: #fbbf24; --tab-stats: #c084fc;
-  --sw-rim: #353d52; --sw-track: #161a26; --sw-off: #69748f;
+  --sw-rim: #353d52; --sw-track: #161a26; --sw-on: #fff; --sw-off: #69748f;
+  --sw-on-glow: drop-shadow(0 0 5px rgba(255, 255, 255, .9));
   --sw-shadow: inset 0 2px 6px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .04);
   --sw-knob: linear-gradient(165deg, #5681ff, #1b3cd4 72%);
   --sw-knob-sh: 0 0 14px 3px rgba(53, 101, 255, .7), inset 0 1px 1px rgba(255, 255, 255, .4);
@@ -76,7 +79,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
 .theme-sw { position: relative; flex: none; width: 56px; height: 32px; padding: 0; cursor: pointer; border-radius: 999px; border: 2px solid var(--sw-rim); background: var(--sw-track); box-shadow: var(--sw-shadow); transition: background .3s, border-color .3s, box-shadow .3s, transform .12s; }
 .theme-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--sw-knob); box-shadow: var(--sw-knob-sh); transition: transform .34s cubic-bezier(.34, 1.25, .5, 1), box-shadow .3s, scale .12s; }
 .theme-ic { position: absolute; top: 2px; width: 24px; height: 24px; display: grid; place-items: center; pointer-events: none; color: var(--sw-off); transition: color .3s, filter .3s; }
-.theme-ic.sun { left: 2px; color: #fff; filter: drop-shadow(0 0 4px rgba(255, 255, 255, .9)); }
+.theme-ic.sun { left: 2px; color: var(--sw-on); filter: var(--sw-on-glow); }
 .theme-ic.moon { right: 2px; }
 /* Ấn: dùng thuộc tính `scale` riêng chứ không nhét vào `transform` — knob đang
    dùng transform để trượt, ghi đè sẽ làm nó nhảy về giữa track. */
@@ -84,7 +87,7 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
 .theme-sw:active .theme-knob { scale: .88; }
 html[data-theme="dark"] .theme-knob { transform: translateX(24px); }
 html[data-theme="dark"] .theme-ic.sun { color: var(--sw-off); filter: none; }
-html[data-theme="dark"] .theme-ic.moon { color: #fff; filter: drop-shadow(0 0 5px rgba(255, 255, 255, .9)); }
+html[data-theme="dark"] .theme-ic.moon { color: var(--sw-on); filter: var(--sw-on-glow); }
 @media (prefers-reduced-motion: reduce) { .theme-sw, .theme-knob, .theme-ic { transition: none; } .theme-sw:active { transform: none; } .theme-sw:active .theme-knob { scale: 1; } }
 .topnav { display: none; gap: 4px; }
 .topnav button { background: none; border: 0; display: flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 99px; font-weight: 600; font-size: 14px; color: var(--text-2); cursor: pointer; }

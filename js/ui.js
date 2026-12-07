@@ -27,7 +27,7 @@ const P = {
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
-  sun: '<g fill="currentColor" stroke="none"><circle cx="12" cy="12" r="3.7"/><circle cx="12" cy="3.9" r="1.3"/><circle cx="17.73" cy="6.27" r="1.3"/><circle cx="20.1" cy="12" r="1.3"/><circle cx="17.73" cy="17.73" r="1.3"/><circle cx="12" cy="20.1" r="1.3"/><circle cx="6.27" cy="17.73" r="1.3"/><circle cx="3.9" cy="12" r="1.3"/><circle cx="6.27" cy="6.27" r="1.3"/></g>',
+  sun: '<circle cx="12" cy="12" r="4.3" stroke-width="2.4"/><path d="M12 4.7v-3M12 19.3v3M19.3 12h3M4.7 12h-3M17.16 6.84l2.12-2.12M6.84 17.16l-2.12 2.12M17.16 17.16l2.12 2.12M6.84 6.84l-2.12-2.12" stroke-width="2.2" stroke-linecap="butt"/>',
   moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" fill="currentColor" stroke="none"/>',
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
   chevronLeft: '<path d="m15 18-6-6 6-6"/>',
