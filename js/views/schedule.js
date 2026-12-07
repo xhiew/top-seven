@@ -2,20 +2,21 @@ import { SCHEDULE } from "../config.js";
 import { state } from "../db.js";
 import { ui, renderSwap } from "../ui.js";
 import { esc, WEEKDAYS } from "../utils.js";
-import { upcomingDates, pastDates } from "../domain.js";
+import { upcomingDates, pastDates, cancelledDates } from "../domain.js";
 import { matchRow, skeleton, empty } from "./shared.js";
 
 export function renderSchedule() {
   if (!state.loaded) return skeleton();
-  const up = upcomingDates(4), past = pastDates();
-  const list = ui.schedTab === "past" ? past : up;
+  const lists = { upcoming: upcomingDates(4), past: pastDates(), cancelled: cancelledDates() };
+  const tab = lists[ui.schedTab] ? ui.schedTab : "upcoming";
+  const seg = [["upcoming", "Sắp tới"], ["past", `Đã đá (${lists.past.length})`], ["cancelled", `Đã huỷ (${lists.cancelled.length})`]];
+  const none = { upcoming: "Chưa có trận đấu nào.", past: "Chưa có trận đấu nào đã đá.", cancelled: "Chưa có trận đấu nào bị huỷ." }[tab];
   return `<div class="page-head"><div><h1>Lịch đấu</h1>
     <p>${WEEKDAYS[SCHEDULE.weekday]} hàng tuần · ${SCHEDULE.time} · ${esc(SCHEDULE.venue)}</p></div></div>
   <div class="seg" style="margin-bottom:14px">
-    <button class="${ui.schedTab !== "past" ? "on" : ""}" data-act="schedTab" data-v="upcoming">Sắp tới</button>
-    <button class="${ui.schedTab === "past" ? "on" : ""}" data-act="schedTab" data-v="past">Đã đá (${past.length})</button>
+    ${seg.map(([v, t]) => `<button class="${tab === v ? "on" : ""}" data-act="schedTab" data-v="${v}">${t}</button>`).join("")}
   </div>
-  <div class="match-list">${list.map(matchRow).join("") || empty("Chưa có buổi nào.")}</div>`;
+  <div class="match-list">${lists[tab].map(matchRow).join("") || empty(none)}</div>`;
 }
 
 export const actions = {

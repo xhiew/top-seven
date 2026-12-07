@@ -21,7 +21,7 @@ export function renderHome() {
   const lastDone = pastDates().find(d => hasScore(evt(d)));
   const hello = u ? `Xin chào, ${u.role === "admin" ? esc(ACCOUNTS.admin.name) : pname(u.id)}` : "Xin chào";
   const today = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long" });
-  const when = st === "upcoming" ? `Còn ${fmtCountdown(kickoff(k) - Date.now())}` : st === "live" ? "Đang diễn ra" : st === "cancelled" ? "Buổi này đã huỷ" : "Chờ kết quả";
+  const when = st === "upcoming" ? `Còn ${fmtCountdown(kickoff(k) - Date.now())}` : st === "live" ? "Đang diễn ra" : st === "cancelled" ? "Trận đấu này đã huỷ" : "Chờ kết quả";
 
   return `
   ${isAdmin() && !isLocal && !hasToken() ? `<div class="banner">${icon("alert")}<span>Chưa cài token đồng bộ, thay đổi sẽ không được lưu.</span><button class="btn sm" data-act="openSettings">Cài đặt</button></div>` : ""}
