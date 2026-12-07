@@ -2,7 +2,7 @@
 import { SCHEDULE, TEAM, FORMATIONS, POSITIONS } from "../config.js";
 import { state, setFormation as dbSetFormation, assignSlot as dbAssignSlot, setLineup as dbSetLineup, clearLineup as dbClearLineup } from "../db.js";
 import { isAdmin } from "../auth.js";
-import { ui, bus, icon, avatar, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
+import { ui, bus, icon, avatar, avatarUrl, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
 import { esc, fmtDate, dayParts } from "../utils.js";
 import { nextDate, upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId } from "../domain.js";
 import { skeleton } from "./shared.js";
@@ -26,9 +26,12 @@ export function renderLineup() {
       <div class="pitch">
         <div class="ln half"></div><div class="ln circle"></div><div class="ln box-t"></div><div class="ln box-b"></div><div class="ln spot"></div>
         ${ss.map((s, i) => {
-          const pid = e.lu?.s?.[i], p = pid && state.data.players[pid];
+          const pid = e.lu?.s?.[i], p = pid && state.data.players[pid], url = p && avatarUrl(pid);
+          // Có ảnh: ảnh phủ kín token, số áo thu thành huy hiệu nhỏ ở góc
+          const tok = url ? `<span class="tok has-img"><img src="${esc(url)}" alt="">${p.no ? `<i class="no">${esc(p.no)}</i>` : ""}</span>`
+            : `<span class="tok">${p ? esc(p.no || "?") : admin ? icon("plus", 18) : ""}</span>`;
           return `<button class="slot ${s.role === "GK" ? "gk" : ""} ${p ? "" : "empty"} ${admin ? "editable" : ""}" style="left:${s.x}%;top:${s.y}%" ${admin ? `data-act="pickSlot" data-k="${k}" data-i="${i}"` : `tabindex="-1"`}>
-            <span class="tok">${p ? esc(p.no || "?") : admin ? icon("plus", 18) : ""}</span><span class="nm">${p ? esc(p.name) : s.role}</span></button>`;
+            ${tok}<span class="nm">${p ? esc(p.name) : s.role}</span></button>`;
         }).join("")}
       </div>
     </div>
@@ -88,6 +91,15 @@ function splitSheet() {
 }
 
 /* ===== Xuất ảnh đội hình ===== */
+// crossOrigin để canvas không bị "taint" (toBlob sẽ lỗi). Lỗi tải / quá 5s → null.
+const loadImg = url => new Promise(res => {
+  const img = new Image();
+  const t = setTimeout(() => res(null), 5000);
+  img.crossOrigin = "anonymous";
+  img.onload = () => { clearTimeout(t); res(img); };
+  img.onerror = () => { clearTimeout(t); res(null); };
+  img.src = url;
+});
 async function exportImage(k) {
   const e = evt(k), f = formationOf(e), ss = slots(f), players = state.data.players;
   const W = 1080, H = 1350, c = document.createElement("canvas");
@@ -117,14 +129,34 @@ async function exportImage(k) {
   x.strokeRect(px + pw * .25, py + ph * .85 + 2, pw * .5, ph * .15);
   x.restore();
 
+  // Tải trước ảnh đại diện (CORS) để vẽ lên canvas; ảnh nào lỗi thì vẽ số áo như cũ
+  const imgs = await Promise.all(ss.map((_, i) => {
+    const url = players[e.lu?.s?.[i]] && avatarUrl(e.lu.s[i]);
+    return url ? loadImg(url) : null;
+  }));
+
   ss.forEach((s, i) => {
-    const p = players[e.lu?.s?.[i]], cx = px + s.x / 100 * pw, cy = py + s.y / 100 * ph;
+    const p = players[e.lu?.s?.[i]], cx = px + s.x / 100 * pw, cy = py + s.y / 100 * ph, img = imgs[i];
     x.shadowColor = "rgba(0,0,0,.35)"; x.shadowBlur = 16;
     x.beginPath(); x.arc(cx, cy, 46, 0, Math.PI * 2);
     x.fillStyle = p ? (s.role === "GK" ? "#facc15" : "#fff") : "rgba(255,255,255,.2)"; x.fill();
     x.shadowBlur = 0;
-    x.fillStyle = "#0b1220"; x.font = font(800, 36); x.textBaseline = "middle";
-    x.fillText(p ? String(p.no || "?") : "", cx, cy + 2);
+    x.textBaseline = "middle";
+    if (img) {
+      x.save();
+      x.beginPath(); x.arc(cx, cy, 42, 0, Math.PI * 2); x.clip();
+      x.drawImage(img, cx - 42, cy - 42, 84, 84);
+      x.restore();
+      if (p.no) {
+        x.beginPath(); x.arc(cx + 34, cy + 32, 18, 0, Math.PI * 2);
+        x.fillStyle = "#0b1220"; x.fill();
+        x.fillStyle = "#fff"; x.font = font(800, 20);
+        x.fillText(String(p.no), cx + 34, cy + 33);
+      }
+    } else {
+      x.fillStyle = "#0b1220"; x.font = font(800, 36);
+      x.fillText(p ? String(p.no || "?") : "", cx, cy + 2);
+    }
     const label = p ? p.name : s.role;
     x.font = font(700, 26);
     const tw = Math.min(220, x.measureText(label).width + 28);
