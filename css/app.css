@@ -526,3 +526,8 @@ button.li:hover { background: var(--surface-2); }
 .pin-dots.busy { opacity: .45; animation: pulse 1s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: .18; } }
 .pinpad button:disabled { opacity: .4; cursor: default; }
+
+/* Xem ảnh đại diện cỡ lớn */
+.img-view { position: relative; max-width: 420px; width: 100%; }
+.img-view img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 20px; box-shadow: var(--shadow-lg); background: var(--surface-2); }
+.img-close { position: absolute; top: 10px; right: 10px; background: color-mix(in srgb, var(--surface) 88%, transparent); border-radius: 50%; box-shadow: var(--shadow); }

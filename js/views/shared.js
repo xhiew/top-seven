@@ -1,7 +1,7 @@
 import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
 import { user } from "../auth.js";
 import { isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
-import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
+import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog, imageViewer } from "../ui.js";
 import { $, esc, dayParts, fmtShort, fmtClock, dateKey, toSquareJpeg, AVATAR_TYPES } from "../utils.js";
 import { evt, status, result, hasScore, regOpen, regNotYet, regLists, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
 
@@ -117,6 +117,7 @@ function avatarMenu(key, align) {
   return `<div class="pop-back" data-act="avClose"></div>
   <div class="pop-menu${align === "left" ? " left" : ""}" role="menu">
     <button class="pop-item" data-act="avPick">${icon("imageUp")}<span>Tải lên ảnh đại diện</span></button>
+    <button class="pop-item" data-act="avView" ${has ? "" : "disabled"}>${icon("eye")}<span>Xem ảnh đại diện</span></button>
     <button class="pop-item danger" data-act="avRemove" ${has ? "" : "disabled"}>${icon("trash")}<span>Xoá ảnh đại diện</span></button>
   </div>`;
 }
@@ -165,6 +166,12 @@ export const avatarActions = {
   // CỐ TÌNH không refreshSheet: vẽ lại sẽ thay node <input> trong lúc hộp thoại chọn
   // file đang mở, và sự kiện change khi đó không bao giờ về.
   avPick() { $("#avFile")?.click(); },
+  avView() {
+    const url = avatarUrl(avKey());
+    avMenu = false;
+    refreshSheet();
+    if (url) imageViewer(url);
+  },
   avRemove() { removeAvatar(); },
 };
 
