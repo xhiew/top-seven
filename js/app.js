@@ -28,7 +28,7 @@ function syncChip() {
   if (isLocal) return `<span class="sync">Chế độ xem thử</span>`;
   if (isSupabase && !configured) return `<span class="sync error">${icon("alert", 14)}Chưa cấu hình Supabase</span>`;
   // Chạy local vẫn ghi thật vào Supabase — hiện chip để không nhầm là đang thử nghiệm
-  if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local → Supabase thật</span>`;
+  if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local</span>`;
   switch (state.sync) {
     case "pending":
     case "saving": return `<span class="sync"><i class="spin"></i>Đang lưu</span>`;
