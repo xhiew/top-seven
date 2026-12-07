@@ -114,7 +114,8 @@ function openAvatarPreview(key) {
   const el = $("#dialog");
   el.innerHTML = `<figure class="av-preview" role="dialog" aria-label="Ảnh đại diện">
     <img src="${esc(url)}" alt="">${name ? `<figcaption>${esc(name)}</figcaption>` : ""}
-  </figure>`;
+  </figure>
+  <button class="icon-btn av-close" aria-label="Đóng">${icon("x")}</button>`;
   el.classList.add("dark");
   el.hidden = false;
   el.onclick = () => {
@@ -144,6 +145,7 @@ function avatarMenu(key, align) {
   return `<div class="pop-back" data-act="avClose"></div>
   <div class="pop-menu${align === "left" ? " left" : ""}" role="menu">
     <button class="pop-item" data-act="avPick">${icon("imageUp")}<span>Tải lên ảnh đại diện</span></button>
+    <button class="pop-item" data-act="avView" ${has ? "" : "disabled"}>${icon("eye")}<span>Xem ảnh đại diện</span></button>
     <button class="pop-item danger" data-act="avRemove" ${has ? "" : "disabled"}>${icon("trash")}<span>Xoá ảnh đại diện</span></button>
   </div>`;
 }
@@ -197,6 +199,11 @@ export const avatarActions = {
   // CỐ TÌNH không refreshSheet: vẽ lại sẽ thay node <input> trong lúc hộp thoại chọn
   // file đang mở, và sự kiện change khi đó không bao giờ về.
   avPick() { $("#avFile")?.click(); },
+  avView() {
+    avMenu = false;
+    refreshSheet();
+    openAvatarPreview(avKey());
+  },
   avRemove() { removeAvatar(); },
   avPreview({ key }) { openAvatarPreview(key); },
 };

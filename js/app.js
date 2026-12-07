@@ -1,8 +1,9 @@
 import { TEAM, SCHEDULE } from "./config.js";
 import { state, subscribe, load, flush, pendingCount, isLocal, isSupabase, configured, localWritesLive } from "./db.js";
 import { user } from "./auth.js";
-import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast } from "./ui.js";
+import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast, hideToast } from "./ui.js";
 import { $, esc } from "./utils.js";
+import { theme as currentTheme, toggleTheme } from "./theme.js";
 import { renderHome } from "./views/home.js";
 import { renderSchedule, actions as scheduleActions } from "./views/schedule.js";
 import { renderLineup, actions as lineupActions } from "./views/lineup.js";
@@ -27,15 +28,18 @@ function syncChip() {
   if (isLocal) return `<span class="sync">Chế độ xem thử</span>`;
   if (isSupabase && !configured) return `<span class="sync error">${icon("alert", 14)}Chưa cấu hình Supabase</span>`;
   // Chạy local vẫn ghi thật vào Supabase — hiện chip để không nhầm là đang thử nghiệm
-  if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local → Supabase thật</span>`;
-  switch (state.sync) {
-    case "pending":
-    case "saving": return `<span class="sync"><i class="spin"></i>Đang lưu</span>`;
-    case "saved": return `<span class="sync saved">${icon("check", 14)}Đã lưu</span>`;
-    case "error": return `<button class="sync error" data-act="retrySync" title="${esc(state.syncError)}">${icon("alert", 14)}Lỗi lưu · Thử lại</button>`;
-    default: return "";
-  }
+  if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local</span>`;
+  // "Đang lưu" / "Đã lưu" đã chuyển hết sang toast — header không còn loading nữa.
+  // Riêng lỗi thì giữ lại ở đây vì toast không bấm được (pointer-events: none),
+  // mà đây là chỗ duy nhất có nút Thử lại.
+  if (state.sync === "error") return `<button class="sync error" data-act="retrySync" title="${esc(state.syncError)}">${icon("alert", 14)}Lỗi lưu · Thử lại</button>`;
+  return "";
 }
+
+const themeBtn = () => {
+  const dark = currentTheme() === "dark";
+  return `<button class="theme-sw" data-act="theme" role="switch" aria-checked="${dark}" aria-label="Giao diện tối" title="${dark ? "Chuyển sang giao diện sáng" : "Chuyển sang giao diện tối"}"><span class="theme-knob"></span><span class="theme-ic sun">${icon("sun", 14)}</span><span class="theme-ic moon">${icon("moon", 14)}</span></button>`;
+};
 
 function header() {
   const u = user();
@@ -45,7 +49,7 @@ function header() {
   return `<div class="wrap hdr-inner">
     <button class="brand" data-act="tab" data-t="home"><img class="logo" src="logo.png" alt="" width="38" height="38"><div class="brand-t"><b>${teamHtml}</b><span>${esc(SCHEDULE.venue)}</span></div></button>
     <nav class="topnav">${navButtons(18)}</nav>
-    <div class="hdr-right">${syncChip()}${userBtn}</div>
+    <div class="hdr-right">${themeBtn()}${syncChip()}${userBtn}</div>
   </div>`;
 }
 
@@ -60,6 +64,8 @@ function go(tab) {
   ui.tab = tab;
   history.replaceState(null, "", `#${tab}`);
   render();
+  // Phải gắn SAU render: nút cũ vừa bị thay, keyframe chỉ chạy trên element mới
+  document.querySelectorAll(".tabbar button.on, .topnav button.on").forEach(b => b.classList.add("just"));
   scrollTo(0, 0);
 }
 bus.render = render;
@@ -68,6 +74,7 @@ bus.go = go;
 const actions = {
   ...scheduleActions, ...lineupActions, ...playerActions, ...statsActions, ...eventActions, ...accountActions, ...avatarActions,
   tab({ t }) { closeSheet(); go(t); },
+  theme() { toggleTheme(); },   // không render lại: xem chú thích trong js/theme.js
   closeSheet() { closeSheet(); },
   backSheet() { backSheet(); },
   retrySync() { state.sync = "pending"; flush(); },
@@ -109,12 +116,19 @@ document.addEventListener("keydown", e => {
   }
 });
 
+const BUSY = { pending: 1, saving: 1 };
 let savedTimer = 0, lastSync = "idle";
 subscribe(() => {
   render();
-  // Ghi là lạc quan: write() đã trả true từ trước, nên lỗi phải báo thành toast —
-  // chip trên header rất dễ bị bỏ qua trên điện thoại.
-  if (state.sync === "error" && lastSync !== "error") toast(state.syncError, "error");
+  // Ghi là lạc quan: write() đã trả true từ trước, nên toàn bộ phản hồi của lượt
+  // ghi nằm ở toast — chip trên header rất dễ bị bỏ qua trên điện thoại.
+  if (state.sync !== lastSync) {
+    // "Đã lưu" chỉ là dự phòng: action nào đã tự toast câu cụ thể thì câu đó thắng
+    if (BUSY[state.sync]) { if (!BUSY[lastSync]) toast("Đang lưu…", "busy"); }
+    else if (state.sync === "saved") toast("Đã lưu", "success");
+    else if (state.sync === "error") toast(state.syncError, "error");
+    else if (BUSY[lastSync]) hideToast();   // về idle giữa chừng, đừng để popup kẹt
+  }
   lastSync = state.sync;
   if (state.sync === "saved") {
     clearTimeout(savedTimer);

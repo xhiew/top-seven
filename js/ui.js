@@ -7,6 +7,16 @@ import { esc, $ } from "./utils.js";
 export const ui = { tab: "home", schedTab: "upcoming", month: "", sortKey: "pts", lineupDate: null };
 export const bus = { render() {}, go() {} };
 
+// Render lại rồi đánh dấu khối vừa thay để keyframe chạy. Không dùng transition
+// được: render() ghi đè innerHTML của #view nên element là mới, không có trạng
+// thái "trước" để chuyển từ đó. Class .swap tự mất ở lần render sau (view không
+// sinh ra nó), nhờ vậy đồng bộ dữ liệu hay tick 60s không làm chạy lại animation.
+export function renderSwap(sel, ctrl) {
+  bus.render();
+  $(sel)?.classList.add("swap");
+  if (ctrl) $(ctrl)?.classList.add("just");   // nút vừa chọn nảy lên, như tab ở thanh Menu
+}
+
 const P = {
   home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
@@ -28,6 +38,8 @@ const P = {
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   settings: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
   user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  sun: '<circle cx="12" cy="12" r="4.3" stroke-width="2.4"/><path d="M12 4.7v-3M12 19.3v3M19.3 12h3M4.7 12h-3M17.16 6.84l2.12-2.12M6.84 17.16l-2.12 2.12M17.16 17.16l2.12 2.12M6.84 6.84l-2.12-2.12" stroke-width="2.2" stroke-linecap="butt"/>',
+  moon: '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z" fill="currentColor" stroke="none"/>',
   chevronRight: '<path d="m9 18 6-6-6-6"/>',
   chevronLeft: '<path d="m15 18-6-6 6-6"/>',
   refresh: '<path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
@@ -39,6 +51,7 @@ const P = {
   del: '<path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2Z"/><path d="m18 9-6 6M12 9l6 6"/>',
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
   imageUp: '<path d="M21 13V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><circle cx="9" cy="9" r="2"/><path d="m3 16 4-4 4 4"/><path d="M18 22v-6M15 19l3-3 3 3"/>',
+  eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
 };
 export const icon = (n, s = 20) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
 
@@ -65,12 +78,62 @@ export const pname = id => esc(state.data.players[id]?.name || "?");
 export const posBadge = pos => POSITIONS[pos] ? `<span class="pos pos-${pos}">${pos}</span>` : "";
 
 /* ===== Toast ===== */
+// Popup "busy" phải đứng tối thiểu MIN_BUSY rồi mới nhường chỗ cho kết quả.
+// Cửa chặn này nằm ở đây chứ không ở nơi gọi, vì nhiều action tự toast ngay sau
+// khi ghi (register, deletePlayer…) — enqueue() chạy đồng bộ nên popup và toast
+// kết quả rơi vào cùng một tick, popup bị xoá trước khi ai kịp thấy.
+// Thông báo cụ thể của action được giữ, chỉ lỗi mới ghi đè được nó.
+const MIN_BUSY = 2000;
+// EXIT phải khớp transition của .toast trong css/app.css — đổi một bên thì đổi cả hai
+const EXIT = 300;
+// busy là cờ riêng, KHÔNG hỏi truthy của busyAt: busyAt là mốc thời gian, mốc 0 là hợp lệ
+let busy = false, busyAt = 0, queued = null, qTimer = 0;
+
+function paint(el, msg, type) {
+  el.className = `toast show ${type}`;
+  if (type !== "busy") return void (el.textContent = msg);
+  // Dựng bằng node thật chứ không innerHTML: msg có thể mang dữ liệu người dùng nhập
+  const ldr = document.createElement("span");
+  ldr.className = "ldr";
+  const img = document.createElement("img");
+  img.src = "logo.png"; img.alt = ""; img.width = 18; img.height = 18;
+  ldr.append(img);
+  el.replaceChildren(ldr, document.createTextNode(msg));
+}
+
 export function toast(msg, type = "") {
   const el = $("#toast");
-  el.textContent = msg;
-  el.className = `toast show ${type}`;
   clearTimeout(el._t);
-  el._t = setTimeout(() => { el.className = "toast"; }, 2600);
+  if (type === "busy") {
+    clearTimeout(qTimer); queued = null; busy = true; busyAt = Date.now();
+    return paint(el, msg, "busy");
+  }
+  if (busy) {
+    if (!queued || type === "error") queued = { msg, type };
+    clearTimeout(qTimer);
+    qTimer = setTimeout(exit, Math.max(0, MIN_BUSY - (Date.now() - busyAt)));
+    return;
+  }
+  clearTimeout(qTimer);
+  paint(el, msg, type);
+  // Bỏ "show" thôi, giữ lại class màu: xoá cả className lúc đang trượt lên sẽ
+  // làm nền toast đổi màu giữa chừng. paint() lần sau ghi đè sạch className.
+  el._t = setTimeout(() => { el.classList.remove("show"); }, 2600);
+}
+
+// Popup trượt LÊN khuất hẳn, chờ hết transition rồi kết quả mới trượt XUỐNG
+function exit() {
+  const q = queued;
+  busy = false; queued = null;
+  $("#toast").classList.remove("show");
+  qTimer = setTimeout(() => toast(q.msg, q.type), EXIT);
+}
+
+export function hideToast() {
+  const el = $("#toast");
+  clearTimeout(el._t); clearTimeout(qTimer);
+  busy = false; queued = null;
+  el.className = "toast";
 }
 
 /* ===== Chặn bấm lại khi đang chờ request =====

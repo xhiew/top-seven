@@ -7,14 +7,39 @@
   --r: 16px; --r-lg: 22px;
   --shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 2px 8px rgba(16, 24, 40, .04);
   --shadow-lg: 0 20px 50px -12px rgba(16, 24, 40, .3);
-  color-scheme: light dark;
+  /* Màu riêng từng tab ở thanh điều hướng + công tắc sáng/tối. Để chung khối
+     palette này thay vì rải hex tại chỗ dùng: đổi theme chỉ phải sửa một nơi. */
+  --tab-schedule: var(--accent); --tab-lineup: var(--win); --tab-players: var(--draw); --tab-stats: var(--brand-2);
+  /* Track giữ nguyên một kiểu ở cả hai theme, chỉ đổi màu nền knob: cam ở light
+     (mặt trời), xanh ở dark (mặt trăng) — xem khối dark bên dưới.
+     --sw-on = icon NẰM TRONG knob, --sw-off = icon nằm trên track. */
+  --sw-rim: #fff; --sw-track: #e3e7f4; --sw-on: #fff; --sw-off: #8e99b4;
+  --sw-on-glow: drop-shadow(0 0 4px rgba(255, 255, 255, .9));
+  --sw-shadow: inset 0 2px 5px rgba(23, 35, 80, .14), 0 2px 6px rgba(23, 35, 80, .1);
+  --sw-knob: #ed732e;
+  --sw-knob-sh: 0 0 10px rgba(237, 115, 46, .5), inset 0 1px 1px rgba(255, 255, 255, .35);
+  color-scheme: light;
 }
-@media (prefers-color-scheme: dark) {
-  :root { --bg: #0b0d12; --surface: #151821; --surface-2: #1e222d; --text: #eef1f6; --text-2: #b4bccb; --mute: #7c8699; --line: #262b37; --brand: #3b82f6; --brand-soft: #3b82f622; --shadow: none; }
+/* Chủ đề bám <html data-theme>, KHÔNG bám prefers-color-scheme: giữ cả hai thì
+   khối biến màu dark phải viết ở 2 nơi và bắt chúng khớp nhau. Script inline
+   trong index.html đặt data-theme theo hệ thống khi người dùng chưa chọn tay. */
+html[data-theme="dark"] {
+  --bg: #0b0d12; --surface: #151821; --surface-2: #1e222d; --text: #eef1f6; --text-2: #b4bccb; --mute: #7c8699; --line: #262b37; --brand: #3b82f6; --brand-soft: #3b82f622; --shadow: none;
+  /* Màu tab nền tối dùng mức 400: mức 600 của nền sáng bị chìm vào nền đen */
+  --tab-schedule: #fb7185; --tab-lineup: #4ade80; --tab-players: #fbbf24; --tab-stats: #c084fc;
+  --sw-rim: #353d52; --sw-track: #161a26; --sw-on: #fff; --sw-off: #69748f;
+  --sw-on-glow: drop-shadow(0 0 5px rgba(255, 255, 255, .9));
+  --sw-shadow: inset 0 2px 6px rgba(0, 0, 0, .6), 0 1px 0 rgba(255, 255, 255, .04);
+  --sw-knob: linear-gradient(165deg, #5681ff, #1b3cd4 72%);
+  --sw-knob-sh: 0 0 14px 3px rgba(53, 101, 255, .7), inset 0 1px 1px rgba(255, 255, 255, .4);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { -webkit-text-size-adjust: 100%; }
+/* scrollbar-gutter: giữ chỗ cho thanh cuộn kể cả khi trang ngắn — thiếu nó thì
+   tab ngắn (Đội hình) không có thanh cuộn, tab dài (Cầu thủ/Thống kê) thì có,
+   viewport đổi bề rộng và toàn bộ .wrap (margin: 0 auto) bị lệch khi chuyển tab */
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); padding-bottom: calc(84px + env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; }
 body.noscroll { overflow: hidden; }
 button { font: inherit; color: inherit; }
@@ -47,6 +72,22 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
 .hdr-right { display: flex; align-items: center; gap: 8px; }
 .user-btn { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 99px; padding: 3px 12px 3px 3px; cursor: pointer; font-weight: 600; font-size: 14px; max-width: 170px; }
 .user-btn .un { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Công tắc sáng/tối: knob xanh trượt qua lại, icon đang bật nằm trong knob.
+   Light là mặc định, dark ghi đè qua html[data-theme="dark"] — cùng quy ước với
+   khối biến màu ở đầu file. Hoạ tiết nhám của bản design bị lược: ở 24px không thấy. */
+.theme-sw { position: relative; flex: none; width: 56px; height: 32px; padding: 0; cursor: pointer; border-radius: 999px; border: 2px solid var(--sw-rim); background: var(--sw-track); box-shadow: var(--sw-shadow); transition: background .3s, border-color .3s, box-shadow .3s, transform .12s; }
+.theme-knob { position: absolute; top: 2px; left: 2px; width: 24px; height: 24px; border-radius: 50%; background: var(--sw-knob); box-shadow: var(--sw-knob-sh); transition: transform .34s cubic-bezier(.34, 1.25, .5, 1), box-shadow .3s, scale .12s; }
+.theme-ic { position: absolute; top: 2px; width: 24px; height: 24px; display: grid; place-items: center; pointer-events: none; color: var(--sw-off); transition: color .3s, filter .3s; }
+.theme-ic.sun { left: 2px; color: var(--sw-on); filter: var(--sw-on-glow); }
+.theme-ic.moon { right: 2px; }
+/* Ấn: dùng thuộc tính `scale` riêng chứ không nhét vào `transform` — knob đang
+   dùng transform để trượt, ghi đè sẽ làm nó nhảy về giữa track. */
+.theme-sw:active { transform: scale(.94); }
+.theme-sw:active .theme-knob { scale: .88; }
+html[data-theme="dark"] .theme-knob { transform: translateX(24px); }
+html[data-theme="dark"] .theme-ic.sun { color: var(--sw-off); filter: none; }
+html[data-theme="dark"] .theme-ic.moon { color: var(--sw-on); filter: var(--sw-on-glow); }
+@media (prefers-reduced-motion: reduce) { .theme-sw, .theme-knob, .theme-ic { transition: none; } .theme-sw:active { transform: none; } .theme-sw:active .theme-knob { scale: 1; } }
 .topnav { display: none; gap: 4px; }
 .topnav button { background: none; border: 0; display: flex; align-items: center; gap: 7px; padding: 8px 13px; border-radius: 99px; font-weight: 600; font-size: 14px; color: var(--text-2); cursor: pointer; }
 .topnav button:hover { background: var(--surface-2); }
@@ -54,6 +95,31 @@ code { font-size: 12px; background: var(--surface-2); padding: 1px 5px; border-r
 .tabbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; display: flex; justify-content: space-around; background: color-mix(in srgb, var(--surface) 86%, transparent); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); border-top: 1px solid var(--line); padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); }
 .tabbar button { flex: 1; max-width: 96px; background: none; border: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 11px; font-weight: 600; color: var(--mute); padding: 4px 0; cursor: pointer; }
 .tabbar button.on { color: var(--brand); }
+/* Ấn chuyển tab, 2 lớp vì nút bị dựng lại ngay sau click (render ghi đè innerHTML
+   của #tabbar/#header): :active cho phản hồi tức thì lúc ngón tay còn chạm, rồi
+   keyframe .just chạy trên element MỚI — transition thì không chạy được ở đó.
+   Class .just do go() gắn, tự mất ở lần render sau vì navButtons() không sinh ra nó. */
+.tabbar button, .topnav button { transition: transform .12s; }
+.tabbar button:active, .topnav button:active { transform: scale(.88); }
+.tabbar button.just .ic, .topnav button.just .ic { animation: tabPop .36s cubic-bezier(.34, 1.4, .5, 1); }
+@keyframes tabPop { 0% { transform: scale(.7); } 58% { transform: scale(1.14); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .tabbar button:active, .topnav button:active { transform: none; }
+  .tabbar button.just .ic, .topnav button.just .ic { animation: none; }
+}
+/* Mỗi tab một màu riêng. Icon LUÔN có màu, tab không mở thì nhạt bớt chứ không
+   chuyển xám — chuyển xám thì chỉ còn đúng 1 icon có màu, hỏng ý "bộ icon nhiều màu".
+   Tín hiệu tab đang mở nằm ở độ đậm + nhãn đổi sang chính màu đó.
+   Hai bảng màu (mức 600 cho nền sáng, 400 cho nền tối) khai báo ở khối palette
+   đầu file — một bảng dùng chung thì hoặc bạc màu trên nền trắng, hoặc chìm trên nền đen. */
+.tabbar button[data-t="home"],     .topnav button[data-t="home"]     { --tc: var(--brand); }
+.tabbar button[data-t="schedule"], .topnav button[data-t="schedule"] { --tc: var(--tab-schedule); }
+.tabbar button[data-t="lineup"],   .topnav button[data-t="lineup"]   { --tc: var(--tab-lineup); }
+.tabbar button[data-t="players"],  .topnav button[data-t="players"]  { --tc: var(--tab-players); }
+.tabbar button[data-t="stats"],    .topnav button[data-t="stats"]    { --tc: var(--tab-stats); }
+.tabbar button .ic, .topnav button .ic { color: var(--tc); opacity: .62; transition: opacity .2s; }
+.tabbar button.on .ic, .topnav button.on .ic { opacity: 1; }
+.tabbar button.on, .topnav button.on { color: var(--tc); }
 @media (min-width: 920px) {
   .topnav { display: flex; flex: 1; justify-content: center; }
   .brand { flex: 0 0 auto; }
@@ -89,7 +155,6 @@ input[type=checkbox] { width: 20px; height: 20px; padding: 0; accent-color: var(
 .form-grid.cols-4 { grid-template-columns: repeat(4, 1fr); }
 
 .sync { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: var(--surface-2); color: var(--text-2); border: 0; white-space: nowrap; }
-.sync.saved { color: var(--win); }
 .sync.error { background: #dc26261a; color: var(--loss); cursor: pointer; }
 .spin { width: 11px; height: 11px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin .7s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
@@ -107,7 +172,7 @@ main { padding: 4px 16px 28px; }
 @media (min-width: 920px) { .home-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; } }
 .banner { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: #d977061a; color: #b45309; font-weight: 600; font-size: 14px; margin-top: 16px; }
 .banner span { flex: 1; }
-@media (prefers-color-scheme: dark) { .banner { color: #fbbf24; } }
+html[data-theme="dark"] .banner { color: #fbbf24; }
 
 /* ===== Thẻ trận tiếp theo ===== */
 .match-hero { position: relative; overflow: hidden; border-radius: var(--r-lg); padding: 20px; color: #fff; cursor: pointer; background: radial-gradient(120% 140% at 0% 0%, #1e3a8a 0%, #0f172a 60%); box-shadow: var(--shadow-lg); }
@@ -223,6 +288,13 @@ main { padding: 4px 16px 28px; }
 
 /* ===== Danh sách trận ===== */
 .match-list { display: flex; flex-direction: column; gap: 10px; }
+/* Đổi Sắp tới/Đã đá, hoặc đổi ngày ở tab Đội hình: nội dung bị render lại nên
+   transition vô dụng (element mới, không có trạng thái trước) — dùng keyframe.
+   Class .swap do renderSwap() gắn SAU render, nên chỉ chạy khi người dùng thật
+   sự bấm đổi, không chạy theo mỗi lần đồng bộ dữ liệu hay tick 60s. */
+.swap { animation: swapIn .28s cubic-bezier(.2, .7, .3, 1); }
+@keyframes swapIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .swap { animation: none; } }
 .match-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; cursor: pointer; box-shadow: var(--shadow); }
 .match-row:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
 .match-row.cancelled { opacity: .6; }
@@ -240,6 +312,18 @@ main { padding: 4px 16px 28px; }
 .seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .1); }
 .seg button:disabled { cursor: default; }
 .seg button:disabled:not(.on) { opacity: .6; }
+/* Cùng kiểu với tab ở thanh Menu: :active lún xuống, rồi keyframe pop trên nút
+   vừa chọn (class .just do renderSwap() gắn sau render). Biên độ nhỏ hơn tabPop
+   — 1.04 thay vì 1.14 — vì .seg và .date-chips đều overflow-x: auto nên phóng to
+   quá là bị container cắt, không tràn ra ngoài được như icon ở tabbar. */
+.seg button, .dchip { transition: transform .12s; }
+.seg button:active, .dchip:active { transform: scale(.94); }
+.seg button.just, .dchip.just { animation: ctrlPop .34s cubic-bezier(.34, 1.4, .5, 1); }
+@keyframes ctrlPop { 0% { transform: scale(.88); } 58% { transform: scale(1.04); } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .seg button:active, .dchip:active { transform: none; }
+  .seg button.just, .dchip.just { animation: none; }
+}
 
 /* ===== Cầu thủ ===== */
 .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
@@ -392,7 +476,7 @@ button.li:hover { background: var(--surface-2); }
 /* ===== Đội hình ===== */
 .lineup-layout { display: grid; gap: 18px; }
 @media (min-width: 920px) { .lineup-layout { grid-template-columns: minmax(0, 1fr) 340px; align-items: start; } }
-.date-chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 16px; scrollbar-width: none; }
+.date-chips { display: flex; gap: 8px; overflow-x: auto; padding: 3px 0 4px; margin-bottom: 13px; scrollbar-width: none; }
 .date-chips::-webkit-scrollbar { display: none; }
 .dchip { flex: none; display: flex; flex-direction: column; align-items: center; padding: 8px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 11px; color: var(--mute); font-weight: 700; }
 .dchip b { font-size: 15px; color: var(--text); }
@@ -443,10 +527,20 @@ button.li:hover { background: var(--surface-2); }
 .av-preview { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: av-pop .2s ease-out; }
 .av-preview img { width: min(80vw, 420px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; box-shadow: 0 20px 60px rgba(0, 0, 0, .5); }
 .av-preview figcaption { color: #fff; font-weight: 700; font-size: 17px; }
+.av-close { position: fixed; top: calc(14px + env(safe-area-inset-top)); right: 14px; background: rgba(255, 255, 255, .16); color: #fff; }
+.av-close:hover { background: rgba(255, 255, 255, .28); }
 @keyframes av-pop { from { opacity: 0; transform: scale(.9); } }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 80; transform: translate(-50%, -160%); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow-lg); transition: transform .3s cubic-bezier(.2, .8, .2, 1); max-width: 90vw; text-align: center; pointer-events: none; }
 .toast.show { transform: translate(-50%, 0); }
+.toast.busy { display: inline-flex; align-items: center; gap: 11px; padding: 9px 22px 9px 9px; font-size: 15px; }
+/* Vòng quay bao quanh logo đội. Màu lấy từ currentColor nên tự đúng ở cả 2 theme
+   (nền toast là var(--text), đảo màu giữa sáng và tối). Dùng lại @keyframes spin. */
+.ldr { position: relative; width: 30px; height: 30px; flex: none; display: grid; place-items: center; }
+.ldr::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid color-mix(in srgb, currentColor 20%, transparent); border-top-color: currentColor; animation: spin .8s linear infinite; }
+/* logo.png có nền trong suốt — lót gradient màu áo y như .logo trên header, nếu
+   không thì phần sẫm của logo chìm vào nền tối của toast. */
+.ldr img { width: 18px; height: 18px; border-radius: 5px; display: block; background: linear-gradient(135deg, var(--kit-royal), var(--kit-navy)); }
 .toast.error { background: var(--loss); color: #fff; }
 .toast.success { background: var(--win); color: #fff; }
 
