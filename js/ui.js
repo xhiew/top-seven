@@ -84,9 +84,12 @@ export function toast(msg, type = "") {
   clearTimeout(el._t);
   el.className = `toast show ${type}`;
   if (type === "busy") {
-    const spin = document.createElement("i");
-    spin.className = "spin";
-    el.replaceChildren(spin, document.createTextNode(msg));
+    const ldr = document.createElement("span");
+    ldr.className = "ldr";
+    const img = document.createElement("img");
+    img.src = "logo.png"; img.alt = ""; img.width = 18; img.height = 18;
+    ldr.append(img);
+    el.replaceChildren(ldr, document.createTextNode(msg));
   } else {
     el.textContent = msg;
     el._t = setTimeout(() => { el.className = "toast"; }, 2600);

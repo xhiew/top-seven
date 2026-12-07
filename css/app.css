@@ -511,7 +511,14 @@ button.li:hover { background: var(--surface-2); }
 .dialog-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 18px; }
 .toast { position: fixed; left: 50%; top: calc(12px + env(safe-area-inset-top)); z-index: 80; transform: translate(-50%, -160%); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 99px; font-weight: 600; font-size: 14px; box-shadow: var(--shadow-lg); transition: transform .3s cubic-bezier(.2, .8, .2, 1); max-width: 90vw; text-align: center; pointer-events: none; }
 .toast.show { transform: translate(-50%, 0); }
-.toast.busy { display: inline-flex; align-items: center; gap: 9px; }
+.toast.busy { display: inline-flex; align-items: center; gap: 11px; padding: 9px 22px 9px 9px; font-size: 15px; }
+/* Vòng quay bao quanh logo đội. Màu lấy từ currentColor nên tự đúng ở cả 2 theme
+   (nền toast là var(--text), đảo màu giữa sáng và tối). Dùng lại @keyframes spin. */
+.ldr { position: relative; width: 30px; height: 30px; flex: none; display: grid; place-items: center; }
+.ldr::before { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 3px solid color-mix(in srgb, currentColor 20%, transparent); border-top-color: currentColor; animation: spin .8s linear infinite; }
+/* logo.png có nền trong suốt — lót gradient màu áo y như .logo trên header, nếu
+   không thì phần sẫm của logo chìm vào nền tối của toast. */
+.ldr img { width: 18px; height: 18px; border-radius: 5px; display: block; background: linear-gradient(135deg, var(--kit-royal), var(--kit-navy)); }
 .toast.error { background: var(--loss); color: #fff; }
 .toast.success { background: var(--win); color: #fff; }
 
