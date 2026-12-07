@@ -191,7 +191,7 @@ export async function adminUsers(body) {
 }
 
 /* ===== Storage (ảnh đại diện) =====
-   Đường dẫn avatars/<auth.uid()>/avatar.webp — thư mục theo uid của GoTrue, KHÔNG theo
+   Đường dẫn avatars/<auth.uid()>/avatar.jpg — thư mục theo uid của GoTrue, KHÔNG theo
    pid: policy trên storage.objects phải là mẫu chuẩn auth.uid()::text của Supabase, gọi
    public.current_pid() trong đó thì storage-api trả 403 "new row violates RLS". Bảng
    avatars đã ánh xạ key -> url nên đường dẫn không cần mang ý nghĩa pid.
@@ -200,7 +200,7 @@ export async function adminUsers(body) {
 const avPath = () => {
   const uid = myUid();
   if (!uid) throw new Error("Không xác định được tài khoản, đăng nhập lại giúp mình");
-  return `avatars/${encodeURIComponent(uid)}/avatar.webp`;
+  return `avatars/${encodeURIComponent(uid)}/avatar.jpg`;
 };
 
 async function storage(path, opts) {
@@ -228,7 +228,7 @@ async function storage(path, opts) {
 // "new row violates row-level security policy". Thay ảnh = xoá rồi ghi, chỉ cần 2
 // quyền đã có. Chỉ xoá khi đã biết chắc là trùng (409) để lỡ ghi hỏng thì ảnh cũ còn.
 export async function uploadAvatar(blob) {
-  const put = () => storage(avPath(), { method: "POST", headers: { "Content-Type": "image/webp" }, body: blob });
+  const put = () => storage(avPath(), { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
   try {
     await put();
   } catch (e) {
