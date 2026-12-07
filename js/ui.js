@@ -81,13 +81,19 @@ export const posBadge = pos => POSITIONS[pos] ? `<span class="pos pos-${pos}">${
 // Popup "busy" phải đứng tối thiểu MIN_BUSY rồi mới nhường chỗ cho kết quả.
 // Cửa chặn này nằm ở đây chứ không ở nơi gọi, vì nhiều action tự toast ngay sau
 // khi ghi (register, deletePlayer…) — enqueue() chạy đồng bộ nên popup và toast
-// kết quả rơi vào cùng một tick, popup bị xoá trước khi ai kịp thấy.
+// kết quả rơi vào cùng một tick: để 0 thì trình duyệt chưa paint frame nào, popup
+// bị bỏ "show" trước khi ai kịp thấy. Vì vậy MIN_BUSY > 0 là điều kiện để popup
+// loading tồn tại ở các lệnh ghi qua queue, không phải chỉ là hiệu ứng cho đẹp.
 // Thông báo cụ thể của action được giữ, chỉ lỗi mới ghi đè được nó.
-const MIN_BUSY = 2000;
+const MIN_BUSY = 700;
 // EXIT phải khớp transition của .toast trong css/app.css — đổi một bên thì đổi cả hai
 const EXIT = 300;
 // busy là cờ riêng, KHÔNG hỏi truthy của busyAt: busyAt là mốc thời gian, mốc 0 là hợp lệ
 let busy = false, busyAt = 0, queued = null, qTimer = 0;
+// told = lượt ghi này đã có thông báo cụ thể (action tự toast) hay chưa. "Đã lưu"
+// của app.js là dự phòng cho các lệnh ghi không tự toast, nên nó phải im khi đã có
+// câu cụ thể — không thì người dùng ăn hai toast liền nhau cho cùng một việc.
+let told = false;
 
 function paint(el, msg, type) {
   el.className = `toast show ${type}`;
@@ -105,9 +111,10 @@ export function toast(msg, type = "") {
   const el = $("#toast");
   clearTimeout(el._t);
   if (type === "busy") {
-    clearTimeout(qTimer); queued = null; busy = true; busyAt = Date.now();
+    clearTimeout(qTimer); queued = null; busy = true; busyAt = Date.now(); told = false;
     return paint(el, msg, "busy");
   }
+  told = true;
   if (busy) {
     if (!queued || type === "error") queued = { msg, type };
     clearTimeout(qTimer);
@@ -129,10 +136,13 @@ function exit() {
   qTimer = setTimeout(() => toast(q.msg, q.type), EXIT);
 }
 
+// Chỉ toast khi lượt ghi chưa có thông báo nào cụ thể hơn
+export const toastFallback = (msg, type = "success") => { if (!told) toast(msg, type); };
+
 export function hideToast() {
   const el = $("#toast");
   clearTimeout(el._t); clearTimeout(qTimer);
-  busy = false; queued = null;
+  busy = false; queued = null; told = false;
   el.className = "toast";
 }
 

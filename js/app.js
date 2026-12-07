@@ -1,7 +1,7 @@
 import { TEAM, SCHEDULE } from "./config.js";
 import { state, subscribe, load, flush, pendingCount, isLocal, isSupabase, configured, localWritesLive } from "./db.js";
 import { user } from "./auth.js";
-import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast, hideToast } from "./ui.js";
+import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast, toastFallback, hideToast } from "./ui.js";
 import { $, esc } from "./utils.js";
 import { theme as currentTheme, toggleTheme } from "./theme.js";
 import { renderHome } from "./views/home.js";
@@ -125,7 +125,7 @@ subscribe(() => {
   if (state.sync !== lastSync) {
     // "Đã lưu" chỉ là dự phòng: action nào đã tự toast câu cụ thể thì câu đó thắng
     if (BUSY[state.sync]) { if (!BUSY[lastSync]) toast("Đang lưu…", "busy"); }
-    else if (state.sync === "saved") toast("Đã lưu", "success");
+    else if (state.sync === "saved") toastFallback("Đã lưu");
     else if (state.sync === "error") toast(state.syncError, "error");
     else if (BUSY[lastSync]) hideToast();   // về idle giữa chừng, đừng để popup kẹt
   }
