@@ -111,6 +111,7 @@ export const actions = {
     // Gọi Edge Function nên phải chờ mạng: khoá nút lại, bấm 2 lần sẽ tạo/đổi PIN 2 lượt
     await busyBtn(el, async () => {
       try {
+        toast("Đang cấp PIN…", "busy");   // Edge Function, cũng không qua queue
         const pin = await adminSetPin(id);
         toast(`PIN của ${p?.name} giờ là ${pin}`, "success");
         refreshSheet();
@@ -134,6 +135,8 @@ export const forms = {
     if (next !== again) return toast("Nhập lại PIN mới chưa khớp", "error");
     if (next === cur) return toast("PIN mới trùng PIN cũ", "error");
     try {
+      // Đổi PIN đi qua GoTrue chứ không qua queue, state.sync không đổi → tự bật popup
+      toast("Đang đổi PIN…", "busy");
       await authChangePin(cur, next);   // PIN hiện tại được xác thực bên trong
       toast("Đã đổi PIN", "success");
       backSheet();

@@ -76,29 +76,52 @@ export const pname = id => esc(state.data.players[id]?.name || "?");
 export const posBadge = pos => POSITIONS[pos] ? `<span class="pos pos-${pos}">${pos}</span>` : "";
 
 /* ===== Toast ===== */
-// type "busy" = popup đứng yên kèm vòng quay, KHÔNG tự tắt — người gọi phải thay
-// nó bằng một toast khác hoặc gọi hideToast(). Các type còn lại tự tắt sau 2.6s.
-// Dựng bằng node thật chứ không innerHTML: msg có thể mang dữ liệu người dùng nhập.
+// Popup "busy" phải đứng tối thiểu MIN_BUSY rồi mới nhường chỗ cho kết quả.
+// Cửa chặn này nằm ở đây chứ không ở nơi gọi, vì nhiều action tự toast ngay sau
+// khi ghi (register, deletePlayer…) — enqueue() chạy đồng bộ nên popup và toast
+// kết quả rơi vào cùng một tick, popup bị xoá trước khi ai kịp thấy.
+// Thông báo cụ thể của action được giữ, chỉ lỗi mới ghi đè được nó.
+const MIN_BUSY = 2000;
+// busy là cờ riêng, KHÔNG hỏi truthy của busyAt: busyAt là mốc thời gian, mốc 0 là hợp lệ
+let busy = false, busyAt = 0, queued = null, qTimer = 0;
+
+function paint(el, msg, type) {
+  el.className = `toast show ${type}`;
+  if (type !== "busy") return void (el.textContent = msg);
+  // Dựng bằng node thật chứ không innerHTML: msg có thể mang dữ liệu người dùng nhập
+  const ldr = document.createElement("span");
+  ldr.className = "ldr";
+  const img = document.createElement("img");
+  img.src = "logo.png"; img.alt = ""; img.width = 18; img.height = 18;
+  ldr.append(img);
+  el.replaceChildren(ldr, document.createTextNode(msg));
+}
+
 export function toast(msg, type = "") {
   const el = $("#toast");
   clearTimeout(el._t);
-  el.className = `toast show ${type}`;
   if (type === "busy") {
-    const ldr = document.createElement("span");
-    ldr.className = "ldr";
-    const img = document.createElement("img");
-    img.src = "logo.png"; img.alt = ""; img.width = 18; img.height = 18;
-    ldr.append(img);
-    el.replaceChildren(ldr, document.createTextNode(msg));
-  } else {
-    el.textContent = msg;
-    el._t = setTimeout(() => { el.className = "toast"; }, 2600);
+    clearTimeout(qTimer); queued = null; busy = true; busyAt = Date.now();
+    return paint(el, msg, "busy");
   }
+  if (busy) {
+    if (!queued || type === "error") queued = { msg, type };
+    clearTimeout(qTimer);
+    qTimer = setTimeout(() => {
+      const q = queued;
+      busy = false; queued = null;
+      toast(q.msg, q.type);
+    }, Math.max(0, MIN_BUSY - (Date.now() - busyAt)));
+    return;
+  }
+  paint(el, msg, type);
+  el._t = setTimeout(() => { el.className = "toast"; }, 2600);
 }
 
 export function hideToast() {
   const el = $("#toast");
-  clearTimeout(el._t);
+  clearTimeout(el._t); clearTimeout(qTimer);
+  busy = false; queued = null;
   el.className = "toast";
 }
 

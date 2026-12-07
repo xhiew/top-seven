@@ -117,25 +117,17 @@ document.addEventListener("keydown", e => {
 });
 
 const BUSY = { pending: 1, saving: 1 };
-const MIN_BUSY = 2000;   // popup đứng ít nhất 2s rồi mới tới toast kết quả
-let savedTimer = 0, lastSync = "idle", busyAt = 0, resultTimer = 0;
-
-// Request xong sớm hơn 2s thì chờ cho đủ. Chụp sẵn msg/type vì state.sync sẽ
-// quay về idle trước khi hết giờ chờ.
-function showResult(msg, type) {
-  clearTimeout(resultTimer);
-  resultTimer = setTimeout(() => toast(msg, type), Math.max(0, MIN_BUSY - (Date.now() - busyAt)));
-}
+let savedTimer = 0, lastSync = "idle";
 subscribe(() => {
   render();
   // Ghi là lạc quan: write() đã trả true từ trước, nên toàn bộ phản hồi của lượt
   // ghi nằm ở toast — chip trên header rất dễ bị bỏ qua trên điện thoại.
   if (state.sync !== lastSync) {
-    // Lượt ghi mới huỷ luôn kết quả đang chờ của lượt cũ
-    if (BUSY[state.sync]) { if (!BUSY[lastSync]) { clearTimeout(resultTimer); busyAt = Date.now(); toast("Đang lưu…", "busy"); } }
-    else if (state.sync === "saved") showResult("Đã lưu", "success");
-    else if (state.sync === "error") showResult(state.syncError, "error");
-    else if (BUSY[lastSync]) { clearTimeout(resultTimer); hideToast(); }   // về idle giữa chừng, đừng để popup kẹt
+    // "Đã lưu" chỉ là dự phòng: action nào đã tự toast câu cụ thể thì câu đó thắng
+    if (BUSY[state.sync]) { if (!BUSY[lastSync]) toast("Đang lưu…", "busy"); }
+    else if (state.sync === "saved") toast("Đã lưu", "success");
+    else if (state.sync === "error") toast(state.syncError, "error");
+    else if (BUSY[lastSync]) hideToast();   // về idle giữa chừng, đừng để popup kẹt
   }
   lastSync = state.sync;
   if (state.sync === "saved") {
