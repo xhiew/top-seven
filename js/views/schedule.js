@@ -1,6 +1,6 @@
 import { SCHEDULE } from "../config.js";
 import { state } from "../db.js";
-import { ui, bus } from "../ui.js";
+import { ui, renderSwap } from "../ui.js";
 import { esc, WEEKDAYS } from "../utils.js";
 import { upcomingDates, pastDates } from "../domain.js";
 import { matchRow, skeleton, empty } from "./shared.js";
@@ -19,5 +19,5 @@ export function renderSchedule() {
 }
 
 export const actions = {
-  schedTab({ v }) { ui.schedTab = v; bus.render(); },
+  schedTab({ v }) { ui.schedTab = v; renderSwap(".match-list"); },
 };

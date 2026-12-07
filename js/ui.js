@@ -7,6 +7,15 @@ import { esc, $ } from "./utils.js";
 export const ui = { tab: "home", schedTab: "upcoming", month: "", sortKey: "pts", lineupDate: null };
 export const bus = { render() {}, go() {} };
 
+// Render lại rồi đánh dấu khối vừa thay để keyframe chạy. Không dùng transition
+// được: render() ghi đè innerHTML của #view nên element là mới, không có trạng
+// thái "trước" để chuyển từ đó. Class .swap tự mất ở lần render sau (view không
+// sinh ra nó), nhờ vậy đồng bộ dữ liệu hay tick 60s không làm chạy lại animation.
+export function renderSwap(sel) {
+  bus.render();
+  $(sel)?.classList.add("swap");
+}
+
 const P = {
   home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
   calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',

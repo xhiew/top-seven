@@ -289,6 +289,13 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 
 /* ===== Danh sách trận ===== */
 .match-list { display: flex; flex-direction: column; gap: 10px; }
+/* Đổi Sắp tới/Đã đá, hoặc đổi ngày ở tab Đội hình: nội dung bị render lại nên
+   transition vô dụng (element mới, không có trạng thái trước) — dùng keyframe.
+   Class .swap do renderSwap() gắn SAU render, nên chỉ chạy khi người dùng thật
+   sự bấm đổi, không chạy theo mỗi lần đồng bộ dữ liệu hay tick 60s. */
+.swap { animation: swapIn .28s cubic-bezier(.2, .7, .3, 1); }
+@keyframes swapIn { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .swap { animation: none; } }
 .match-row { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 12px 14px; cursor: pointer; box-shadow: var(--shadow); }
 .match-row:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
 .match-row.cancelled { opacity: .6; }

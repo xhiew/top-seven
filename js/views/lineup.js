@@ -2,7 +2,7 @@
 import { SCHEDULE, TEAM, FORMATIONS, POSITIONS } from "../config.js";
 import { state, setFormation as dbSetFormation, assignSlot as dbAssignSlot, setLineup as dbSetLineup, clearLineup as dbClearLineup } from "../db.js";
 import { isAdmin } from "../auth.js";
-import { ui, bus, icon, avatar, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
+import { ui, renderSwap, icon, avatar, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
 import { esc, fmtDate, dayParts } from "../utils.js";
 import { nextDate, upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId } from "../domain.js";
 import { skeleton } from "./shared.js";
@@ -156,7 +156,7 @@ async function exportImage(k) {
 }
 
 export const actions = {
-  lineupDate({ k }) { ui.lineupDate = k; bus.render(); },
+  lineupDate({ k }) { ui.lineupDate = k; renderSwap(".lineup-layout"); },
   setFormation({ k, f }) {
     if (!isAdmin() || formationOf(evt(k)) === f) return;
     write(dbSetFormation(k, f, `Đổi sơ đồ ${f} cho ${k}`));
