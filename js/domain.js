@@ -144,7 +144,7 @@ export function slots(f) {
   const rows = FORMATIONS[f] || FORMATIONS[DEFAULT_FORMATION];
   // y từng tuyến (DF, MF, FW) bám theo mặt cỏ trong ảnh nền .pitch — cỏ bắt đầu ~32%
   // vì phía trên là khán đài. Khoảng cách không đều: GK cách DF 15%.
-  const ys = [75, 55, 40];
+  const ys = [75, 58, 45];
   const out = [{ x: 50, y: 89, role: "GK" }];
   rows.forEach((n, ri) => {
     const y = rows.length === 1 ? 60 : (ys[ri] ?? ys[ys.length - 1]);
