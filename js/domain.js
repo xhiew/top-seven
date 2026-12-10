@@ -142,9 +142,12 @@ export const formationOf = e => FORMATIONS[e.lu?.f] ? e.lu.f : DEFAULT_FORMATION
 // Toạ độ % trên sân dọc, khung thành nhà ở dưới
 export function slots(f) {
   const rows = FORMATIONS[f] || FORMATIONS[DEFAULT_FORMATION];
-  const out = [{ x: 50, y: 89, role: "GK" }], top = 17, bottom = 69;
+  // y từng tuyến (DF, MF, FW) bám theo mặt cỏ trong ảnh nền .pitch — cỏ bắt đầu ~32%
+  // vì phía trên là khán đài. Khoảng cách không đều: GK cách DF 15%.
+  const ys = [75, 58, 45];
+  const out = [{ x: 50, y: 89, role: "GK" }];
   rows.forEach((n, ri) => {
-    const y = rows.length === 1 ? 45 : bottom - (bottom - top) * ri / (rows.length - 1);
+    const y = rows.length === 1 ? 60 : (ys[ri] ?? ys[ys.length - 1]);
     const role = ri === 0 ? "DF" : ri === rows.length - 1 ? "FW" : "MF";
     for (let i = 0; i < n; i++) out.push({ x: (i + 1) / (n + 1) * 100, y, role });
   });

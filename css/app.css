@@ -484,13 +484,11 @@ button.li:hover { background: var(--surface-2); }
 .dchip.on { background: var(--brand); border-color: var(--brand); color: #dbeafe; }
 .dchip.on b { color: #fff; }
 .formation { display: flex; width: fit-content; margin: 0 auto 14px; }
-.pitch { position: relative; aspect-ratio: 68 / 90; max-width: 480px; margin: 0 auto; border-radius: 20px; overflow: hidden; background: repeating-linear-gradient(180deg, #16a34a 0 10%, #15803d 10% 20%); box-shadow: var(--shadow-lg); }
-.pitch .ln { position: absolute; border: 2px solid rgba(255, 255, 255, .55); pointer-events: none; }
-.pitch .half { left: 0; right: 0; top: 50%; border-width: 2px 0 0; }
-.pitch .circle { left: 50%; top: 50%; width: 26%; aspect-ratio: 1; border-radius: 50%; transform: translate(-50%, -50%); }
-.pitch .box-t { left: 25%; right: 25%; top: -2px; height: 15%; }
-.pitch .box-b { left: 25%; right: 25%; bottom: -2px; height: 15%; }
-.pitch .spot { left: 50%; top: 50%; width: 6px; height: 6px; border-radius: 50%; background: rgba(255, 255, 255, .7); border: 0; transform: translate(-50%, -50%); }
+/* Nền sân: ảnh sân vận động (bg.jpg) hiển thị gần trọn vẹn cả khán đài, chỉ cắt
+   5% dưới đáy để giấu dải banner đen có logo game (đo được: đen từ y 95.3% ảnh gốc).
+   105.3% chiều cao + neo mép trên = ẩn đúng 5% đáy. Mặt cỏ còn lại chiếm y 34%-100%
+   của khung, toạ độ trong domain.slots() bám theo dải này — đổi ảnh thì phải chỉnh lại. */
+.pitch { position: relative; aspect-ratio: 68 / 90; max-width: 480px; margin: 0 auto; border-radius: 20px; overflow: hidden; background: #15803d url("../bg.jpg") center top / auto 105.3% no-repeat; box-shadow: var(--shadow-lg); }
 .slot { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: #fff; width: 90px; cursor: default; }
 .slot.editable { cursor: pointer; }
 .slot .tok { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 17px; background: #fff; color: #0b1220; box-shadow: 0 6px 14px rgba(0, 0, 0, .3); transition: transform .15s; }

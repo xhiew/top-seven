@@ -24,7 +24,6 @@ export function renderLineup() {
     <div>
       <div class="seg formation">${Object.keys(FORMATIONS).map(x => `<button class="${x === f ? "on" : ""}" ${admin ? `data-act="setFormation" data-k="${k}" data-f="${x}"` : "disabled"}>${x}</button>`).join("")}</div>
       <div class="pitch">
-        <div class="ln half"></div><div class="ln circle"></div><div class="ln box-t"></div><div class="ln box-b"></div><div class="ln spot"></div>
         ${ss.map((s, i) => {
           const pid = e.lu?.s?.[i], p = pid && state.data.players[pid], url = p && avatarUrl(pid);
           // Có ảnh: ảnh phủ kín token, số áo thu thành huy hiệu nhỏ ở góc
