@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Cầu thủ nhận tin nhắc buổi đá trong chat riêng với `@ios_fc_bot` và đăng ký / huỷ đăng ký ngay trong tin nhắn đó; admin huỷ hoặc khôi phục trận thì cả đội biết ngay.
+**Goal:** Cầu thủ nhận tin nhắc buổi đá trong chat riêng với `@ios_ipay_fc_bot` và đăng ký / huỷ đăng ký ngay trong tin nhắn đó; admin huỷ hoặc khôi phục trận thì cả đội biết ngay.
 
 **Architecture:** Một Edge Function `telegram` (một file, deploy bằng cách dán vào Dashboard editor) làm cả 3 vai: webhook của Telegram, `op=cron` cho lịch nhắc, và `op=link/unlink/cancelled/restored` cho app gọi. Lịch nhắc do `pg_cron` chạy mỗi 15 phút gọi qua `pg_net`. Hai bảng mới `telegram_links` + `telegram_sent`; client chỉ được `select` dòng của mình, mọi ghi đều qua function (service_role).
 
@@ -24,7 +24,7 @@
 - Cột của bảng khai ở **2 nơi phải khớp nhau**: `supabase/05_telegram.sql` và `toState()` trong `js/schema.js`.
 - `TZ_OFFSET = 7`: Edge Function chạy UTC, mọi mốc giờ phải tính tường minh theo +07:00.
 - Giờ gửi tin: `REMIND = { openHour: 9, nudgeHour: 17, todayHour: 9 }` (giờ Việt Nam).
-- Bot username: `ios_fc_bot`. Project ref Supabase: `wrdljdygxktqvhkglhsk`.
+- Bot username: `ios_ipay_fc_bot`. Project ref Supabase: `wrdljdygxktqvhkglhsk`.
 - Commit message: **một dòng** kiểu conventional commit, **không** thêm trailer co-author.
 
 ## File Structure
@@ -56,7 +56,7 @@ Function là **một file** vì repo deploy bằng cách dán vào Dashboard edi
 
 **Interfaces:**
 - Consumes: không
-- Produces: `BOT_TOKEN`, `WEBHOOK_SECRET` (ghi trong `bot-telegram/secrets.md`), bot `@ios_fc_bot` tồn tại
+- Produces: `BOT_TOKEN`, `WEBHOOK_SECRET` (ghi trong `bot-telegram/secrets.md`), bot `@ios_ipay_fc_bot` tồn tại
 
 **Trạng thái:** `.gitignore` và 2 file tài liệu **đã làm xong**. Còn lại là các bước thao tác tay dưới đây.
 
@@ -67,7 +67,7 @@ Expected: `git status` chỉ hiện `M .gitignore`; `check-ignore` in ra `.gitig
 
 - [ ] **Step 2: Tạo bot**
 
-Theo `bot-telegram/README.md` Bước 1: @BotFather → `/newbot` → tên `iOS FC`, username `ios_fc_bot` → `/setcommands` → `/setdescription`.
+Theo `bot-telegram/README.md` Bước 1: @BotFather → `/newbot` → tên `iOS FC`, username `ios_ipay_fc_bot` → `/setcommands` → `/setdescription`.
 
 - [ ] **Step 3: Ghi `BOT_TOKEN` vào `bot-telegram/secrets.md`**
 
@@ -81,7 +81,7 @@ Ghi kết quả vào `bot-telegram/secrets.md`.
 - [ ] **Step 5: Kiểm tra token sống**
 
 Run (thay `<BOT_TOKEN>`): `curl -sS "https://api.telegram.org/bot<BOT_TOKEN>/getMe"`
-Expected: `{"ok":true,...,"username":"ios_fc_bot",...}`
+Expected: `{"ok":true,...,"username":"ios_ipay_fc_bot",...}`
 
 - [ ] **Step 6: Commit**
 
@@ -224,7 +224,7 @@ Expected: không có file nào của `supabase/` xuất hiện (thư mục nằm
 // Editor không bật Deno sẽ báo đỏ "Cannot find name 'Deno'" — đó là tiếng ồn của
 // editor, không phải lỗi thật. Kiểm tra đúng bằng: deno check index.ts
 //
-// Bot Telegram @ios_fc_bot: nhắc lịch, đăng ký / huỷ đăng ký, thông báo huỷ-khôi phục.
+// Bot Telegram @ios_ipay_fc_bot: nhắc lịch, đăng ký / huỷ đăng ký, thông báo huỷ-khôi phục.
 // Deploy: Dashboard → Edge Functions → Via Editor, tên "telegram", và PHẢI TẮT
 // "Verify JWT" — Telegram không gửi được header Authorization.
 // Hướng dẫn đầy đủ: bot-telegram/README.md (không nằm trong repo).
@@ -522,7 +522,7 @@ async function onUpdate(u: any) {
   const text = String(msg?.text ?? "").trim();
   if (!chatId || !text) return;
 
-  // Lệnh trong group có dạng /lich@ios_fc_bot
+  // Lệnh trong group có dạng /lich@ios_ipay_fc_bot
   const cmd = text.split(/\s+/)[0].split("@")[0];
   const arg = text.slice(text.split(/\s+/)[0].length).trim();
 
@@ -580,7 +580,7 @@ Expected: `"pending_update_count":0`, không có `last_error_message`.
 
 - [ ] **Step 4: Thử `/start` không token**
 
-Gửi `/start` cho `@ios_fc_bot` trong Telegram.
+Gửi `/start` cho `@ios_ipay_fc_bot` trong Telegram.
 Expected: bot trả câu hướng dẫn mở app.
 
 - [ ] **Step 5: Thử liên kết bằng token tạo tay**
@@ -594,7 +594,7 @@ on conflict (pid) do update
   set token = excluded.token, token_exp = excluded.token_exp;
 ```
 
-Rồi mở `https://t.me/ios_fc_bot?start=test-token-123`.
+Rồi mở `https://t.me/ios_ipay_fc_bot?start=test-token-123`.
 Expected: bot trả "Đã kết nối với **<tên p1>** ✅".
 
 ```sql
@@ -604,7 +604,7 @@ select pid, chat_id is not null as linked, token, linked_at from public.telegram
 
 - [ ] **Step 6: Thử dùng lại token đã dùng**
 
-Mở lại đúng link `https://t.me/ios_fc_bot?start=test-token-123`.
+Mở lại đúng link `https://t.me/ios_ipay_fc_bot?start=test-token-123`.
 Expected: "Mã liên kết hết hạn hoặc đã dùng."
 
 - [ ] **Step 7: Thử `/huylienket`**
@@ -629,7 +629,7 @@ Expected: không có file nào của `supabase/`.
 - Consumes: `callTelegram` dựa trên `BASE`/`KEY`/`session`/`fresh()` có sẵn trong `js/supabase.js`
 - Produces:
   - Function: `POST {op:"link"}` → `{ token: string }`; `POST {op:"unlink"}` → `{ ok: true }`
-  - `js/config.js`: `TELEGRAM = { bot: "ios_fc_bot" }`
+  - `js/config.js`: `TELEGRAM = { bot: "ios_ipay_fc_bot" }`
   - `js/supabase.js`: `tgToken(): Promise<string>`, `tgUnlink(): Promise<object>`, `tgNotify(date: string, kind: "cancelled"|"restored"): Promise<object>`
   - `js/db.js`: re-export 3 hàm trên
   - `state.data.telegram[pid] === true` khi đã kết nối
@@ -680,7 +680,7 @@ Nối vào cuối file:
 // trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
 // Lịch/giới hạn đăng ký ở trên có BẢN SAO trong supabase/functions/telegram/index.ts
 // (Deno không đọc được file này lúc chạy): đổi lịch là phải sửa cả hai chỗ.
-export const TELEGRAM = { bot: "ios_fc_bot" };
+export const TELEGRAM = { bot: "ios_ipay_fc_bot" };
 ```
 
 - [ ] **Step 4: `js/supabase.js` — `cols()` và `tables()`**

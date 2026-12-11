@@ -78,4 +78,4 @@ export const PIN_LEN = BACKEND === "supabase" ? 6 : 4;
 // trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
 // Lịch/giới hạn đăng ký ở trên có BẢN SAO trong supabase/functions/telegram/index.ts
 // (Deno không đọc được file này lúc chạy): đổi lịch là phải sửa cả hai chỗ.
-export const TELEGRAM = { bot: "ios_fc_bot" };
+export const TELEGRAM = { bot: "ios_ipay_fc_bot" };
