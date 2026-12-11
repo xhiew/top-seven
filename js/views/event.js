@@ -1,6 +1,6 @@
 // Chi tiết buổi đá, đăng ký, nhập kết quả
 import { SCHEDULE, REGISTRATION, TEAM, MVP_POINTS } from "../config.js";
-import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult } from "../db.js";
+import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult, flush, tgNotify } from "../db.js";
 import { isAdmin, myPid } from "../auth.js";
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
@@ -160,6 +160,14 @@ export const actions = {
     const cancelled = !!evt(k).cancelled;
     if (!cancelled && !(await confirmDialog({ title: "Huỷ trận đấu?", message: `${fmtDate(k)} sẽ được đánh dấu huỷ. Danh sách đăng ký vẫn được giữ.`, ok: "Huỷ trận đấu", danger: true }))) return;
     if (!write(setCancelled(k, !cancelled, `${cancelled ? "Khôi phục" : "Huỷ"} trận đấu ${k}`))) return refreshSheet();
+    // flush() TRƯỚC khi gọi bot: setCancelled đi qua hàng đợi debounce 700ms của
+    // js/supabase.js, mà function đọc lại events để dựng thẻ — không chờ ghi xong
+    // thì tin "khôi phục" vẫn kèm dòng "Trận đã bị huỷ".
+    await flush();
+    // Không await: tin Telegram không được chặn điều hướng. Lỗi thì nói rõ là
+    // "đã lưu nhưng chưa gửi được", không phải "lưu thất bại".
+    tgNotify(k, cancelled ? "restored" : "cancelled")
+      .catch(e => toast(`Đã lưu, nhưng chưa gửi được thông báo Telegram: ${e.message}`, "error"));
     // Buổi vừa đổi trạng thái không còn nằm trong tab đang mở: đóng sheet rồi nhảy sang
     // tab chứa nó. Khôi phục luôn về "Sắp tới" vì chỉ khôi phục được buổi chưa tới giờ đá.
     ui.schedTab = cancelled ? "upcoming" : "cancelled";
