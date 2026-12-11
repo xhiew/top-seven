@@ -67,6 +67,11 @@ Hai quyết định dễ bị "sửa cho gọn" về sau, đừng sửa:
 - `telegram_links`: select/insert/update/delete chỉ dòng `pid = current_pid()`.
   Admin không được đọc dòng người khác (không có nhu cầu, và `chat_id` là danh tính Telegram).
 - `telegram_sent`: `revoke all` khỏi `anon`/`authenticated` — chỉ service_role.
+- `telegram_links` **chỉ grant cho `authenticated`, không grant cho `anon`**. Hệ quả bắt
+  buộc ở client: `TABLES` trong `js/supabase.js` phải **bỏ `telegram_links` khi chưa đăng
+  nhập**. `load()` nạp cả 8 bảng cho cả người chưa đăng nhập, mà xin bảng không có quyền thì
+  Postgres trả `42501` (PostgREST gói thành HTTP 401) và làm **chết cả lượt load** — đúng
+  cái bẫy mà `cols()` đã phải xử lý cho bảng `accounts`.
 - Phải `grant` tường minh cho `service_role` trên cả 2 bảng. Project Supabase mới không
   auto-grant; thiếu `grant` thì lỗi hiện ra là "function không đọc được bảng", rất lệch hướng.
 
@@ -169,7 +174,7 @@ hai chỗ.
 | `supabase/functions/telegram/index.ts` | toàn bộ bot |
 | `supabase/README.md` | tạo bot ở @BotFather, `setWebhook`, deploy, secrets |
 | `js/config.js` | `TELEGRAM = { bot: "<tên_bot>" }` |
-| `js/supabase.js` | `TABLES` thêm `telegram_links`; `tgToken()`, `tgUnlink()`, `tgNotify(date, kind)` |
+| `js/supabase.js` | `TABLES` thêm `telegram_links` **chỉ khi đã đăng nhập**; `tgToken()`, `tgUnlink()`, `tgNotify(date, kind)` |
 | `js/schema.js` | `toState` map `telegram_links` → `d.telegram[pid]` (hai chỗ này bắt buộc khớp nhau) |
 | `js/db.js` | re-export 3 hàm trên, theo khuôn `uploadAvatarFile` (chờ mạng thật, không xếp hàng op) |
 | `js/views/account.js` | dòng "Kết nối Telegram" / "Ngắt kết nối" |
@@ -189,3 +194,5 @@ Repo không có test runner, nên kiểm tra bằng tay theo thứ tự:
 7. Qua giờ khoá → bấm nút → "Đã quá giờ khoá đăng ký".
 8. Cron: gọi tay `op=cron` 2 lần liền → lần 2 **không** gửi lại tin nào.
 9. Người chưa liên kết không nhận gì và không gây lỗi cho lượt gửi của người khác.
+10. **Đăng xuất hẳn rồi mở app** — màn đăng nhập vẫn nạp được dữ liệu (không bị 401 vì
+    `telegram_links`).
