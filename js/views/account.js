@@ -1,8 +1,8 @@
 // Đăng nhập (chọn tên + PIN), menu tài khoản, cài đặt đồng bộ
-import { ACCOUNTS, PIN_LEN, SUPABASE } from "../config.js";
-import { state, REPO, hasToken, saveToken, load, isSupabase } from "../db.js";
+import { ACCOUNTS, PIN_LEN, SUPABASE, TELEGRAM } from "../config.js";
+import { state, REPO, hasToken, saveToken, load, isSupabase, tgToken, tgUnlink as tgUnlinkCall } from "../db.js";
 import { user, login, logout, hasAccount, isAdmin } from "../auth.js";
-import { icon, avatar, adminAvatar, pname, openSheet, refreshSheet, closeSheet, sheetHead, toast, bus } from "../ui.js";
+import { icon, avatar, adminAvatar, pname, openSheet, refreshSheet, closeSheet, sheetHead, toast, bus, confirmDialog, busyBtn } from "../ui.js";
 import { $, esc } from "../utils.js";
 import { byNameId } from "../domain.js";
 import { avatarEditor, resetAvatarMenu } from "./shared.js";
@@ -31,6 +31,11 @@ function loginSheet() {
   </div>`;
 }
 
+// Kết nối Telegram: chỉ cầu thủ. Admin có pid NULL nên không có dòng telegram_links.
+const tgRow = pid => state.data.telegram?.[pid]
+  ? `<button class="li" data-act="tgUnlink">${icon("share")}<span class="grow">Telegram</span><span class="chip st-open">Đã kết nối</span></button>`
+  : `<button class="li" data-act="tgLink">${icon("share")}<span class="grow">Kết nối Telegram</span><span class="chip st-pending">Chưa kết nối</span></button>`;
+
 function menuSheet() {
   const u = user();
   if (!u) return sheetHead("Tài khoản");
@@ -44,7 +49,8 @@ function menuSheet() {
   </div>
   <div class="list">
     ${!adm ? `<button class="li" data-act="openPlayer" data-id="${u.id}">${icon("user")}<span class="grow">Hồ sơ của tôi</span>${icon("chevronRight", 16)}</button>
-      <button class="li" data-act="changePin">${icon("lock")}<span class="grow">Đổi mã PIN</span>${icon("chevronRight", 16)}</button>` : ""}
+      <button class="li" data-act="changePin">${icon("lock")}<span class="grow">Đổi mã PIN</span>${icon("chevronRight", 16)}</button>
+      ${tgRow(u.id)}` : ""}
     ${adm ? `<button class="li" data-act="openSettings">${icon("settings")}<span class="grow">Cài đặt đồng bộ</span>${hasToken() ? "" : `<span class="chip st-pending">Chưa cài</span>`}${icon("chevronRight", 16)}</button>` : ""}
     <button class="li" data-act="reload">${icon("refresh")}<span class="grow">Tải lại dữ liệu</span></button>
     <button class="li danger" data-act="logout">${icon("logout")}<span class="grow">Đăng xuất</span></button>
@@ -121,6 +127,29 @@ export const actions = {
   openMenu() { resetAvatarMenu(); openSheet(menuSheet, { replace: true }); },
   openSettings() { if (isAdmin()) openSheet(settingsSheet); },
   async logout() { await logout(); closeSheet(); toast("Đã đăng xuất"); bus.render(); },
+  async tgLink(_, el) {
+    await busyBtn(el, async () => {
+      try {
+        const token = await tgToken();
+        // Mở tab mới: Telegram tự chuyển sang app Telegram nếu máy có cài.
+        window.open(`https://t.me/${TELEGRAM.bot}?start=${encodeURIComponent(token)}`, "_blank", "noopener");
+        toast("Mở Telegram rồi bấm Bắt đầu nhé", "success");
+      } catch (e) { toast(e.message, "error"); }
+    }, "Đang tạo mã…");
+  },
+
+  async tgUnlink(_, el) {
+    if (!(await confirmDialog({ title: "Ngắt kết nối Telegram?", message: "Bot sẽ không nhắc lịch cho bạn nữa.", ok: "Ngắt kết nối", danger: true }))) return;
+    await busyBtn(el, async () => {
+      try {
+        await tgUnlinkCall();
+        await load();          // dòng telegram_links đổi -> phải nạp lại mới hiện đúng
+        refreshSheet();
+        toast("Đã ngắt kết nối");
+      } catch (e) { toast(e.message, "error"); }
+    }, "Đang ngắt…");
+  },
+
   async reload() { closeSheet(); await load(); toast("Đã tải dữ liệu mới nhất"); },
 };
 

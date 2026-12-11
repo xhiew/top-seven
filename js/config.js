@@ -73,3 +73,9 @@ export const EMAIL_DOMAIN = "top-seven.local";
 // Backend supabase dùng PIN làm password Supabase Auth (GoTrue yêu cầu tối thiểu 6 ký tự).
 // Backend json vẫn dùng PIN 4 số trong ACCOUNTS ở trên.
 export const PIN_LEN = BACKEND === "supabase" ? 6 : 4;
+
+// Bot Telegram nhắc lịch & đăng ký. Chỉ username công khai của bot — BOT_TOKEN nằm
+// trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
+// Lịch/giới hạn đăng ký ở trên có BẢN SAO trong supabase/functions/telegram/index.ts
+// (Deno không đọc được file này lúc chạy): đổi lịch là phải sửa cả hai chỗ.
+export const TELEGRAM = { bot: "ios_fc_bot" };
