@@ -280,7 +280,11 @@ export async function load() {
     await fresh();
     try {
       const tb = tables();
-      const rows = await Promise.all(tb.map(sel));
+      // telegram_links là bảng KHÔNG bắt buộc: nó chỉ quyết định hiện chip "Đã kết nối".
+      // Nên lỗi đọc nó (token chưa hết hạn nhưng phiên đã bị thu hồi -> 42501, hoặc
+      // chưa chạy 05_telegram.sql) không được làm đổ cả lượt load. 7 bảng còn lại thì
+      // ngược lại: thiếu chúng là app sai dữ liệu, phải để lỗi nổi lên và báo chip lỗi.
+      const rows = await Promise.all(tb.map(n => n === "telegram_links" ? sel(n).catch(() => []) : sel(n)));
       state.data = toState(Object.fromEntries(tb.map((n, i) => [n, rows[i] || []])));
       queue.forEach(q => q.patch(state.data));   // giữ lại các thay đổi chưa kịp gửi
       state.loaded = true;

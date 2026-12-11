@@ -32,7 +32,7 @@ function loginSheet() {
 }
 
 // Kết nối Telegram: chỉ cầu thủ. Admin có pid NULL nên không có dòng telegram_links.
-const tgRow = pid => state.data.telegram?.[pid]
+const tgRow = pid => !isSupabase ? "" : state.data.telegram?.[pid]
   ? `<button class="li" data-act="tgUnlink">${icon("share")}<span class="grow">Telegram</span><span class="chip st-open">Đã kết nối</span></button>`
   : `<button class="li" data-act="tgLink">${icon("share")}<span class="grow">Kết nối Telegram</span><span class="chip st-pending">Chưa kết nối</span></button>`;
 
