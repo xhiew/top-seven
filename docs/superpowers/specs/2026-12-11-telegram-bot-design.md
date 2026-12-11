@@ -103,11 +103,16 @@ Mốc giờ là **giờ tuyệt đối**, khai trong function:
 |---|---|---|---|
 | `open` | 09:00 ngày mở đăng ký (`regOpenAt`) | mọi người đã liên kết | "Thứ 3 15/12 18:00 · Sân La Thành · vs Android đáng ghét — đi không?" + nút **Đi** / **Không đi** |
 | `nudge` | 17:00 ngày hôm trước buổi đá | chỉ ai **chưa bấm gì** | "Mai đá rồi, chưa thấy bạn trả lời" + 2 nút |
-| `today` | 09:00 ngày đá | ai đã bấm **Đi** | "Chiều nay 18:00. Bạn ở danh sách **chốt** (#5/12)" hoặc "**chờ** (#2)" + danh sách chốt + nút **Huỷ đăng ký** |
+| `today` | 09:00 ngày đá | ai đã bấm **Đi** | "Chiều nay 18:00. Bạn ở danh sách **chốt** (#5/12)" hoặc "**chờ** (#2)" + danh sách chốt + 2 nút **Đi** / **Không đi** |
 | `cancelled` | ngay khi admin huỷ | mọi người đã liên kết | "⚠️ Trận Thứ 3 15/12 đã bị huỷ" |
 | `restored` | ngay khi admin khôi phục | mọi người đã liên kết | "Trận Thứ 3 15/12 đã được khôi phục" + nút đăng ký nếu còn mở |
 
 `open`/`nudge`/`today` bỏ qua buổi đã huỷ. `nudge` chỉ gửi khi `regOpen` còn đúng.
+
+Tin `today` dùng **cùng cặp nút** với các tin khác chứ không phải một nút "Huỷ đăng ký" riêng:
+"Không đi" chính là huỷ, nên không mất chức năng nào, mà ai bấm "Không đi" rồi đổi ý vẫn
+bấm "Đi" lại được ngay trong cùng tin đó. Mọi tin giống nhau nên không phải đọc kỹ mới
+biết nút nào làm gì.
 
 **Huỷ → khôi phục → huỷ lần nữa:** khoá `date+pid+kind` sẽ chặn lần huỷ thứ hai. Nên khi
 gửi `cancelled` thì xoá trước các dòng `restored` của ngày đó, và ngược lại.
