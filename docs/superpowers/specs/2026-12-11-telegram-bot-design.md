@@ -57,15 +57,18 @@ Hai quyết định dễ bị "sửa cho gọn" về sau, đừng sửa:
 - **`telegram_sent.date` không có FK sang `events`.** Tin `open` gửi khi chưa ai đăng ký,
   mà `events[k]` chỉ tồn tại khi đã có đăng ký (xem `ensureEvt`). Có FK thì tin đầu tiên
   của mỗi buổi không bao giờ gửi được.
-- **Client không được ghi `chat_id`.** RLS không chặn được theo cột, nên dùng trigger
-  `t_tg_guard`, cùng khuôn với `t_players_guard`: client chỉ đặt `token`/`token_exp` của
-  chính mình, `chat_id` chỉ service_role đặt. Thiếu nó, một tài khoản bị chiếm có thể trỏ
-  `chat_id` sang người khác để dội tin vào họ.
+- **Client không ghi gì vào `telegram_links`** — chỉ `select` dòng của chính mình, để biết
+  "đã kết nối chưa". Token do Edge Function tạo (`op=link`), `chat_id` do webhook đặt; cả
+  hai đều là service_role. Cách này bỏ được một trigger canh cột: nếu để client `upsert`
+  thì PostgREST sinh `INSERT … ON CONFLICT DO UPDATE` chạm cả `chat_id`, và phải có
+  `t_tg_guard` kiểu `t_players_guard` để một tài khoản bị chiếm không trỏ `chat_id` sang
+  người khác mà dội tin vào họ. Không cho ghi thì không cần canh.
 
 ### RLS & GRANT
 
-- `telegram_links`: select/insert/update/delete chỉ dòng `pid = current_pid()`.
-  Admin không được đọc dòng người khác (không có nhu cầu, và `chat_id` là danh tính Telegram).
+- `telegram_links`: `authenticated` chỉ được `select (pid, linked_at)` và chỉ dòng
+  `pid = current_pid()`. Không insert/update/delete cho client. `chat_id` không cấp cho ai
+  ngoài service_role — nó là danh tính Telegram của người ta.
 - `telegram_sent`: `revoke all` khỏi `anon`/`authenticated` — chỉ service_role.
 - `telegram_links` **chỉ grant cho `authenticated`, không grant cho `anon`**. Hệ quả bắt
   buộc ở client: `TABLES` trong `js/supabase.js` phải **bỏ `telegram_links` khi chưa đăng
@@ -77,9 +80,10 @@ Hai quyết định dễ bị "sửa cho gọn" về sau, đừng sửa:
 
 ## Liên kết tài khoản (deep link)
 
-1. Tab **Tài khoản** → "Kết nối Telegram". App sinh token 24 byte bằng
-   `crypto.getRandomValues`, base64url 32 ký tự (giới hạn payload `start` của Telegram là
-   64 ký tự), upsert vào `telegram_links` của chính mình, `token_exp = now + 10 phút`.
+1. Tab **Tài khoản** → "Kết nối Telegram". App gọi Edge Function `op=link` bằng JWT của
+   mình; function tra `pid` theo `auth.uid()` trong `accounts`, sinh token 24 byte
+   (`crypto.getRandomValues`, base64url 32 ký tự — giới hạn payload `start` của Telegram là
+   64 ký tự), upsert vào `telegram_links` với `token_exp = now + 10 phút`, trả token về.
 2. Mở `https://t.me/<TELEGRAM.bot>?start=<token>`.
 3. Function tra token bằng service_role → ghi `chat_id`, `linked_at`, xoá `token`.
    Trả lời "Đã kết nối với **&lt;tên&gt;** ✅".
@@ -137,7 +141,8 @@ chưa bao giờ là kiểm tra phân quyền. Function tự xác thực theo 3 n
 |---|---|---|
 | Telegram | header `X-Telegram-Bot-Api-Secret-Token` khớp `WEBHOOK_SECRET`, so sánh thời gian hằng | webhook |
 | `pg_cron` | `Authorization` = service_role key | `op=cron` |
-| App (admin) | hỏi GoTrue token là ai → tra `accounts.role` trong DB | `op=cancelled`, `op=restored` |
+| App (cầu thủ) | hỏi GoTrue token là ai → tra `accounts.pid` trong DB | `op=link`, `op=unlink` |
+| App (admin) | như trên, thêm điều kiện `accounts.role = 'admin'` | `op=cancelled`, `op=restored` |
 
 - Secrets của function: `BOT_TOKEN`, `WEBHOOK_SECRET`. Không log `BOT_TOKEN`, không log
   token liên kết.
@@ -169,13 +174,13 @@ hai chỗ.
 
 | File | Việc |
 |---|---|
-| `supabase/05_telegram.sql` | 2 bảng, RLS, grant, trigger `t_tg_guard` |
+| `supabase/05_telegram.sql` | 2 bảng, RLS, grant (không cần trigger: client không ghi) |
 | `supabase/06_telegram_cron.sql` | bật `pg_cron` + `pg_net`, key vào Vault, cron 15 phút |
 | `supabase/functions/telegram/index.ts` | toàn bộ bot |
 | `supabase/README.md` | tạo bot ở @BotFather, `setWebhook`, deploy, secrets |
 | `js/config.js` | `TELEGRAM = { bot: "<tên_bot>" }` |
-| `js/supabase.js` | `TABLES` thêm `telegram_links` **chỉ khi đã đăng nhập**; `tgToken()`, `tgUnlink()`, `tgNotify(date, kind)` |
-| `js/schema.js` | `toState` map `telegram_links` → `d.telegram[pid]` (hai chỗ này bắt buộc khớp nhau) |
+| `js/supabase.js` | `TABLES` thêm `telegram_links` **chỉ khi đã đăng nhập**; `tgToken()`, `tgUnlink()`, `tgNotify(date, kind)` — cả 3 gọi Edge Function `telegram` |
+| `js/schema.js` | `toState` map `telegram_links` → `d.telegram[pid] = true` (hai chỗ này bắt buộc khớp nhau) |
 | `js/db.js` | re-export 3 hàm trên, theo khuôn `uploadAvatarFile` (chờ mạng thật, không xếp hàng op) |
 | `js/views/account.js` | dòng "Kết nối Telegram" / "Ngắt kết nối" |
 | `js/views/event.js` | sau khi huỷ/khôi phục thành công → `tgNotify` |
@@ -185,8 +190,8 @@ hai chỗ.
 Repo không có test runner, nên kiểm tra bằng tay theo thứ tự:
 
 1. `deno check supabase/functions/telegram/index.ts` — không lỗi.
-2. Liên kết: bấm "Kết nối Telegram" → bot trả đúng tên mình. Bấm lại lần 2 bằng token cũ →
-   "Mã liên kết hết hạn".
+2. Liên kết: bấm "Kết nối Telegram" → bot trả đúng tên mình. Mở lại cùng link `?start=` lần
+   thứ hai → "Mã liên kết hết hạn" (token dùng 1 lần).
 3. Nút **Đi** → mở app thấy mình trong danh sách chốt, `t` là giờ server.
 4. Nút **Không đi** → app thấy chuyển sang "không đi".
 5. Admin huỷ trận → nhận tin huỷ; bấm nút cũ → "Bạn không thể thao tác vì trận đấu bị huỷ".
