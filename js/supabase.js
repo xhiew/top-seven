@@ -284,7 +284,11 @@ export async function load() {
       // Nên lỗi đọc nó (token chưa hết hạn nhưng phiên đã bị thu hồi -> 42501, hoặc
       // chưa chạy 05_telegram.sql) không được làm đổ cả lượt load. 7 bảng còn lại thì
       // ngược lại: thiếu chúng là app sai dữ liệu, phải để lỗi nổi lên và báo chip lỗi.
-      const rows = await Promise.all(tb.map(n => n === "telegram_links" ? sel(n).catch(() => []) : sel(n)));
+      // Nuốt lỗi nhưng PHẢI để lại dấu vết: không log thì chip "Đã kết nối" tự rơi về
+      // "Chưa kết nối" và không ai biết vì sao (trông y như chưa liên kết bao giờ).
+      const rows = await Promise.all(tb.map(n => n === "telegram_links"
+        ? sel(n).catch(e => { console.warn("Không đọc được telegram_links, bỏ qua chip Telegram:", e.code || e.status || e.message); return []; })
+        : sel(n)));
       state.data = toState(Object.fromEntries(tb.map((n, i) => [n, rows[i] || []])));
       queue.forEach(q => q.patch(state.data));   // giữ lại các thay đổi chưa kịp gửi
       state.loaded = true;
