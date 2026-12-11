@@ -150,6 +150,15 @@ export const uploadAvatarFile = isSupabase ? sb.uploadAvatar
   : async () => { throw new Error("Backend json không lưu được ảnh"); };
 export const deleteAvatarFile = isSupabase ? sb.deleteAvatar : async () => {};
 
+/* ===== Bot Telegram =====
+   Token liên kết và lệnh gửi thông báo đều do Edge Function `telegram` làm (nó giữ
+   BOT_TOKEN). Giống uploadAvatarFile: CHỜ MẠNG thật, không xếp vào hàng đợi op —
+   phải có token rồi mới mở được link Telegram. */
+export const tgToken = isSupabase ? sb.tgToken
+  : async () => { throw new Error("Backend json không có bot Telegram"); };
+export const tgUnlink = isSupabase ? sb.tgUnlink : async () => {};
+export const tgNotify = isSupabase ? sb.tgNotify : async () => {};
+
 /* ===== PIN =====
    Backend supabase: credential do Supabase Auth giữ, không có bảng pins.
    Backend json: hash FNV trong data.json.pins như cũ. */

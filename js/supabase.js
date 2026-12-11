@@ -139,8 +139,12 @@ async function rest(path, opts = {}, retry = true) {
 // `authenticated`. Xin cột không có quyền thì Postgres trả 42501 "permission denied for
 // table accounts" (PostgREST gói thành 401) và làm chết cả lượt load 6 bảng.
 // Chưa đăng nhập thì chỉ cần pid+username để dựng danh sách chọn người ở màn đăng nhập.
-const cols = table => table !== "accounts" ? "*"
-  : signedIn() ? "pid,username,role" : "pid,username";
+const cols = table =>
+  table === "accounts" ? (signedIn() ? "pid,username,role" : "pid,username")
+  // chat_id không cấp cho client (danh tính Telegram của người ta); chỉ cần biết
+  // "đã kết nối chưa"
+  : table === "telegram_links" ? "pid,linked_at"
+  : "*";
 const sel = table => rest(`${table}?select=${cols(table)}`);
 const ins = (table, rows) => rest(table, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(rows) });
 const upsert = (table, rows, on) => rest(`${table}?on_conflict=${on}`, { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(rows) });
@@ -189,6 +193,26 @@ export async function adminUsers(body) {
   if (!r.ok) throw new Error(j.error || `Lỗi ${r.status} khi gọi admin-users`);
   return j;
 }
+
+/* ===== Bot Telegram =====
+   Function `telegram` giữ BOT_TOKEN, và tự tra pid/role trong DB theo uid của token
+   — client không gửi pid, không ghi bảng telegram_links. */
+async function callTelegram(body) {
+  if (!(await fresh())) throw new Error("Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình");
+  const r = await fetch(`${BASE}/functions/v1/telegram`, {
+    method: "POST", cache: "no-store",
+    headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${session.access_token}` },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.error || `Lỗi ${r.status} khi gọi bot Telegram`);
+  return j;
+}
+
+export const tgToken = () => callTelegram({ op: "link" }).then(j => j.token);
+export const tgUnlink = () => callTelegram({ op: "unlink" });
+// kind: "cancelled" | "restored"
+export const tgNotify = (date, kind) => callTelegram({ op: kind, date });
 
 /* ===== Storage (ảnh đại diện) =====
    Đường dẫn avatars/<auth.uid()>/avatar.jpg — thư mục theo uid của GoTrue, KHÔNG theo
@@ -246,13 +270,26 @@ export async function deleteAvatar() {
 
 /* ===== Đọc dữ liệu ===== */
 const TABLES = ["players", "events", "registrations", "event_players", "lineups", "accounts", "avatars"];
+// telegram_links KHÔNG cấp quyền cho anon (xem supabase/05_telegram.sql). Xin bảng
+// không có quyền thì Postgres trả 42501, PostgREST gói thành HTTP 401 và làm chết
+// CẢ lượt load -> màn đăng nhập trắng. Vì vậy chỉ nạp khi đã đăng nhập.
+const tables = () => (signedIn() ? [...TABLES, "telegram_links"] : TABLES);
 
 export async function load() {
   if (configured) {
     await fresh();
     try {
-      const rows = await Promise.all(TABLES.map(sel));
-      state.data = toState(Object.fromEntries(TABLES.map((n, i) => [n, rows[i] || []])));
+      const tb = tables();
+      // telegram_links là bảng KHÔNG bắt buộc: nó chỉ quyết định hiện chip "Đã kết nối".
+      // Nên lỗi đọc nó (token chưa hết hạn nhưng phiên đã bị thu hồi -> 42501, hoặc
+      // chưa chạy 05_telegram.sql) không được làm đổ cả lượt load. 7 bảng còn lại thì
+      // ngược lại: thiếu chúng là app sai dữ liệu, phải để lỗi nổi lên và báo chip lỗi.
+      // Nuốt lỗi nhưng PHẢI để lại dấu vết: không log thì chip "Đã kết nối" tự rơi về
+      // "Chưa kết nối" và không ai biết vì sao (trông y như chưa liên kết bao giờ).
+      const rows = await Promise.all(tb.map(n => n === "telegram_links"
+        ? sel(n).catch(e => { console.warn("Không đọc được telegram_links, bỏ qua chip Telegram:", e.code || e.status || e.message); return []; })
+        : sel(n)));
+      state.data = toState(Object.fromEntries(tb.map((n, i) => [n, rows[i] || []])));
       queue.forEach(q => q.patch(state.data));   // giữ lại các thay đổi chưa kịp gửi
       state.loaded = true;
       emit();
@@ -270,7 +307,7 @@ export async function load() {
   // Chưa cấu hình hoặc lỗi → đọc data.json, CHỈ XEM, không ghi được
   try {
     const d = await (await fetch(`data.json?t=${Date.now()}`, { cache: "no-store" })).json();
-    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {}; d.avatars ??= {};
+    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {}; d.avatars ??= {}; d.telegram ??= {};
     delete d.rk;
     state.data = prune(d);
   } catch { /* giữ dữ liệu đang có */ }

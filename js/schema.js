@@ -28,7 +28,7 @@ export function prune(d) {
 }
 
 export function toState(t) {
-  const d = { players: {}, events: {}, pins: {}, accounts: {}, avatars: {} };
+  const d = { players: {}, events: {}, pins: {}, accounts: {}, avatars: {}, telegram: {} };
 
   for (const r of t.players || []) {
     d.players[r.pid] = {
@@ -72,6 +72,10 @@ export function toState(t) {
     const u = safeAvatar(r.url);
     if (u) d.avatars[r.key] = u;
   }
+
+  // telegram_links: client chỉ được select (pid, linked_at) dòng của chính mình, nên
+  // bảng này luôn có 0 hoặc 1 dòng. Chỉ cần biết "đã kết nối chưa".
+  for (const r of t.telegram_links || []) if (r.linked_at) d.telegram[r.pid] = true;
 
   return prune(d);
 }
