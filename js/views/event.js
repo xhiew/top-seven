@@ -2,7 +2,7 @@
 import { SCHEDULE, REGISTRATION, TEAM, MVP_POINTS } from "../config.js";
 import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult, flush, pendingCount, tgNotify, zaloNotify } from "../db.js";
 import { isAdmin, myPid } from "../auth.js";
-import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus } from "../ui.js";
+import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus, busyBtn } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
 import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, mvpScore, byNameId, STAT_KEYS } from "../domain.js";
 import { statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
@@ -131,6 +131,9 @@ function manageRegSheet(k) {
 
 export const openEvent = k => openSheet(eventSheet(k));
 
+// Cờ chống chạy chồng của toggleCancel (xem chú thích trong hàm).
+let cancelBusy = false;
+
 export const actions = {
   openEvent({ k }) { openEvent(k); },
   editResult({ k }) { if (isAdmin()) openSheet(resultSheet(k)); },
@@ -155,40 +158,52 @@ export const actions = {
     refreshSheet();
   },
 
-  async toggleCancel({ k }) {
-    if (!isAdmin() || !canToggleCancel(k)) return;
+  async toggleCancel({ k }, el) {
+    if (!isAdmin() || !canToggleCancel(k) || cancelBusy) return;
     const cancelled = !!evt(k).cancelled;
     if (!cancelled && !(await confirmDialog({ title: "Huỷ trận đấu?", message: `${fmtDate(k)} sẽ được đánh dấu huỷ. Danh sách đăng ký vẫn được giữ.`, ok: "Huỷ trận đấu", danger: true }))) return;
-    if (!write(setCancelled(k, !cancelled, `${cancelled ? "Khôi phục" : "Huỷ"} trận đấu ${k}`))) return refreshSheet();
-    // flush() TRƯỚC khi gọi bot: setCancelled đi qua hàng đợi debounce 700ms của
-    // js/supabase.js, mà function đọc lại events để dựng thẻ — không chờ ghi xong
-    // thì tin "khôi phục" vẫn kèm dòng "Trận đã bị huỷ".
-    // flush() KHÔNG ném khi ghi lỗi (chỉ đặt state.sync = "error") và trả về sớm nếu
-    // đang có lượt khác chạy. Nên chỉ coi là đã ghi khi hàng đợi trống hẳn
-    // (pendingCount() === 0, tính cả lượt đang chạy) VÀ không ở trạng thái lỗi — nếu
-    // không, cả đội nhận tin "huỷ" kèm thẻ chưa huỷ và còn nút Đi.
-    for (let i = 0; i < 6 && pendingCount() > 0 && state.sync !== "error"; i++) {
-      await flush();
-      if (pendingCount() > 0 && state.sync !== "error") await new Promise(r => setTimeout(r, 400));
-    }
-    if (pendingCount() > 0 || state.sync === "error")
-      toast("Đã đổi trên máy nhưng chưa đồng bộ được nên chưa báo cho đội qua Telegram/Zalo", "error");
-    else {
-      // Không await: tin nhắn không được chặn điều hướng. Lỗi thì nói rõ là
-      // "đã lưu nhưng chưa gửi được", không phải "lưu thất bại".
-      // allSettled + gộp MỘT toast: 2 bot hỏng cùng lúc mà bắn 2 toast thì chồng lên nhau.
-      const kind = cancelled ? "restored" : "cancelled";
-      Promise.allSettled([tgNotify(k, kind), zaloNotify(k, kind)]).then(rs => {
-        const bad = rs.map((r, i) => r.status === "rejected" ? `${["Telegram", "Zalo"][i]} (${r.reason?.message || "lỗi"})` : "")
-          .filter(Boolean);
-        if (bad.length) toast(`Đã lưu, nhưng chưa gửi được thông báo: ${bad.join("; ")}`, "error");
-      });
-    }
-    // Buổi vừa đổi trạng thái không còn nằm trong tab đang mở: đóng sheet rồi nhảy sang
-    // tab chứa nó. Khôi phục luôn về "Sắp tới" vì chỉ khôi phục được buổi chưa tới giờ đá.
-    ui.schedTab = cancelled ? "upcoming" : "cancelled";
-    closeSheet();
-    bus.go("schedule");
+    // Khoá nút VÀ cờ cancelBusy suốt cả lượt (lưu + gửi tin): function gửi tin xoá sổ
+    // zalo_sent của buổi đó rồi mới gửi, nên hai lượt chồng nhau (kể cả huỷ rồi khôi phục
+    // bấm liền, vì sau khi lưu nút đổi thành "Khôi phục" không cần xác nhận) sẽ xoá sổ của
+    // nhau và cầu thủ nhận tin trùng, tốn hạn ngạch. Nút bị vẽ lại thành node mới nên
+    // busyBtn một mình không đủ — cờ module mới chặn được.
+    cancelBusy = true;
+    try {
+      await busyBtn(el, async () => {
+        let notify;
+        if (!write(setCancelled(k, !cancelled, `${cancelled ? "Khôi phục" : "Huỷ"} trận đấu ${k}`))) return refreshSheet();
+        // flush() TRƯỚC khi gọi bot: setCancelled đi qua hàng đợi debounce 700ms của
+        // js/supabase.js, mà function đọc lại events để dựng thẻ — không chờ ghi xong
+        // thì tin "khôi phục" vẫn kèm dòng "Trận đã bị huỷ".
+        // flush() KHÔNG ném khi ghi lỗi (chỉ đặt state.sync = "error") và trả về sớm nếu
+        // đang có lượt khác chạy. Nên chỉ coi là đã ghi khi hàng đợi trống hẳn
+        // (pendingCount() === 0, tính cả lượt đang chạy) VÀ không ở trạng thái lỗi — nếu
+        // không, cả đội nhận tin "huỷ" kèm thẻ chưa huỷ và còn nút Đi.
+        for (let i = 0; i < 6 && pendingCount() > 0 && state.sync !== "error"; i++) {
+          await flush();
+          if (pendingCount() > 0 && state.sync !== "error") await new Promise(r => setTimeout(r, 400));
+        }
+        if (pendingCount() > 0 || state.sync === "error")
+          toast("Đã đổi trên máy nhưng chưa đồng bộ được nên chưa báo cho đội qua Telegram/Zalo", "error");
+        else {
+          // Chưa await ở đây: tin nhắn không được chặn điều hướng (đợi ở cuối, khi đã điều hướng xong).
+          // Lỗi thì nói rõ là "đã lưu nhưng chưa gửi được", không phải "lưu thất bại".
+          // allSettled + gộp MỘT toast: 2 bot hỏng cùng lúc mà bắn 2 toast thì chồng lên nhau.
+          const kind = cancelled ? "restored" : "cancelled";
+          notify = Promise.allSettled([tgNotify(k, kind), zaloNotify(k, kind)]).then(rs => {
+            const bad = rs.map((r, i) => r.status === "rejected" ? `${["Telegram", "Zalo"][i]} (${r.reason?.message || "lỗi"})` : "")
+              .filter(Boolean);
+            if (bad.length) toast(`Đã lưu, nhưng chưa gửi được thông báo: ${bad.join("; ")}`, "error");
+          });
+        }
+        // Buổi vừa đổi trạng thái không còn nằm trong tab đang mở: đóng sheet rồi nhảy sang
+        // tab chứa nó. Khôi phục luôn về "Sắp tới" vì chỉ khôi phục được buổi chưa tới giờ đá.
+        ui.schedTab = cancelled ? "upcoming" : "cancelled";
+        closeSheet();
+        bus.go("schedule");
+        await notify;
+      }, cancelled ? "Đang khôi phục…" : "Đang huỷ…");
+    } finally { cancelBusy = false; }
   },
 
   fillFromReg({ k }, el) {
