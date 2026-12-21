@@ -144,6 +144,7 @@ const cols = table =>
   // chat_id không cấp cho client (danh tính Telegram của người ta); chỉ cần biết
   // "đã kết nối chưa"
   : table === "telegram_links" ? "pid,linked_at"
+  : table === "zalo_links" ? "pid,linked_at"
   : "*";
 const sel = table => rest(`${table}?select=${cols(table)}`);
 const ins = (table, rows) => rest(table, { method: "POST", headers: { Prefer: "return=minimal" }, body: JSON.stringify(rows) });
@@ -194,25 +195,34 @@ export async function adminUsers(body) {
   return j;
 }
 
-/* ===== Bot Telegram =====
-   Function `telegram` giữ BOT_TOKEN, và tự tra pid/role trong DB theo uid của token
-   — client không gửi pid, không ghi bảng telegram_links. */
-async function callTelegram(body) {
+/* ===== Bot Telegram & Zalo =====
+   Function giữ BOT_TOKEN, và tự tra pid/role trong DB theo uid của token — client
+   không gửi pid, không ghi bảng telegram_links / zalo_links.
+   Hai bot chỉ khác nhau đúng một chuỗi tên function nên dùng chung callFn(). */
+async function callFn(name, body) {
   if (!(await fresh())) throw new Error("Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình");
-  const r = await fetch(`${BASE}/functions/v1/telegram`, {
+  const r = await fetch(`${BASE}/functions/v1/${name}`, {
     method: "POST", cache: "no-store",
     headers: { "Content-Type": "application/json", apikey: KEY, Authorization: `Bearer ${session.access_token}` },
     body: JSON.stringify(body),
   });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.error || `Lỗi ${r.status} khi gọi bot Telegram`);
+  // Ưu tiên thông báo cụ thể của function; chỉ khi không có mới dùng câu chung,
+  // và luôn kèm mã lỗi để không bao giờ mơ hồ.
+  if (!r.ok) throw new Error(j.error || `Lỗi ${r.status} khi gọi bot ${name}`);
   return j;
 }
 
-export const tgToken = () => callTelegram({ op: "link" }).then(j => j.token);
-export const tgUnlink = () => callTelegram({ op: "unlink" });
+export const tgToken = () => callFn("telegram", { op: "link" }).then(j => j.token);
+export const tgUnlink = () => callFn("telegram", { op: "unlink" });
 // kind: "cancelled" | "restored"
-export const tgNotify = (date, kind) => callTelegram({ op: kind, date });
+export const tgNotify = (date, kind) => callFn("telegram", { op: kind, date });
+
+// Zalo không có deep link mang payload nên op=link trả về MÃ để cầu thủ dán vào chat,
+// kèm hạn dùng. Khác tgToken() (trả chuỗi) — đây trả nguyên object { code, exp }.
+export const zaloCode = () => callFn("zalo", { op: "link" });
+export const zaloUnlink = () => callFn("zalo", { op: "unlink" });
+export const zaloNotify = (date, kind) => callFn("zalo", { op: kind, date });
 
 /* ===== Storage (ảnh đại diện) =====
    Đường dẫn avatars/<auth.uid()>/avatar.jpg — thư mục theo uid của GoTrue, KHÔNG theo
@@ -270,24 +280,27 @@ export async function deleteAvatar() {
 
 /* ===== Đọc dữ liệu ===== */
 const TABLES = ["players", "events", "registrations", "event_players", "lineups", "accounts", "avatars"];
-// telegram_links KHÔNG cấp quyền cho anon (xem supabase/05_telegram.sql). Xin bảng
-// không có quyền thì Postgres trả 42501, PostgREST gói thành HTTP 401 và làm chết
-// CẢ lượt load -> màn đăng nhập trắng. Vì vậy chỉ nạp khi đã đăng nhập.
-const tables = () => (signedIn() ? [...TABLES, "telegram_links"] : TABLES);
+// telegram_links / zalo_links KHÔNG cấp quyền cho anon (xem supabase/05_telegram.sql,
+// supabase/07_zalo.sql). Xin bảng không có quyền thì Postgres trả 42501, PostgREST gói
+// thành HTTP 401 và làm chết CẢ lượt load -> màn đăng nhập trắng. Vì vậy chỉ nạp khi
+// đã đăng nhập.
+const OPTIONAL = new Set(["telegram_links", "zalo_links"]);
+const tables = () => (signedIn() ? [...TABLES, ...OPTIONAL] : TABLES);
 
 export async function load() {
   if (configured) {
     await fresh();
     try {
       const tb = tables();
-      // telegram_links là bảng KHÔNG bắt buộc: nó chỉ quyết định hiện chip "Đã kết nối".
-      // Nên lỗi đọc nó (token chưa hết hạn nhưng phiên đã bị thu hồi -> 42501, hoặc
-      // chưa chạy 05_telegram.sql) không được làm đổ cả lượt load. 7 bảng còn lại thì
-      // ngược lại: thiếu chúng là app sai dữ liệu, phải để lỗi nổi lên và báo chip lỗi.
+      // 2 bảng trong OPTIONAL là KHÔNG bắt buộc: chúng chỉ quyết định chip "Đã kết nối".
+      // Nên lỗi đọc chúng (token chưa hết hạn nhưng phiên đã bị thu hồi -> 42501, hoặc
+      // chưa chạy 05_telegram.sql / 07_zalo.sql) không được làm đổ cả lượt load. Các
+      // bảng còn lại thì ngược lại: thiếu chúng là app sai dữ liệu, phải để lỗi nổi lên
+      // và báo chip lỗi.
       // Nuốt lỗi nhưng PHẢI để lại dấu vết: không log thì chip "Đã kết nối" tự rơi về
       // "Chưa kết nối" và không ai biết vì sao (trông y như chưa liên kết bao giờ).
-      const rows = await Promise.all(tb.map(n => n === "telegram_links"
-        ? sel(n).catch(e => { console.warn("Không đọc được telegram_links, bỏ qua chip Telegram:", e.code || e.status || e.message); return []; })
+      const rows = await Promise.all(tb.map(n => OPTIONAL.has(n)
+        ? sel(n).catch(e => { console.warn(`Không đọc được ${n}, bỏ qua chip tương ứng:`, e.code || e.status || e.message); return []; })
         : sel(n)));
       state.data = toState(Object.fromEntries(tb.map((n, i) => [n, rows[i] || []])));
       queue.forEach(q => q.patch(state.data));   // giữ lại các thay đổi chưa kịp gửi
@@ -307,7 +320,7 @@ export async function load() {
   // Chưa cấu hình hoặc lỗi → đọc data.json, CHỈ XEM, không ghi được
   try {
     const d = await (await fetch(`data.json?t=${Date.now()}`, { cache: "no-store" })).json();
-    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {}; d.avatars ??= {}; d.telegram ??= {};
+    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {}; d.avatars ??= {}; d.telegram ??= {}; d.zalo ??= {};
     delete d.rk;
     state.data = prune(d);
   } catch { /* giữ dữ liệu đang có */ }

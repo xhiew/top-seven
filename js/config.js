@@ -77,5 +77,12 @@ export const PIN_LEN = BACKEND === "supabase" ? 6 : 4;
 // Bot Telegram nhắc lịch & đăng ký. Chỉ username công khai của bot — BOT_TOKEN nằm
 // trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
 // Lịch/giới hạn đăng ký ở trên có BẢN SAO trong supabase/functions/telegram/index.ts
-// (Deno không đọc được file này lúc chạy): đổi lịch là phải sửa cả hai chỗ.
+// VÀ supabase/functions/zalo/index.ts: đổi lịch là phải sửa CẢ BA chỗ.
 export const TELEGRAM = { bot: "ios_ipay_fc_bot" };
+
+// Bot Zalo. BOT_TOKEN nằm trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
+// chatLink ĐỂ TRỐNG cho tới khi tạo bot xong: docs Zalo không mô tả cách người dùng
+// cuối tìm/mở chat với bot (getMe chỉ trả account_name kiểu "bot.VDKyGxQvc", không có
+// username công khai). Sheet "Kết nối Zalo" PHẢI chạy đúng cả khi chuỗi này rỗng —
+// có link thì hiện nút Mở Zalo, không có thì chỉ hướng dẫn bằng chữ.
+export const ZALO = { chatLink: "" };
