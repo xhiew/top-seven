@@ -1,6 +1,6 @@
 // Chi tiết buổi đá, đăng ký, nhập kết quả
 import { SCHEDULE, REGISTRATION, TEAM, MVP_POINTS } from "../config.js";
-import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult, flush, pendingCount, tgNotify } from "../db.js";
+import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult, flush, pendingCount, tgNotify, zaloNotify } from "../db.js";
 import { isAdmin, myPid } from "../auth.js";
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
@@ -172,12 +172,18 @@ export const actions = {
       if (pendingCount() > 0 && state.sync !== "error") await new Promise(r => setTimeout(r, 400));
     }
     if (pendingCount() > 0 || state.sync === "error")
-      toast("Đã đổi trên máy nhưng chưa đồng bộ được nên chưa báo cho đội qua Telegram", "error");
-    else
-      // Không await: tin Telegram không được chặn điều hướng. Lỗi thì nói rõ là
+      toast("Đã đổi trên máy nhưng chưa đồng bộ được nên chưa báo cho đội qua Telegram/Zalo", "error");
+    else {
+      // Không await: tin nhắn không được chặn điều hướng. Lỗi thì nói rõ là
       // "đã lưu nhưng chưa gửi được", không phải "lưu thất bại".
-      tgNotify(k, cancelled ? "restored" : "cancelled")
-        .catch(e => toast(`Đã lưu, nhưng chưa gửi được thông báo Telegram: ${e.message}`, "error"));
+      // allSettled + gộp MỘT toast: 2 bot hỏng cùng lúc mà bắn 2 toast thì chồng lên nhau.
+      const kind = cancelled ? "restored" : "cancelled";
+      Promise.allSettled([tgNotify(k, kind), zaloNotify(k, kind)]).then(rs => {
+        const bad = rs.map((r, i) => r.status === "rejected" ? `${["Telegram", "Zalo"][i]} (${r.reason?.message || "lỗi"})` : "")
+          .filter(Boolean);
+        if (bad.length) toast(`Đã lưu, nhưng chưa gửi được thông báo: ${bad.join("; ")}`, "error");
+      });
+    }
     // Buổi vừa đổi trạng thái không còn nằm trong tab đang mở: đóng sheet rồi nhảy sang
     // tab chứa nó. Khôi phục luôn về "Sắp tới" vì chỉ khôi phục được buổi chưa tới giờ đá.
     ui.schedTab = cancelled ? "upcoming" : "cancelled";
