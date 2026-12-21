@@ -25,7 +25,7 @@ tìm lại:
 
 | | Telegram | Zalo |
 |---|---|---|
-| Deep link mang payload | `t.me/<bot>?start=<token>` | **không có** → phải gõ mã vào chat (§3) |
+| Deep link mang payload | `t.me/<bot>?start=<token>` | **không có** → phải dán mã vào chat (§3) |
 | Nút bấm / callback query | `inline_keyboard` + `answerCallbackQuery` | **không có** → lệnh text (§4) |
 | Sửa tin đã gửi | `editMessageText` | **không có** → trả lời bằng tin mới (§5) |
 | Menu gợi ý lệnh | BotFather `/setcommands` | **không có** → bot tự dạy trong tin `help` |
@@ -105,7 +105,7 @@ Cái giá của việc tách: §9.
 create table public.zalo_links (
   pid       text primary key references public.players(pid) on delete cascade,
   chat_id   text unique,        -- TEXT, không phải bigint. NULL = chưa liên kết / đã ngắt
-  code      text unique,        -- mã 6 ký tự, dùng 1 lần, NULL sau khi liên kết
+  code      text unique,        -- mã base64url 32 ký tự, dùng 1 lần, NULL sau khi liên kết
   code_exp  timestamptz,
   linked_at timestamptz
 );
@@ -161,7 +161,7 @@ Function có **3 nhánh người gọi**, phân biệt y như `telegram/index.ts
 
 | `op` | Ai gọi được | Việc |
 |---|---|---|
-| `link` | app (cầu thủ) | sinh mã 6 ký tự, trả `{ code, exp }` |
+| `link` | app (cầu thủ) | sinh mã 192 bit, trả `{ code, exp }` |
 | `unlink` | app (cầu thủ) | xoá `chat_id`/`linked_at`/`code` của chính mình |
 | `cancelled` / `restored` | app, **chỉ `role = "admin"`** | gửi tin huỷ / khôi phục cho cả đội |
 | `cron` | **chỉ pg_cron** | chạy một lượt nhắc lịch |
@@ -183,38 +183,49 @@ auto-grant cho role nào trên bảng mới. `02_rls.sql` chỉ cấp `players`/
 
 ---
 
-## 3. Luồng liên kết — mã 6 ký tự gõ tay
+## 3. Luồng liên kết — mã 192 bit, copy-paste
 
 Zalo không có deep link mang payload nên app không thể tự đẩy token sang bot. Cầu thủ
-phải tự mang một bí mật từ app sang chat. Token 32 ký tự base64url của Telegram thì
-gõ tay bất khả thi, mà copy-paste giữa 2 app trên điện thoại hay hỏng → dùng **mã
-ngắn gõ được bằng tay**.
+phải tự mang một bí mật từ app sang chat.
+
+Mã ngắn gõ tay được (6 ký tự ≈ 30 bit) đã bị **loại**: 30 bit là bí mật *đoán được*,
+và bảo vệ nó thì phải thêm cơ chế đếm số lần gõ sai — tức là thêm một mặt tấn công
+mới để bù cho entropy thiếu. Chọn **mã mạnh ngang token Telegram** rồi chịu phiền
+copy-paste thì đơn giản hơn và không phải canh gì cả.
 
 ### Mã
 
-- Bảng chữ **`23456789ABCDEFGHJKMNPQRSTUVWXYZ`** — 31 ký tự, bỏ `0 O 1 I L` vì nhìn
-  dễ nhầm nhau khi đọc trên màn hình rồi gõ lại.
-- **6 ký tự** ≈ 30 bit. Sinh bằng `crypto.getRandomValues`, **từ chối ký tự thừa**
-  khi chia dư (modulo 256 % 31 lệch phân bố) — lấy lại byte mới thay vì `% 31`.
+- **24 byte từ `crypto.getRandomValues` → base64url → 32 ký tự = 192 bit**, y hệt
+  `telegram_links.token`. Không cần bảng chữ riêng, không chia dư nên không lệch phân bố.
 - Hạn **10 phút** (`code_exp`), **dùng một lần** (`code = null` ngay sau khi liên kết).
-- Chuẩn hoá khi so khớp: upper-case, bỏ khoảng trắng và dấu `-`.
+- Chuẩn hoá khi so khớp: **chỉ `trim()` khoảng trắng hai đầu**.
+
+> ⚠️ **Bẫy: base64url CÓ dùng `-` và `_`, và CÓ phân biệt hoa thường.**
+> Tuyệt đối không upper-case và không strip dấu `-` khi chuẩn hoá — làm thế là **phá
+> hỏng mã hợp lệ** và cầu thủ nhận "mã hết hạn" trong khi mã còn sống. Đây là điểm
+> khác hẳn mã base32: §4 nói lệnh không phân biệt hoa thường, nhưng điều đó **chỉ áp
+> dụng cho từ lệnh (`link`), không áp dụng cho tham số mã**. Tách 2 bước rõ ràng:
+> lower-case từ lệnh trước, rồi mới lấy phần còn lại của dòng làm mã **nguyên văn**.
 
 Lưu **plaintext**, giống `telegram_links.token`: đây là mã một lần sống 10 phút chứ
 không phải mật khẩu, client không có quyền đọc cột `code`, và băm nó thì mất khả năng
 tra cứu bằng một câu `where code = ...`.
 
-**Đoán mò không khả thi:** 31⁶ ≈ 887 triệu tổ hợp. Kể cả khi cả đội 15 người cùng có
-mã sống trong 10 phút, xác suất trúng mỗi lần đoán ≈ 1,7·10⁻⁸. Mã sai thì bot trả lời
-chung chung, **không tiết lộ mã đó của ai** và không nói mã tồn tại hay không.
+**Đoán mò bất khả thi:** 2¹⁹² tổ hợp — không cần thêm đếm số lần gõ sai, không cần
+khoá tạm. Mã sai thì bot trả lời chung chung, **không tiết lộ mã đó của ai** và không
+nói mã tồn tại hay không.
 
 ### Các bước
 
 1. Cầu thủ: app → **Tài khoản** → **Kết nối Zalo** → app gọi Edge Function `op:"link"`
 2. Function lấy `pid` **từ DB theo `auth.uid()`** của token (không bao giờ tin field
    trong body), sinh mã, upsert `zalo_links` theo `on_conflict=pid`, trả về `{ code, exp }`
-3. App mở sheet: **mã in to**, nút **Sao chép**, đếm ngược tới `exp`, và hướng dẫn
-   *"Mở Zalo → chat với bot → gõ: `link A3K7QF`"*
-4. Cầu thủ gõ vào chat riêng với bot
+3. App mở sheet: **nút Sao chép là thao tác chính** (mã 32 ký tự không ai gõ lại được),
+   bên dưới hiện mã dạng `<code>` cho người ta thấy đã copy đúng thứ, kèm đếm ngược tới
+   `exp` và hướng dẫn *"Mở Zalo → chat với bot → dán: `link <mã vừa copy>`"*.
+   Nút Sao chép chép **cả chữ `link ` đằng trước** — dán một phát là thành câu lệnh
+   hoàn chỉnh, cầu thủ không phải tự gõ thêm gì.
+4. Cầu thủ dán vào chat riêng với bot
 5. Webhook khớp mã → nếu `chat_id` này đang gắn người khác thì **nhả ra trước** (cột
    `unique`, không nhả thì UPDATE sau vi phạm ràng buộc) → đặt `chat_id`, `linked_at`,
    xoá `code`/`code_exp` → bot trả lời *"Đã kết nối với **Hùng** ✅"*
@@ -230,8 +241,9 @@ trả lỗi rõ ràng thay vì 500.
 
 ## 4. Bộ lệnh
 
-Nhận **có hoặc không có dấu `/`**, **không phân biệt hoa thường**. Zalo không có menu
-gợi ý lệnh nên bot phải dễ tính và phải tự dạy.
+Nhận **có hoặc không có dấu `/`**, **không phân biệt hoa thường** — nhưng chỉ ở *từ
+lệnh*, không ở tham số: mã của `link` là base64url nên phải giữ **nguyên văn** (§3).
+Zalo không có menu gợi ý lệnh nên bot phải dễ tính và phải tự dạy.
 
 | Lệnh | Việc | Cần liên kết? |
 |---|---|---|
@@ -410,7 +422,7 @@ toast lỗi** — không bắn 2 toast chồng nhau. Không `await`: tin nhắn 
 | `js/supabase.js` | gộp `callTelegram` → `callFn(name, body)`; thêm `zaloCode` / `zaloUnlink` / `zaloNotify`; `tables()` thêm `zalo_links` |
 | `js/db.js` | re-export 3 hàm (và bản `json` ném lỗi / no-op) |
 | `js/schema.js` | `d.zalo[pid] = true` từ `zalo_links` |
-| `js/views/account.js` | dòng "Kết nối Zalo" + sheet hiện mã |
+| `js/views/account.js` | dòng "Kết nối Zalo" + sheet với nút Sao chép |
 | `js/views/event.js` | gọi thêm `zaloNotify` cạnh `tgNotify` |
 
 ### `ZALO.chatLink` để trống
@@ -513,7 +525,9 @@ dòng chữ hướng dẫn).
 Không có test tự động trong repo (PWA tĩnh, zero-dependency). Kiểm bằng tay theo
 checklist trong `bot-zalo/README.md`:
 
-**Liên kết** — mã đúng → kết nối; mã sai → câu chung chung; mã hết hạn → báo hết hạn;
+**Liên kết** — mã đúng → kết nối; **mã bị đổi hoa/thường → phải báo sai** (chứng minh
+không lỡ upper-case, §3); mã có `-` hoặc `_` → vẫn nhận đúng; mã sai → câu chung chung;
+mã hết hạn → báo hết hạn;
 mã dùng lại lần hai → báo hết hạn; `link` trong chat nhóm → từ chối; admin bấm Kết nối
 → lỗi rõ ràng; `unlink` rồi `schedule` → đòi liên kết lại.
 
