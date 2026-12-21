@@ -221,8 +221,10 @@ nói mã tồn tại hay không.
 2. Function lấy `pid` **từ DB theo `auth.uid()`** của token (không bao giờ tin field
    trong body), sinh mã, upsert `zalo_links` theo `on_conflict=pid`, trả về `{ code, exp }`
 3. App mở sheet: **nút Sao chép là thao tác chính** (mã 32 ký tự không ai gõ lại được),
-   bên dưới hiện mã dạng `<code>` cho người ta thấy đã copy đúng thứ, kèm đếm ngược tới
-   `exp` và hướng dẫn *"Mở Zalo → chat với bot → dán: `link <mã vừa copy>`"*.
+   bên dưới hiện mã dạng `<code>` cho người ta thấy đã copy đúng thứ, kèm **giờ hết hạn**
+   (`Hết hạn lúc 14:32` — không phải đếm ngược: đỡ một `setInterval` phải dọn, mà mã
+   sống 10 phút thì biết giờ là đủ) và hướng dẫn
+   *"Mở Zalo → chat với bot → dán: `link <mã vừa copy>`"*.
    Nút Sao chép chép **cả chữ `link ` đằng trước** — dán một phát là thành câu lệnh
    hoàn chỉnh, cầu thủ không phải tự gõ thêm gì.
 4. Cầu thủ dán vào chat riêng với bot
@@ -312,9 +314,12 @@ kỷ luật với `esc()` trong `js/utils.js`**, vì tên là chuỗi người d
 Thứ ba, 23/12/2026 · 18:00
 Sân bóng La Thành · vs Android đáng ghét
 Bạn: chốt (#4/12)
-Chốt (9/12): Hùng, Nam, ...
-Chờ: Tuấn
+Chốt: 9/12 — Hùng, Nam, ...
+Chờ: 1 — Tuấn
 ```
+
+Tách **số lượng** khỏi **danh sách tên** là cố ý: khi phải cắt cho lọt 2000 ký tự
+(dưới đây), bỏ phần tên vẫn giữ được `Chốt: 9/12` — thông tin quan trọng nhất.
 
 Trạng thái của người nhận: `chốt (#n/12)` | `danh sách chờ (#n)` | `không đi` |
 `chưa trả lời`. Buổi bị huỷ thì chèn `⚠️ Trận đã bị huỷ` ngay dưới dòng sân.
