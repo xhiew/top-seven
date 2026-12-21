@@ -193,7 +193,13 @@ export const actions = {
           notify = Promise.allSettled([tgNotify(k, kind), zaloNotify(k, kind)]).then(rs => {
             const bad = rs.map((r, i) => r.status === "rejected" ? `${["Telegram", "Zalo"][i]} (${r.reason?.message || "lỗi"})` : "")
               .filter(Boolean);
-            if (bad.length) toast(`Đã lưu, nhưng chưa gửi được thông báo: ${bad.join("; ")}`, "error");
+            if (bad.length) return toast(`Đã lưu, nhưng chưa gửi được thông báo: ${bad.join("; ")}`, "error");
+            // Zalo trả 200 kể cả khi dừng giữa chừng (sự cố/hết quota) hoặc không tới ai: coi
+            // thành công là sai — HLV phải biết đội CHƯA được báo trận đã đổi. Không ai liên
+            // kết Zalo (linked = 0) thì không phải lỗi.
+            const z = rs[1].value;
+            if (z && (z.outage || z.quota || (z.linked > 0 && !z.sent)))
+              toast("Đã lưu trận, nhưng chưa báo được cho cả đội qua Zalo" + (z.sent ? ` (mới tới ${z.sent}/${z.linked} người)` : ""), "error");
           });
         }
         // Buổi vừa đổi trạng thái không còn nằm trong tab đang mở: đóng sheet rồi nhảy sang
