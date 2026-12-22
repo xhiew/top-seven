@@ -17,12 +17,12 @@ lệnh, không liên kết tài khoản, không nhắn riêng. Hệ quả xuyên
 
 ## 1. Ràng buộc từ Socchat Webhook API
 
-Không có tài liệu công khai cho `webhook-socchat.vnpay.vn`. Đặc tả dưới đây **dò bằng
+Không có tài liệu công khai cho `<SOCCHAT_HOST>` (host thật chỉ nằm trong secret `SOCCHAT_WEBHOOK_URL`, không ghi vào repo). Đặc tả dưới đây **dò bằng
 request thật** ngày 2026-12-22, không phải suy đoán. Ghi lại vì lần sau không ai muốn
 dò lại, và vì mỗi lần dò là một tin rác trong kênh.
 
 ```
-POST https://webhook-socchat.vnpay.vn/api/v2/webhooks/<channelId>/messages?token=<TOKEN>
+POST https://<SOCCHAT_HOST>/api/v2/webhooks/<channelId>/messages?token=<TOKEN>
 Content-Type: application/json
 
 {"clientMessageId": "<chuỗi bất kỳ>", "content": "<chuỗi>"}
@@ -102,7 +102,7 @@ to service_role` — bắt buộc, vì `service_role` bỏ qua RLS nhưng **khô
 ## 4. Edge Function `socchat`
 
 Tái dùng nguyên khối từ `functions/zalo/index.ts`: phép tính múi giờ (`vn`, `shiftKey`,
-`alignKey`, `upcoming`, `kickoff`, `deadline`, `regOpenAt`), cách tìm khoá `SR` qua 3
+`alignKey`, `upcoming`, `kickoff`, `deadline`; `socchat` không có `regOpenAt`), cách tìm khoá `SR` qua 3
 nguồn, `srJson()` kèm gợi ý lỗi `42501`, `ctxOf()`, và `eqConst()` so sánh thời gian hằng.
 
 Ba khác biệt **bắt buộc**, do đặc tả §1:
@@ -123,7 +123,7 @@ Ba khác biệt **bắt buộc**, do đặc tả §1:
 |---|---|---|
 | `cron` | pg_cron (bearer = service_role key) | quét 2 buổi tới, gửi tin tới hạn |
 | `test` | admin (token GoTrue) hoặc curl tay bằng service_role key | gửi ngay một tin thử vào kênh |
-| `whoami` | cả hai | trả `caller`, `keySource` (chỉ TÊN biến), số tin đã gửi — **không bao giờ** trả giá trị khoá hay URL webhook |
+| `whoami` | cả hai | trả `caller`, `keySource` (chỉ TÊN biến), số tin đã gửi trong sổ `socchat_sent` (phần đọc sổ này chỉ trả khi `isCron || admin`, người chơi thường chỉ nhận chẩn đoán không có sổ) — **không bao giờ** trả giá trị khoá hay URL webhook |
 
 Xác thực người gọi: y như `zalo/index.ts` — `eqConst(bearer, SR)` thì là cron; nếu
 không thì hỏi GoTrue `/auth/v1/user` xem token là ai, rồi tra `accounts.role` **từ
@@ -192,7 +192,7 @@ Khoá đăng ký lúc 12:00 hôm nay.
 `soon`:
 
 ```
-🏃 16:30 — RA SÂN THÔI
+🏃 RA SÂN THÔI
 
 Thứ ba, 30/12/2026 · 18:00 · còn 90 phút
 Sân bóng La Thành · vs Android đáng ghét

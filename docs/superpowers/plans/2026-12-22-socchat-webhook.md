@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - Đặc tả Socchat là **kết quả dò bằng request thật**, chép nguyên từ spec §1 — không suy đoán thêm:
-  - `POST https://webhook-socchat.vnpay.vn/api/v2/webhooks/<channelId>/messages?token=<TOKEN>`
+  - `POST https://<SOCCHAT_HOST>/api/v2/webhooks/<channelId>/messages?token=<TOKEN>`
   - Body: `{"clientMessageId": "<chuỗi bất kỳ>", "content": "<chuỗi>"}` — cả hai **bắt buộc**; `content` phải là **String** (object/array → `MALFORMED_JSON`).
   - `content` là **text thuần**: `\n` giữ nguyên; markdown (`**`, `_`, `` ` ``) và HTML (`<br>`, `&#10;`) **hiện nguyên văn**; emoji + dấu tiếng Việt OK.
   - `clientMessageId` **KHÔNG** chống trùng — gửi lại y hệt ra 2 tin.
@@ -36,10 +36,10 @@
 | File | Trách nhiệm | Commit? |
 |---|---|---|
 | `supabase/09_socchat.sql` | bảng `socchat_sent`, grant, RLS | không (gitignore) |
-| `supabase/functions/socchat/index.ts` | toàn bộ logic: hằng số, cửa sổ thời gian, dựng tin, gửi, sổ, HTTP handler | không (gitignore) |
+| `supabase/functions/socchat/index.ts` | toàn bộ logic: hằng số, cửa sổ thời gian, dựng tin, gửi, sổ, HTTP handler | không (gitignore) — nghĩa là git không giữ bản nào của function này, file trên đĩa là bản duy nhất |
 | `supabase/10_socchat_cron.sql` | Vault secret + job `socchat_cron` | không (gitignore) |
 | `supabase/README.md` | hướng dẫn setup từng bước | không (gitignore) |
-| `CLAUDE.md` | mô tả file mới + sửa "CẢ BA chỗ" → "CẢ BỐN chỗ" | **có** |
+| `CLAUDE.md` | mô tả file mới + sửa "CẢ BA chỗ" → "CẢ BỐN chỗ" | không — `~/.gitignore_global:7` loại file này nên không có commit nào, nội dung chỉ nằm trên đĩa |
 | `js/config.js` | sửa comment dòng 80 "CẢ BA chỗ" → "CẢ BỐN chỗ" | **có** |
 | `docs/superpowers/specs/2026-12-22-socchat-webhook-design.md` | sửa §5 cửa sổ `open` | **có** |
 
@@ -185,6 +185,8 @@ git status --short          # mong đợi: không có dòng nào cho supabase/
 
 - [ ] **Step 1: Tạo file với phần nền**
 
+> **CẢNH BÁO — MÃ NHÁP TRƯỚC KHI REVIEW.** Khối mã Task 2 này là bản nháp, đừng chép làm nguồn. Bản chuẩn là `supabase/functions/socchat/index.ts` trên đĩa (459 dòng sau đợt sửa cuối, 454 lúc review; `supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Bản chuẩn khác khối dưới đây ở bốn chỗ đã review: (1) `op=whoami` chỉ đọc sổ `socchat_sent` khi `isCron || admin`; (2) `msg()`/`redact()` che `token=` theo hình dạng chứ không so khớp nguyên văn; (3) `throw` cấp module khi thiếu secret đã chuyển vào handler để `whoami` vẫn chẩn đoán được; (4) `OutageError` bị xoá vì là mã chết.
+
 ```ts
 // File này chạy trên Deno ở phía Supabase, KHÔNG phải trong trình duyệt hay Node.
 // Editor không bật Deno sẽ báo đỏ "Cannot find name 'Deno'" — đó là tiếng ồn của
@@ -317,7 +319,7 @@ const KEY_SOURCE = Deno.env.get("SERVICE_ROLE_KEY") ? "SERVICE_ROLE_KEY"
 // phải JWT, chỉ được đặt ở header apikey.
 const isJwt = SR.startsWith("eyJ");
 
-// URL đầy đủ KÈM token, vd https://webhook-socchat.vnpay.vn/api/v2/webhooks/<id>/messages?token=<TOKEN>
+// URL đầy đủ KÈM token, vd https://<SOCCHAT_HOST>/api/v2/webhooks/<id>/messages?token=<TOKEN>
 // Token nằm trong query string là thiết kế của Socchat, phía ta không sửa được.
 // Giảm nhẹ: nó CHỈ tồn tại ở đây, không vào repo, không vào cron.job, không vào log.
 const HOOK_URL = Deno.env.get("SOCCHAT_WEBHOOK_URL");
@@ -510,6 +512,8 @@ Sai bất kỳ dòng nào thì **dừng lại sửa `dueWindows`/`vn` trước k
 
 - [ ] **Step 1: Thêm transport + sổ + deliver + runCron**
 
+> **CẢNH BÁO — MÃ NHÁP TRƯỚC KHI REVIEW.** Khối mã Task 3 này (kể cả `OutageError`) là bản nháp, đừng chép làm nguồn. Bản chuẩn là `supabase/functions/socchat/index.ts` trên đĩa (459 dòng sau đợt sửa cuối, 454 lúc review; `supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Bản chuẩn khác khối dưới đây ở bốn chỗ đã review: (1) `op=whoami` chỉ đọc sổ `socchat_sent` khi `isCron || admin`; (2) `msg()`/`redact()` che `token=` theo hình dạng chứ không so khớp nguyên văn; (3) `throw` cấp module khi thiếu secret đã chuyển vào handler để `whoami` vẫn chẩn đoán được; (4) `OutageError` bị xoá vì là mã chết.
+
 ```ts
 /* ===== Gửi tin sang Socchat =====
    Đặc tả dò được (spec §1): body BẮT BUỘC có clientMessageId và content, content
@@ -651,6 +655,8 @@ Mong đợi: không lỗi. (`eqConst`, `KEY_SOURCE`, `runCron`, `postSocchat` v�
 - Produces: HTTP API với 3 op — `whoami`, `test`, `cron`. Task 5 (cron SQL) gọi `op=cron`.
 
 - [ ] **Step 1: Thêm handler**
+
+> **CẢNH BÁO — MÃ NHÁP TRƯỚC KHI REVIEW.** Khối mã Task 4 này (handler, `whoami`) là bản nháp, đừng chép làm nguồn. Bản chuẩn là `supabase/functions/socchat/index.ts` trên đĩa (459 dòng sau đợt sửa cuối, 454 lúc review; `supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Bản chuẩn khác khối dưới đây ở bốn chỗ đã review: (1) `op=whoami` chỉ đọc sổ `socchat_sent` khi `isCron || admin`; (2) `msg()`/`redact()` che `token=` theo hình dạng chứ không so khớp nguyên văn; (3) `throw` cấp module khi thiếu secret đã chuyển vào handler để `whoami` vẫn chẩn đoán được; (4) `OutageError` bị xoá vì là mã chết.
 
 ```ts
 /* ===== HTTP =====
