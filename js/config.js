@@ -29,34 +29,9 @@ export const POSITIONS = { GK: "Thủ môn", DF: "Hậu vệ", MF: "Tiền vệ"
 export const FORMATIONS = { "2-3-1": [2, 3, 1], "3-2-1": [3, 2, 1], "3-1-2": [3, 1, 2], "2-2-2": [2, 2, 2] };
 export const DEFAULT_FORMATION = "2-3-1";
 
-// Tài khoản cố định. Key = id cầu thủ trong data.json, PIN mặc định 4 số.
-// Cầu thủ đổi PIN trong app thì PIN mới ghi đè PIN ở đây; admin "Đặt lại PIN" sẽ quay về PIN ở đây.
-export const ACCOUNTS = {
-  admin: { name: "HLV Trưởng", pin: "1111", role: "admin" },
-  p1: { pin: "1011", role: "player" },
-  p2: { pin: "1017", role: "player" },
-  p3: { pin: "1009", role: "player" },
-  p4: { pin: "1012", role: "player" },
-  p5: { pin: "1005", role: "player" },
-  p6: { pin: "1028", role: "player" },
-  p7: { pin: "1027", role: "player" },
-  p8: { pin: "1008", role: "player" },
-  p9: { pin: "1022", role: "player" },
-  p10: { pin: "1029", role: "player" },
-  p11: { pin: "1057", role: "player" },
-  p12: { pin: "1014", role: "player" },
-  p13: { pin: "1062", role: "player" },
-  p14: { pin: "1018", role: "player" },
-  p15: { pin: "1010", role: "player" },
-};
-
-export const BRANCH = "main";
-
-/* ===== BACKEND DỮ LIỆU =====
-   "supabase" — Postgres + RLS, đọc/ghi qua REST (js/supabase.js). Ghi theo từng dòng.
-   "json"     — data.json + GitHub Contents API (js/store.js). Cách cũ, giữ làm đường quay về.
-   Đổi sang "supabase" sau khi đã điền SUPABASE bên dưới và chạy supabase/schema.sql. */
-export const BACKEND = "supabase";
+// Tên hiển thị của HLV Trưởng. Admin không có dòng trong bảng players (accounts.pid là NULL)
+// nên tên phải nằm ở đây; mọi credential do Supabase Auth giữ.
+export const ADMIN_NAME = "HLV Trưởng";
 
 // Key công khai nằm trong repo public là ĐÚNG thiết kế của Supabase, nhưng CHỈ an toàn
 // khi đã bật RLS (xem supabase/02_rls.sql). Khoá bí mật (Secret key / service_role) thì
@@ -70,9 +45,8 @@ export const SUPABASE = {
 // nên phải tắt "Confirm email" trong dashboard.
 export const EMAIL_DOMAIN = "top-seven.local";
 
-// Backend supabase dùng PIN làm password Supabase Auth (GoTrue yêu cầu tối thiểu 6 ký tự).
-// Backend json vẫn dùng PIN 4 số trong ACCOUNTS ở trên.
-export const PIN_LEN = BACKEND === "supabase" ? 6 : 4;
+// PIN là password Supabase Auth, GoTrue yêu cầu tối thiểu 6 ký tự.
+export const PIN_LEN = 6;
 
 // Bot Telegram nhắc lịch & đăng ký. Chỉ username công khai của bot — BOT_TOKEN nằm
 // trong Secrets của Edge Function, KHÔNG bao giờ vào repo.

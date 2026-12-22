@@ -28,7 +28,7 @@ export function prune(d) {
 }
 
 export function toState(t) {
-  const d = { players: {}, events: {}, pins: {}, accounts: {}, avatars: {}, telegram: {} };
+  const d = { players: {}, events: {}, accounts: {}, avatars: {}, telegram: {} };
 
   for (const r of t.players || []) {
     d.players[r.pid] = {
@@ -62,7 +62,7 @@ export function toState(t) {
     ((evt(r.date).lu ??= {}).s ??= {})[r.slot] = r.pid;
   }
 
-  // accounts: khoá là pid, riêng admin (pid NULL) dùng khoá "admin" cho khớp ACCOUNTS cũ
+  // accounts: khoá là pid, riêng admin (pid NULL) dùng khoá "admin"
   for (const r of t.accounts || []) {
     d.accounts[r.pid || "admin"] = { username: r.username, role: r.role, pid: r.pid || null };
   }

@@ -9,7 +9,7 @@ const BASE = SUPABASE.url.replace(/\/+$/, "");
 const KEY = SUPABASE.key;
 export const configured = !!(BASE && KEY);
 
-export const state = { data: prune({ players: {}, events: {}, pins: {}, accounts: {} }), loaded: false, sync: "idle", syncError: "" };
+export const state = { data: prune({ players: {}, events: {}, accounts: {} }), loaded: false, sync: "idle", syncError: "" };
 const listeners = new Set();
 export const subscribe = fn => listeners.add(fn);
 export const emit = () => listeners.forEach(fn => fn());
@@ -295,8 +295,9 @@ export async function load() {
       emit();
       return;
     } catch (e) {
-      // Phải báo ồn ào: rơi về data.json mà im lặng thì dữ liệu trông vẫn "đúng"
-      // (vì seed từ chính file đó) nhưng thực ra app đang KHÔNG nói chuyện với Supabase.
+      // Không còn nguồn dự phòng: giữ nguyên state.data đang có (có thể rỗng) và
+      // báo ồn ào bằng chip lỗi — im lặng thì dữ liệu trông vẫn "đúng" nhưng thực ra
+      // app đang KHÔNG nói chuyện với Supabase.
       state.sync = "error";
       state.syncError = e.status ? `Không đọc được dữ liệu từ Supabase (lỗi ${e.status})` : "Mất kết nối tới Supabase";
     }
@@ -304,13 +305,6 @@ export async function load() {
     state.sync = "error";
     state.syncError = "Chưa cấu hình SUPABASE trong js/config.js";
   }
-  // Chưa cấu hình hoặc lỗi → đọc data.json, CHỈ XEM, không ghi được
-  try {
-    const d = await (await fetch(`data.json?t=${Date.now()}`, { cache: "no-store" })).json();
-    d.players ??= {}; d.events ??= {}; d.pins ??= {}; d.accounts ??= {}; d.avatars ??= {}; d.telegram ??= {};
-    delete d.rk;
-    state.data = prune(d);
-  } catch { /* giữ dữ liệu đang có */ }
   state.loaded = true;
   emit();
 }

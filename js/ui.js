@@ -1,7 +1,6 @@
 // Thành phần giao diện dùng chung: icon, avatar, sheet, dialog, toast
 import { POSITIONS } from "./config.js";
-import { state, isSupabase } from "./db.js";
-import { isAdmin } from "./auth.js";
+import { state } from "./db.js";
 import { esc, $ } from "./utils.js";
 
 export const ui = { tab: "home", schedTab: "upcoming", month: "", sortKey: "pts", lineupDate: null };
@@ -172,9 +171,7 @@ export async function busyBtn(el, fn, label = "Đang xử lý…") {
 /* ===== Bọc kết quả của hàm CRUD trong db.js, báo khi backend chưa ghi được ===== */
 export function write(ok) {
   if (ok) return true;
-  toast(isSupabase
-    ? "Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình"
-    : isAdmin() ? "Chưa cài token đồng bộ, mở Tài khoản → Cài đặt" : "HLV Trưởng chưa bật đồng bộ dữ liệu", "error");
+  toast("Phiên đăng nhập đã hết hạn, đăng nhập lại giúp mình", "error");
   return false;
 }
 

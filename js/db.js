@@ -1,42 +1,29 @@
-// API dữ liệu DUY NHẤT mà app dùng. Chọn backend theo BACKEND trong config.js,
-// re-export state/subscribe/load/..., và cung cấp các hàm CRUD có tên.
+// API dữ liệu DUY NHẤT mà app dùng: re-export state/subscribe/load/... của
+// js/supabase.js, cộng các hàm CRUD có tên.
 //
 // Mỗi mutation định nghĩa MỘT LẦN gồm 2 phần:
 //   - patch fn: áp ngay trên state.data để UI phản hồi tức thì;
 //   - ops:      mô tả thay đổi theo TỪNG DÒNG để Supabase sửa đúng dòng đó.
-// Backend json chỉ dùng patch fn (nó ghi lại cả file data.json).
 //
-// THÊM THAO TÁC GHI MỚI = THÊM 1 HÀM Ở ĐÂY, không gọi mutate()/enqueue() trực tiếp từ view.
-import { BACKEND } from "./config.js";
+// THÊM THAO TÁC GHI MỚI = THÊM 1 HÀM Ở ĐÂY, không gọi enqueue() trực tiếp từ view.
 import * as sb from "./supabase.js";
-import * as json from "./store.js";
-
-export const isSupabase = BACKEND === "supabase";
-const be = isSupabase ? sb : json;
 
 /* ===== Phần dùng chung ===== */
-export const state = be.state;
-export const subscribe = be.subscribe;
-export const emit = be.emit;
-export const load = () => be.load();
-export const flush = () => be.flush();
-export const pendingCount = () => be.pendingCount();
-
-// Chỉ có ở backend json; backend supabase export shim để view không phải phân nhánh
-export const isLocal = isSupabase ? false : json.isLocal;
-export const REPO = isSupabase ? "" : json.REPO;
-export const hasToken = isSupabase ? sb.signedIn : json.hasToken;
-export const saveToken = isSupabase
-  ? async () => { throw new Error("Backend supabase không dùng token GitHub"); }
-  : json.saveToken;
+export const state = sb.state;
+export const subscribe = sb.subscribe;
+export const emit = sb.emit;
+export const load = () => sb.load();
+export const flush = () => sb.flush();
+export const pendingCount = () => sb.pendingCount();
 
 // Buổi đá không được tạo trước: events[k] chỉ xuất hiện khi có người đăng ký / nhập dữ liệu.
 // Định nghĩa tại chỗ (không import domain.js) để tránh phụ thuộc vòng.
 const ensureEvt = (d, k) => (d.events[k] ??= {});
 const ensureLu = (d, k) => { const e = ensureEvt(d, k); e.lu ??= {}; e.lu.s ??= {}; return e.lu; };
 
-// Trả về boolean đồng bộ, giữ đúng hợp đồng cũ của mutate() nên write() trong ui.js không đổi.
-const run = (msg, patch, ops) => isSupabase ? sb.enqueue(patch, ops) : json.mutate(patch, msg);
+// Trả về boolean đồng bộ (false = chưa đăng nhập) → write() trong ui.js báo lỗi.
+// msg chỉ còn để đọc code cho dễ; Supabase ghi theo dòng nên không cần thông điệp commit.
+const run = (msg, patch, ops) => sb.enqueue(patch, ops);
 
 /* ===== Đăng ký đi đá ===== */
 // Không cần op ensureEvent: trigger t_ensure_event trên registrations tự tạo dòng events,
@@ -146,27 +133,20 @@ export const clearAvatar = (key, msg) => run(msg,
 // Upload/xoá file là thao tác CHỜ MẠNG, không xếp vào hàng đợi op: phải có URL thật
 // rồi mới gọi setAvatar() được. View await 2 hàm này trước.
 // File nằm ở avatars/<auth.uid()>/avatar.jpg nên 2 hàm này không cần key.
-export const uploadAvatarFile = isSupabase ? sb.uploadAvatar
-  : async () => { throw new Error("Backend json không lưu được ảnh"); };
-export const deleteAvatarFile = isSupabase ? sb.deleteAvatar : async () => {};
+export const uploadAvatarFile = sb.uploadAvatar;
+export const deleteAvatarFile = sb.deleteAvatar;
 
 /* ===== Bot Telegram =====
    Token liên kết và lệnh gửi thông báo đều do Edge Function `telegram` làm (nó giữ
    BOT_TOKEN). Giống uploadAvatarFile: CHỜ MẠNG thật, không xếp vào hàng đợi op —
    phải có token rồi mới mở được link Telegram. */
-export const tgToken = isSupabase ? sb.tgToken
-  : async () => { throw new Error("Backend json không có bot Telegram"); };
-export const tgUnlink = isSupabase ? sb.tgUnlink : async () => {};
-export const tgNotify = isSupabase ? sb.tgNotify : async () => {};
+export const tgToken = sb.tgToken;
+export const tgUnlink = sb.tgUnlink;
+export const tgNotify = sb.tgNotify;
 
-/* ===== PIN =====
-   Backend supabase: credential do Supabase Auth giữ, không có bảng pins.
-   Backend json: hash FNV trong data.json.pins như cũ. */
-export const setPin = (pid, hash, msg) => run(msg,
-  d => { d.pins ??= {}; if (hash === null) delete d.pins[pid]; else d.pins[pid] = hash; },
-  []);
+// PIN không có bảng riêng: credential do Supabase Auth giữ (xem js/auth.js).
 
-// Backend đã cấu hình xong chưa (backend json luôn coi là xong)
-export const configured = isSupabase ? sb.configured : true;
+// SUPABASE trong config.js đã điền chưa
+export const configured = sb.configured;
 // Chạy local nhưng ghi thật vào Supabase → header cần cảnh báo để không nhầm
-export const localWritesLive = isSupabase && ["localhost", "127.0.0.1"].includes(location.hostname);
+export const localWritesLive = ["localhost", "127.0.0.1"].includes(location.hostname);

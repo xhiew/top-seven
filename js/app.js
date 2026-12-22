@@ -1,5 +1,5 @@
 import { TEAM, SCHEDULE } from "./config.js";
-import { state, subscribe, load, flush, pendingCount, isLocal, isSupabase, configured, localWritesLive } from "./db.js";
+import { state, subscribe, load, flush, pendingCount, configured, localWritesLive } from "./db.js";
 import { user } from "./auth.js";
 import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast, toastFallback, hideToast } from "./ui.js";
 import { $, esc } from "./utils.js";
@@ -10,7 +10,7 @@ import { renderLineup, actions as lineupActions } from "./views/lineup.js";
 import { renderPlayers, actions as playerActions, forms as playerForms } from "./views/players.js";
 import { renderStats, actions as statsActions, changes as statsChanges } from "./views/stats.js";
 import { actions as eventActions, forms as eventForms } from "./views/event.js";
-import { actions as accountActions, forms as accountForms, handleKey } from "./views/account.js";
+import { actions as accountActions, handleKey } from "./views/account.js";
 import { avatarActions, avatarChanges } from "./views/shared.js";
 
 const TABS = [
@@ -25,8 +25,7 @@ const teamHtml = esc(TEAM.name).replace("&lt;3", `<i class="heart">❤︎</i>`);
 const navButtons = size => TABS.map(([t, label, ic]) => `<button class="${ui.tab === t ? "on" : ""}" data-act="tab" data-t="${t}">${icon(ic, size)}<span>${label}</span></button>`).join("");
 
 function syncChip() {
-  if (isLocal) return `<span class="sync">Chế độ xem thử</span>`;
-  if (isSupabase && !configured) return `<span class="sync error">${icon("alert", 14)}Chưa cấu hình Supabase</span>`;
+  if (!configured) return `<span class="sync error">${icon("alert", 14)}Chưa cấu hình Supabase</span>`;
   // Chạy local vẫn ghi thật vào Supabase — hiện chip để không nhầm là đang thử nghiệm
   if (localWritesLive && state.sync === "idle") return `<span class="sync error">${icon("alert", 14)}Local</span>`;
   // "Đang lưu" / "Đã lưu" đã chuyển hết sang toast — header không còn loading nữa.
@@ -79,7 +78,7 @@ const actions = {
   backSheet() { backSheet(); },
   retrySync() { state.sync = "pending"; flush(); },
 };
-const forms = { ...playerForms, ...eventForms, ...accountForms };
+const forms = { ...playerForms, ...eventForms };
 const changes = { ...statsChanges, ...avatarChanges };
 
 document.addEventListener("click", e => {

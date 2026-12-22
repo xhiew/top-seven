@@ -3,14 +3,7 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
 export const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 export const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-export const sleep = ms => new Promise(r => setTimeout(r, ms));
-
-export const b64 = s => {
-  const bytes = new TextEncoder().encode(s);
-  let bin = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(bin);
-};
+// Giải payload JWT của GoTrue (js/supabase.js)
 export const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g, "")), c => c.charCodeAt(0)));
 
 /* ===== Ngày giờ (key ngày dạng YYYY-MM-DD theo giờ máy) ===== */

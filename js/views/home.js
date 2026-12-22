@@ -1,6 +1,6 @@
-import { SCHEDULE, REGISTRATION, TEAM, ACCOUNTS, MATCH_POINTS } from "../config.js";
-import { state, hasToken, isLocal } from "../db.js";
-import { user, isAdmin } from "../auth.js";
+import { SCHEDULE, REGISTRATION, TEAM, ADMIN_NAME, MATCH_POINTS } from "../config.js";
+import { state } from "../db.js";
+import { user } from "../auth.js";
 import { icon, avatar, pname } from "../ui.js";
 import { esc, fmtCountdown, fmtShort } from "../utils.js";
 import { nextDate, status, regLists, kickoff, record, playerRows, hasScore, evt, pastDates, regNotYet } from "../domain.js";
@@ -19,12 +19,11 @@ export function renderHome() {
   const rec = record(), rows = playerRows(), u = user();
   const best = key => rows.reduce((m, p) => (p[key] || 0) > (m?.[key] || 0) ? p : m, null);
   const lastDone = pastDates().find(d => hasScore(evt(d)));
-  const hello = u ? `Xin chào, ${u.role === "admin" ? esc(ACCOUNTS.admin.name) : pname(u.id)}` : "Xin chào";
+  const hello = u ? `Xin chào, ${u.role === "admin" ? esc(ADMIN_NAME) : pname(u.id)}` : "Xin chào";
   const today = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long" });
   const when = st === "upcoming" ? `Còn ${fmtCountdown(kickoff(k) - Date.now())}` : st === "live" ? "Đang diễn ra" : st === "cancelled" ? "Trận đấu này đã huỷ" : "Chờ kết quả";
 
   return `
-  ${isAdmin() && !isLocal && !hasToken() ? `<div class="banner">${icon("alert")}<span>Chưa cài token đồng bộ, thay đổi sẽ không được lưu.</span><button class="btn sm" data-act="openSettings">Cài đặt</button></div>` : ""}
   <div class="page-head"><div><h1>${hello}</h1><p class="cap">${today}</p></div></div>
 
   <div class="home-grid">

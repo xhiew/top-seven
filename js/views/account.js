@@ -1,6 +1,6 @@
 // Đăng nhập (chọn tên + PIN), menu tài khoản, cài đặt đồng bộ
-import { ACCOUNTS, PIN_LEN, SUPABASE, TELEGRAM } from "../config.js";
-import { state, REPO, hasToken, saveToken, load, isSupabase, tgToken, tgUnlink as tgUnlinkCall } from "../db.js";
+import { ADMIN_NAME, PIN_LEN, SUPABASE, TELEGRAM } from "../config.js";
+import { state, load, tgToken, tgUnlink as tgUnlinkCall } from "../db.js";
 import { user, login, logout, hasAccount, isAdmin } from "../auth.js";
 import { icon, avatar, adminAvatar, pname, openSheet, refreshSheet, closeSheet, sheetHead, toast, bus, confirmDialog, busyBtn } from "../ui.js";
 import { $, esc } from "../utils.js";
@@ -15,11 +15,11 @@ function loginSheet() {
     return `${sheetHead("Đăng nhập", "Bạn là ai?")}
     <div class="acc-grid">
       ${ids.map(id => `<button class="acc" data-act="pickAcc" data-id="${id}">${avatar(id, 48)}<span>${pname(id)}</span></button>`).join("")}
-      <button class="acc" data-act="pickAcc" data-id="admin">${adminAvatar(48)}<span>${ACCOUNTS.admin.name}</span></button>
+      <button class="acc" data-act="pickAcc" data-id="admin">${adminAvatar(48)}<span>${ADMIN_NAME}</span></button>
     </div>`;
   }
   const isAdm = pick === "admin";
-  return `${sheetHead("Nhập mã PIN", isAdm ? ACCOUNTS.admin.name : pname(pick), "loginBack")}
+  return `${sheetHead("Nhập mã PIN", isAdm ? ADMIN_NAME : pname(pick), "loginBack")}
   <div class="pin-view">
     ${isAdm ? adminAvatar(64) : avatar(pick, 64)}
     <div class="pin-dots${busy ? " busy" : ""}" id="pinDots">${Array.from({ length: PIN_LEN }, (_, i) => `<i class="${i < pin.length ? "on" : ""}"></i>`).join("")}</div>
@@ -32,7 +32,7 @@ function loginSheet() {
 }
 
 // Kết nối Telegram: chỉ cầu thủ. Admin có pid NULL nên không có dòng telegram_links.
-const tgRow = pid => !isSupabase ? "" : state.data.telegram?.[pid]
+const tgRow = pid => state.data.telegram?.[pid]
   ? `<button class="li" data-act="tgUnlink">${icon("share")}<span class="grow">Telegram Bot (đang phát triển, không nghịch)</span><span class="chip st-open">Đã kết nối</span></button>`
   : `<button class="li" data-act="tgLink">${icon("share")}<span class="grow">Kết nối Telegram</span><span class="chip st-pending">Chưa kết nối</span></button>`;
 
@@ -44,43 +44,26 @@ function menuSheet() {
   return `${sheetHead("Tài khoản")}
   <div class="acct-head">
     ${avatarEditor(u.id, 56)}
-    <b>${adm ? ACCOUNTS.admin.name : pname(u.id)}</b>
+    <b>${adm ? ADMIN_NAME : pname(u.id)}</b>
     <span class="mute sm">${adm ? "Manager · toàn quyền" : "Cầu thủ"}</span>
   </div>
   <div class="list">
     ${!adm ? `<button class="li" data-act="openPlayer" data-id="${u.id}">${icon("user")}<span class="grow">Hồ sơ của tôi</span>${icon("chevronRight", 16)}</button>
       <button class="li" data-act="changePin">${icon("lock")}<span class="grow">Đổi mã PIN</span>${icon("chevronRight", 16)}</button>
       ${tgRow(u.id)}` : ""}
-    ${adm ? `<button class="li" data-act="openSettings">${icon("settings")}<span class="grow">Cài đặt đồng bộ</span>${hasToken() ? "" : `<span class="chip st-pending">Chưa cài</span>`}${icon("chevronRight", 16)}</button>` : ""}
+    ${adm ? `<button class="li" data-act="openSettings">${icon("settings")}<span class="grow">Cài đặt đồng bộ</span>${icon("chevronRight", 16)}</button>` : ""}
     <button class="li" data-act="reload">${icon("refresh")}<span class="grow">Tải lại dữ liệu</span></button>
     <button class="li danger" data-act="logout">${icon("logout")}<span class="grow">Đăng xuất</span></button>
   </div>`;
 }
 
 function settingsSheet() {
-  if (isSupabase) {
-    const host = SUPABASE.url.replace(/^https?:\/\//, "") || "(chưa cấu hình)";
-    return `${sheetHead("Cài đặt đồng bộ", "Manager")}
-    <div class="card stack">
-      <div class="row between"><b>Supabase</b><span class="chip st-open">Đang dùng</span></div>
-      <p class="mute sm" style="margin:0">Dữ liệu lưu trong Postgres tại <b>${esc(host)}</b>, ghi theo từng dòng và được bảo vệ bằng RLS. Mỗi người đăng nhập bằng tài khoản riêng nên không cần token dùng chung.</p>
-      <p class="mute sm" style="margin:0">Quên PIN thì vào hồ sơ cầu thủ → <b>Đặt lại PIN</b>.</p>
-    </div>`;
-  }
+  const host = SUPABASE.url.replace(/^https?:\/\//, "") || "(chưa cấu hình)";
   return `${sheetHead("Cài đặt đồng bộ", "Manager")}
   <div class="card stack">
-    <div class="row between"><b>Token GitHub</b>${hasToken() ? `<span class="chip st-open">Đã cài</span>` : `<span class="chip st-pending">Chưa cài</span>`}</div>
-    <p class="mute sm" style="margin:0">Dữ liệu lưu trong <code>data.json</code> của repo <b>${REPO || "(đang chạy local)"}</b>. Token được dùng chung để mọi tài khoản ghi được dữ liệu.</p>
-    <ol class="steps mute sm">
-      <li>Mở <a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">GitHub → Fine-grained token</a></li>
-      <li>Repository access: chỉ chọn repo này</li>
-      <li>Permissions → Contents: <b>Read and write</b></li>
-      <li>Dán token vào ô dưới và lưu</li>
-    </ol>
-    <form data-form="saveToken" class="stack">
-      <input name="token" type="password" placeholder="github_pat_…" autocomplete="off" required>
-      <button class="btn primary" type="submit">Lưu token</button>
-    </form>
+    <div class="row between"><b>Supabase</b><span class="chip st-open">Đang dùng</span></div>
+    <p class="mute sm" style="margin:0">Dữ liệu lưu trong Postgres tại <b>${esc(host)}</b>, ghi theo từng dòng và được bảo vệ bằng RLS. Mỗi người đăng nhập bằng tài khoản riêng.</p>
+    <p class="mute sm" style="margin:0">Quên PIN thì vào hồ sơ cầu thủ → <b>Đặt lại PIN</b>.</p>
   </div>`;
 }
 
@@ -97,7 +80,7 @@ async function pressDigit(d) {
   try { ok = await login(pick, pin); } catch (e) { err = e.message; }
   busy = false;
   if (ok) {
-    const name = pick === "admin" ? ACCOUNTS.admin.name : state.data.players[pick]?.name;
+    const name = pick === "admin" ? ADMIN_NAME : state.data.players[pick]?.name;
     pick = null; pin = "";
     closeSheet();
     toast(`Xin chào, ${name}!`, "success");
@@ -151,23 +134,4 @@ export const actions = {
   },
 
   async reload() { closeSheet(); await load(); toast("Đã tải dữ liệu mới nhất"); },
-};
-
-export const forms = {
-  async saveToken(fd, f) {
-    const t = String(fd.get("token") || "").trim();
-    if (!t) return;
-    const btn = f.querySelector("button[type=submit]");
-    btn.disabled = true;
-    btn.textContent = "Đang kiểm tra…";
-    try {
-      await saveToken(t);
-      toast("Đã lưu token, đồng bộ đã bật", "success");
-      refreshSheet();
-    } catch (e) {
-      toast(e.message, "error");
-      btn.disabled = false;
-      btn.textContent = "Lưu token";
-    }
-  },
 };

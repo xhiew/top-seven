@@ -1,6 +1,6 @@
 import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
 import { user } from "../auth.js";
-import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
+import { state, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
 import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
 import { $, esc, dayParts, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES } from "../utils.js";
 import { cropAvatar } from "../cropper.js";
@@ -130,7 +130,6 @@ function openAvatarPreview(key) {
 // preview = true: bấm vào avatar (khi đã có ảnh) để xem ảnh lớn.
 export function avatarEditor(key, size = 56, align = "center", preview = false) {
   const face = preview ? previewableAvatar(key, size) : key === "admin" ? adminAvatar(size) : avatar(key, size);
-  if (!isSupabase) return face;
   return `<div class="av-edit">
     ${face}
     ${avBusy ? `<span class="av-spin"><i class="spin"></i></span>` : ""}
