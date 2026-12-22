@@ -81,8 +81,9 @@ export const PIN_LEN = BACKEND === "supabase" ? 6 : 4;
 export const TELEGRAM = { bot: "ios_ipay_fc_bot" };
 
 // Bot Zalo. ZALO_BOT_TOKEN nằm trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
-// chatLink ĐỂ TRỐNG cho tới khi tạo bot xong: docs Zalo không mô tả cách người dùng
-// cuối tìm/mở chat với bot (getMe chỉ trả account_name kiểu "bot.VDKyGxQvc", không có
-// username công khai). Sheet "Kết nối Zalo" PHẢI chạy đúng cả khi chuỗi này rỗng —
-// có link thì hiện nút Mở Zalo, không có thì chỉ hướng dẫn bằng chữ.
-export const ZALO = { chatLink: "" };
+// chatLink là link chat với bot "Bot iPAY iOS FC", lấy bằng Chia sẻ trong Zalo. Không
+// phải bí mật: chỉ là địa chỉ chat công khai. Docs Zalo không mô tả cách người dùng cuối
+// tìm bot (getMe chỉ trả account_name kiểu "bot.VDKyGxQvc", không có username công khai)
+// nên link này là đường duy nhất. Sheet "Kết nối Zalo" vẫn PHẢI chạy đúng khi chuỗi này
+// rỗng — có link thì hiện nút Mở chat với bot, không có thì chỉ hướng dẫn bằng chữ.
+export const ZALO = { chatLink: "https://zalo.me/331787226973471477" };
