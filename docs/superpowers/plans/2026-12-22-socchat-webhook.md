@@ -74,8 +74,8 @@ Edge Function nằm trong **một file** vì Dashboard deploy "Via Editor" chỉ
 --  players / events / registrations. File này KHÔNG lặp lại các câu grant đó.
 --  Chạy 09 mà chưa chạy 05 thì function chết với 42501 ngay ở ctxOf().
 --
---  File này CHẠY LẠI ĐƯỢC bao nhiêu lần cũng được (drop policy if exists
---  trước mỗi create): Postgres không có "create policy if not exists".
+--  File này CHẠY LẠI ĐƯỢC bao nhiêu lần cũng được: create table if not exists,
+--  và CỐ Ý không tạo policy nào nên không cần dòng drop policy như 07_zalo.sql.
 -- =====================================================================
 
 -- ===== socchat_sent: sổ chống gửi trùng ==============================

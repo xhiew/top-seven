@@ -146,9 +146,14 @@ gửi bù, và sổ lo chuyện không gửi trùng.
 
 | kind | `at` | `until` | Nội dung |
 |---|---|---|---|
-| `open` | 09:00 ngày mở đăng ký (trận − 5 ngày) | `deadline(k)` = 12:00 ngày đá | lịch trận + link đăng ký |
+| `open` | 09:00 ngày mở đăng ký (trận − 5 ngày) | **09:00 ngày đá** | lịch trận + link đăng ký |
 | `today` | 09:00 ngày đá | **16:30 ngày đá** | lịch trận + đội hình đã chốt |
 | `soon` | **16:30 ngày đá** | `kickoff(k)` = 18:00 | nhắc ra sân + đội hình cuối |
+
+Ba cửa sổ **lợp kín và không chồng nhau**. Cửa sổ `open` dừng đúng lúc `today` bắt
+đầu, không chạy tới hạn chốt 12:00: nếu để chồng lấn, một lượt cron chết nhiều ngày
+rồi sống lại lúc 10:00 ngày đá sẽ bắn `open` + `today` liền nhau — đúng cái lý do đã
+cắt cửa sổ `today` ở 16:30.
 
 Cửa sổ `today` dừng ở 16:30 chứ không chạy tới giờ bóng lăn: nếu để chồng lấn, một
 lượt cron chết cả buổi sáng sẽ làm 17:00 bắn **cả hai tin liền nhau**. Cắt ở 16:30 thì
