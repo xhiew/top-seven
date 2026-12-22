@@ -60,7 +60,7 @@ function zaloSheet() {
     <button class="btn primary block" data-act="zaloCopy" data-cmd="${esc(cmd)}">${icon("copy")} Sao chép</button>
     <ol class="steps mute sm">
       <li>Bấm <b>Sao chép</b> ở trên</li>
-      <li>Mở <b>Zalo</b> → vào chat với bot <b>Bot iOS FC</b></li>
+      <li>Mở <b>Zalo</b> → vào chat với bot <b>Bot iPAY iOS FC</b></li>
       <li><b>Dán</b> và gửi</li>
     </ol>
     ${ZALO.chatLink ? `<button class="btn block" data-act="zaloOpen">${icon("share")} Mở chat với bot</button>` : ""}
