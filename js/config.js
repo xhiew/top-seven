@@ -80,7 +80,7 @@ export const PIN_LEN = BACKEND === "supabase" ? 6 : 4;
 // VÀ supabase/functions/zalo/index.ts: đổi lịch là phải sửa CẢ BA chỗ.
 export const TELEGRAM = { bot: "ios_ipay_fc_bot" };
 
-// Bot Zalo. BOT_TOKEN nằm trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
+// Bot Zalo. ZALO_BOT_TOKEN nằm trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
 // chatLink ĐỂ TRỐNG cho tới khi tạo bot xong: docs Zalo không mô tả cách người dùng
 // cuối tìm/mở chat với bot (getMe chỉ trả account_name kiểu "bot.VDKyGxQvc", không có
 // username công khai). Sheet "Kết nối Zalo" PHẢI chạy đúng cả khi chuỗi này rỗng —

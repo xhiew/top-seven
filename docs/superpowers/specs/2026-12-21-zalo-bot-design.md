@@ -33,7 +33,7 @@ tìm lại:
 
 Những thứ Zalo **có** và thiết kế này dùng:
 
-- Base URL `https://bot-api.zaloplatforms.com/bot<BOT_TOKEN>/<method>` — token nằm
+- Base URL `https://bot-api.zaloplatforms.com/bot<ZALO_BOT_TOKEN>/<method>` — token nằm
   trong **path**, không có header auth. Tên method phân biệt hoa thường.
 - Phản hồi bọc trong `{ ok, result, description, error_code }` — giống Telegram.
 - `sendMessage` với `chat_id` (String), `text` (**1–2000 ký tự**), `parse_mode`
@@ -97,7 +97,7 @@ Cái giá của việc tách: §9.
 | `supabase/08_zalo_cron.sql` | pg_cron job `zalo_cron` |
 | `supabase/functions/zalo/index.ts` | Edge Function — **tắt Verify JWT** khi deploy |
 | `bot-zalo/README.md` | tài liệu các bước tạo bot + deploy (§8) |
-| `bot-zalo/secrets.md` | `BOT_TOKEN`, `WEBHOOK_SECRET` thật |
+| `bot-zalo/secrets.md` | `ZALO_BOT_TOKEN`, `ZALO_WEBHOOK_SECRET` thật |
 
 ### Bảng
 
@@ -457,10 +457,10 @@ Theo đúng cấu trúc `bot-telegram/README.md`:
 
 | Bước | Nội dung |
 |---|---|
-| 1 | **Tạo bot**: mở Zalo → tìm OA **Zalo Bot Manager** → menu chat → **Create bot** → mở app **Zalo Bot Creator** → tên bot **phải bắt đầu bằng `Bot`** (vd `Bot iOS FC`) → **Create Bot**. Zalo gửi `BOT_TOKEN` dạng `12345689:abc-xyz` **vào tin nhắn Zalo của bạn**. Token không hết hạn cho tới khi tự reset. Lỡ lộ → Zalo Bot Creator → settings → reset. |
-| 2 | Sinh `WEBHOOK_SECRET`: `openssl rand -hex 32` (Zalo yêu cầu 8–256 ký tự) |
+| 1 | **Tạo bot**: mở Zalo → tìm OA **Zalo Bot Manager** → menu chat → **Create bot** → mở app **Zalo Bot Creator** → tên bot **phải bắt đầu bằng `Bot`** (vd `Bot iOS FC`) → **Create Bot**. Zalo gửi `ZALO_BOT_TOKEN` dạng `12345689:abc-xyz` **vào tin nhắn Zalo của bạn**. Token không hết hạn cho tới khi tự reset. Lỡ lộ → Zalo Bot Creator → settings → reset. |
+| 2 | Sinh `ZALO_WEBHOOK_SECRET`: `openssl rand -hex 32` (Zalo yêu cầu 8–256 ký tự) |
 | 3 | Chạy `supabase/07_zalo.sql` trong SQL Editor (**sau** `05_telegram.sql`) + câu kiểm tra |
-| 4 | Deploy Edge Function `zalo` (Via Editor), **TẮT Verify JWT**, thêm secrets `BOT_TOKEN` / `WEBHOOK_SECRET`, kiểm bằng `op:"whoami"` |
+| 4 | Deploy Edge Function `zalo` (Via Editor), **TẮT Verify JWT**, thêm secrets `ZALO_BOT_TOKEN` / `ZALO_WEBHOOK_SECRET` (tiền tố `ZALO_` là bắt buộc: secrets dùng chung cả project, `BOT_TOKEN` / `WEBHOOK_SECRET` trần là của bot Telegram đang chạy), kiểm bằng `op:"whoami"` |
 | 5 | `setWebhook` trỏ vào function, dán `secret_token`, đọc `verification.outcome` trong phản hồi |
 | 6 | `pg_cron` + `pg_net`: chạy `08_zalo_cron.sql` (nhớ dán service_role key vào Vault) |
 | 7 | Bật ở app: điền `ZALO.chatLink`, test `link` / `schedule` / `register` |
@@ -472,10 +472,10 @@ là cần xác nhận khi tạo bot thật, không đoán.
 **Bước 5 — `setWebhook`** (docs không cho sẵn lệnh, nên README viết hẳn ra):
 
 ```bash
-curl -X POST "https://bot-api.zaloplatforms.com/bot<BOT_TOKEN>/setWebhook" \
+curl -X POST "https://bot-api.zaloplatforms.com/bot<ZALO_BOT_TOKEN>/setWebhook" \
   -H "Content-Type: application/json" \
   -d '{"url":"https://wrdljdygxktqvhkglhsk.supabase.co/functions/v1/zalo",
-       "secret_token":"<WEBHOOK_SECRET>"}'
+       "secret_token":"<ZALO_WEBHOOK_SECRET>"}'
 ```
 
 Zalo gửi một request thử ngay sau khi lưu. **URL vẫn được lưu kể cả khi verify
@@ -509,7 +509,7 @@ dòng chữ hướng dẫn).
   `verify_jwt` đã tắt nên đây là **cổng duy nhất** của nhánh webhook.
 - Webhook **luôn trả 2xx**, kể cả khi xử lý lỗi bên trong — để Zalo gửi lại thì chỉ
   lặp lại đúng lỗi đó mãi và chặn cả các update sau.
-- **Không bao giờ log**: `BOT_TOKEN`, mã liên kết, body của update. Lỗi mạng của
+- **Không bao giờ log**: `ZALO_BOT_TOKEN`, mã liên kết, body của update. Lỗi mạng của
   `fetch` mang nguyên URL (có token) trong message → chỉ log **tên lỗi**; chỗ nào buộc
   phải log message thì `.split(BOT).join("***")`.
 - Mọi chuỗi người dùng nhập qua `esc()` trước khi nối vào `parse_mode: html`.
