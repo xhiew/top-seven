@@ -1,6 +1,6 @@
 // Đăng nhập (chọn tên + PIN), menu tài khoản, cài đặt đồng bộ
-import { ACCOUNTS, PIN_LEN, SUPABASE, TELEGRAM } from "../config.js";
-import { state, REPO, hasToken, saveToken, load, isSupabase, tgToken, tgUnlink as tgUnlinkCall } from "../db.js";
+import { ACCOUNTS, PIN_LEN, SUPABASE, TELEGRAM, ZALO } from "../config.js";
+import { state, REPO, hasToken, saveToken, load, isSupabase, tgToken, tgUnlink as tgUnlinkCall, zaloCode, zaloUnlink as zaloUnlinkCall } from "../db.js";
 import { user, login, logout, hasAccount, isAdmin } from "../auth.js";
 import { icon, avatar, adminAvatar, pname, openSheet, refreshSheet, closeSheet, sheetHead, toast, bus, confirmDialog, busyBtn } from "../ui.js";
 import { $, esc } from "../utils.js";
@@ -8,6 +8,9 @@ import { byNameId } from "../domain.js";
 import { avatarEditor, resetAvatarMenu } from "./shared.js";
 
 let pick = null, pin = "", busy = false;
+// Mã liên kết Zalo đang hiện trong sheet. Giữ ở module scope vì sheet render lại
+// nhiều lần (refreshSheet) mà mã thì chỉ xin một lần cho mỗi lần mở.
+let zCode = "", zExp = 0;
 
 function loginSheet() {
   if (!pick) {
@@ -36,6 +39,37 @@ const tgRow = pid => !isSupabase ? "" : state.data.telegram?.[pid]
   ? `<button class="li" data-act="tgUnlink">${icon("share")}<span class="grow">Telegram Bot (đang phát triển, không nghịch)</span><span class="chip st-open">Đã kết nối</span></button>`
   : `<button class="li" data-act="tgLink">${icon("share")}<span class="grow">Kết nối Telegram</span><span class="chip st-pending">Chưa kết nối</span></button>`;
 
+// Kết nối Zalo: chỉ cầu thủ. Admin có pid NULL nên không có dòng zalo_links.
+const zaloRow = pid => !isSupabase ? "" : state.data.zalo?.[pid]
+  ? `<button class="li" data-act="zaloUnlink">${icon("share")}<span class="grow">Zalo Bot</span><span class="chip st-open">Đã kết nối</span></button>`
+  : `<button class="li" data-act="zaloLink">${icon("share")}<span class="grow">Kết nối Zalo</span><span class="chip st-pending">Chưa kết nối</span></button>`;
+
+// Zalo không có deep link mang payload nên không tự đẩy mã sang bot được: cầu thủ
+// phải copy rồi dán. Nút Sao chép chép CẢ chữ "link " đằng trước — dán một phát là
+// thành câu lệnh hoàn chỉnh, không phải tự gõ thêm gì.
+function zaloSheet() {
+  const cmd = `link ${zCode}`;
+  const expired = Date.now() >= zExp;
+  const at = new Date(zExp).toLocaleTimeString("vi-VN", { hour: "2-digit", minute: "2-digit" });
+  return `${sheetHead("Kết nối Zalo", "Dán mã vào chat với bot")}
+  <div class="card stack">
+    <div class="row between"><b>Mã liên kết</b>${expired
+      ? `<span class="chip st-pending">Đã hết hạn</span>`
+      : `<span class="chip st-open">Hết hạn lúc ${esc(at)}</span>`}</div>
+    <code>${esc(cmd)}</code>
+    <button class="btn primary block" data-act="zaloCopy" data-cmd="${esc(cmd)}">${icon("copy")} Sao chép</button>
+    <ol class="steps mute sm">
+      <li>Bấm <b>Sao chép</b> ở trên</li>
+      <li>${ZALO.chatLink
+        ? `Bấm <b>Mở Bot iPAY iOS FC</b> ở dưới`
+        : `Mở <b>Zalo</b> → vào chat với bot <b>Bot iPAY iOS FC</b>`}</li>
+      <li><b>Dán</b> và gửi</li>
+    </ol>
+    ${ZALO.chatLink ? `<button class="btn block" data-act="zaloOpen">${icon("share")} Mở Bot iPAY iOS FC</button>` : ""}
+    ${expired ? `<p class="mute sm" style="margin:0">Mã chỉ sống 10 phút. Đóng sheet rồi bấm <b>Kết nối Zalo</b> lần nữa để lấy mã mới.</p>` : ""}
+  </div>`;
+}
+
 function menuSheet() {
   const u = user();
   if (!u) return sheetHead("Tài khoản");
@@ -50,7 +84,8 @@ function menuSheet() {
   <div class="list">
     ${!adm ? `<button class="li" data-act="openPlayer" data-id="${u.id}">${icon("user")}<span class="grow">Hồ sơ của tôi</span>${icon("chevronRight", 16)}</button>
       <button class="li" data-act="changePin">${icon("lock")}<span class="grow">Đổi mã PIN</span>${icon("chevronRight", 16)}</button>
-      ${tgRow(u.id)}` : ""}
+      ${tgRow(u.id)}
+      ${zaloRow(u.id)}` : ""}
     ${adm ? `<button class="li" data-act="openSettings">${icon("settings")}<span class="grow">Cài đặt đồng bộ</span>${hasToken() ? "" : `<span class="chip st-pending">Chưa cài</span>`}${icon("chevronRight", 16)}</button>` : ""}
     <button class="li" data-act="reload">${icon("refresh")}<span class="grow">Tải lại dữ liệu</span></button>
     <button class="li danger" data-act="logout">${icon("logout")}<span class="grow">Đăng xuất</span></button>
@@ -144,6 +179,43 @@ export const actions = {
       try {
         await tgUnlinkCall();
         await load();          // dòng telegram_links đổi -> phải nạp lại mới hiện đúng
+        refreshSheet();
+        toast("Đã ngắt kết nối");
+      } catch (e) { toast(e.message, "error"); }
+    }, "Đang ngắt…");
+  },
+
+  async zaloLink(_, el) {
+    await busyBtn(el, async () => {
+      try {
+        const { code, exp } = await zaloCode();
+        zCode = code;
+        zExp = new Date(exp).getTime();
+        openSheet(zaloSheet);
+      } catch (e) { toast(e.message, "error"); }
+    }, "Đang tạo mã…");
+  },
+
+  async zaloCopy({ cmd }, el) {
+    // navigator.clipboard cần secure context — GitHub Pages (https) và localhost đều
+    // thoả. Hỏng thì KHÔNG im lặng: mã vẫn hiện trong thẻ <code> ngay trên nút, nên
+    // chỉ cần bảo người ta chọn tay.
+    try {
+      await navigator.clipboard.writeText(cmd);
+      toast("Đã sao chép. Mở Zalo rồi dán vào chat với bot", "success");
+    } catch {
+      toast("Trình duyệt không cho sao chép tự động — bạn chọn dòng mã ở trên rồi copy tay nhé", "error");
+    }
+  },
+
+  zaloOpen() { window.open(ZALO.chatLink, "_blank", "noopener"); },
+
+  async zaloUnlink(_, el) {
+    if (!(await confirmDialog({ title: "Ngắt kết nối Zalo?", message: "Bot sẽ không nhắc lịch cho bạn nữa.", ok: "Ngắt kết nối", danger: true }))) return;
+    await busyBtn(el, async () => {
+      try {
+        await zaloUnlinkCall();
+        await load();          // dòng zalo_links đổi -> phải nạp lại mới hiện đúng
         refreshSheet();
         toast("Đã ngắt kết nối");
       } catch (e) { toast(e.message, "error"); }

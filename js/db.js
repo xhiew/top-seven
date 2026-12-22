@@ -159,6 +159,14 @@ export const tgToken = isSupabase ? sb.tgToken
 export const tgUnlink = isSupabase ? sb.tgUnlink : async () => {};
 export const tgNotify = isSupabase ? sb.tgNotify : async () => {};
 
+/* ===== Bot Zalo =====
+   Giống bot Telegram: Edge Function `zalo` giữ BOT_TOKEN và làm mọi việc. CHỜ MẠNG
+   thật, không xếp vào hàng đợi op — phải có mã rồi mới hiện được sheet cho cầu thủ dán. */
+export const zaloCode = isSupabase ? sb.zaloCode
+  : async () => { throw new Error("Backend json không có bot Zalo"); };
+export const zaloUnlink = isSupabase ? sb.zaloUnlink : async () => {};
+export const zaloNotify = isSupabase ? sb.zaloNotify : async () => {};
+
 /* ===== PIN =====
    Backend supabase: credential do Supabase Auth giữ, không có bảng pins.
    Backend json: hash FNV trong data.json.pins như cũ. */
