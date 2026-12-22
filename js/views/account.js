@@ -61,11 +61,11 @@ function zaloSheet() {
     <ol class="steps mute sm">
       <li>Bấm <b>Sao chép</b> ở trên</li>
       <li>${ZALO.chatLink
-        ? `Bấm <b>Mở chat với bot</b> ở dưới`
+        ? `Bấm <b>Mở Bot iPAY iOS FC</b> ở dưới`
         : `Mở <b>Zalo</b> → vào chat với bot <b>Bot iPAY iOS FC</b>`}</li>
       <li><b>Dán</b> và gửi</li>
     </ol>
-    ${ZALO.chatLink ? `<button class="btn block" data-act="zaloOpen">${icon("share")} Mở chat với bot</button>` : ""}
+    ${ZALO.chatLink ? `<button class="btn block" data-act="zaloOpen">${icon("share")} Mở Bot iPAY iOS FC</button>` : ""}
     ${expired ? `<p class="mute sm" style="margin:0">Mã chỉ sống 10 phút. Đóng sheet rồi bấm <b>Kết nối Zalo</b> lần nữa để lấy mã mới.</p>` : ""}
   </div>`;
 }
