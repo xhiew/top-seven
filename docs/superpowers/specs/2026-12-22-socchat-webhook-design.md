@@ -169,7 +169,7 @@ hình ra sân"**, không mời đăng ký nữa.
 ```
 ⚽️ MỞ ĐĂNG KÝ
 
-Thứ ba, 30/12/2026 · 18:00
+Thứ ba, 29/12/2026 · 18:00
 Sân bóng La Thành · vs Android đáng ghét
 
 Chốt: 0/12
@@ -181,7 +181,7 @@ Chốt: 0/12
 ```
 📣 HÔM NAY ĐÁ NHÉ
 
-Thứ ba, 30/12/2026 · 18:00
+Thứ ba, 29/12/2026 · 18:00
 Sân bóng La Thành · vs Android đáng ghét
 
 Chốt: 11/12 — An, Bình, Cường, Dũng, Em, Phúc, Giang, Hải, Khánh, Long, Minh
@@ -194,7 +194,7 @@ Khoá đăng ký lúc 12:00 hôm nay.
 ```
 🏃 RA SÂN THÔI
 
-Thứ ba, 30/12/2026 · 18:00 · còn 90 phút
+Thứ ba, 29/12/2026 · 18:00 · còn 90 phút
 Sân bóng La Thành · vs Android đáng ghét
 
 Đội hình ra sân (11/12): An, Bình, Cường, Dũng, Em, Phúc, Giang, Hải, Khánh, Long, Minh

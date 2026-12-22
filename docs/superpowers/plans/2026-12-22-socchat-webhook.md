@@ -141,7 +141,7 @@ select has_table_privilege('anon','public.socchat_sent','select')          as an
        has_table_privilege('service_role','public.socchat_sent','delete')  as sr_delete;
 
 -- 4) check constraint chặn kind lạ
-insert into public.socchat_sent(date, kind) values ('2026-12-30','nudge');
+insert into public.socchat_sent(date, kind) values ('2026-12-29','nudge');
 ```
 
 Mong đợi:
@@ -471,7 +471,7 @@ const dueWindows = (k: string) => [
   { kind: "soon",  at: soonAt(k), until: kickoff(k) },
 ];
 const vnStr = (d: Date) => new Date(d.getTime() + TZ_OFFSET * 3600000).toISOString().replace("T", " ").slice(0, 16);
-const k = "2026-12-30";   // thứ ba
+const k = "2026-12-29";   // thứ ba
 console.log("buổi đá:", k, "giờ bóng lăn (VN):", vnStr(kickoff(k)));
 for (const w of dueWindows(k)) console.log(`${w.kind.padEnd(6)} [${vnStr(w.at)} , ${vnStr(w.until)})`);
 const ws = dueWindows(k);
@@ -485,10 +485,10 @@ deno run /tmp/kiem-cua-so.ts
 Mong đợi **đúng từng dòng**:
 
 ```
-buổi đá: 2026-12-30 giờ bóng lăn (VN): 2026-12-30 18:00
-open   [2026-12-25 09:00 , 2026-12-30 09:00)
-today  [2026-12-30 09:00 , 2026-12-30 16:30)
-soon   [2026-12-30 16:30 , 2026-12-30 18:00)
+buổi đá: 2026-12-29 giờ bóng lăn (VN): 2026-12-29 18:00
+open   [2026-12-24 09:00 , 2026-12-29 09:00)
+today  [2026-12-29 09:00 , 2026-12-29 16:30)
+soon   [2026-12-29 16:30 , 2026-12-29 18:00)
 lợp kín, không chồng: true
 soon kết thúc đúng giờ bóng lăn: true
 ```
