@@ -4,7 +4,7 @@ import { state } from "../db.js";
 import { ui, bus, icon, avatar, pname, renderSwap } from "../ui.js";
 import { esc, WEEKDAYS, dayParts, fmtDate, monthLabel, pad2 } from "../utils.js";
 import { upcomingDates, pastDates, cancelledDates, evt, status, hasScore, result, regLists, regNotYet, kickoff, mvpOf, record } from "../domain.js";
-import { statusChip, crest, formDots, fmtDeadline, fmtRegOpen, skeleton, empty, RES_TEXT, RES_LETTER } from "./shared.js";
+import { statusChip, crest, miniCrest, formDots, fmtDeadline, fmtRegOpen, skeleton, empty, RES_TEXT, RES_LETTER } from "./shared.js";
 
 const MAX_FACES = 5;
 
@@ -73,7 +73,7 @@ const scorers = e => Object.entries(e.pl || {}).filter(([id, x]) => +x.g > 0 && 
 
 function ticket(k, i) {
   const e = evt(k), dp = dayParts(k), st = status(k), res = result(e), l = regLists(k);
-  const side = (s, name, score) => `<span class="fx-side ${res === (s === "us" ? "L" : "W") ? "lose" : ""}">${s === "us" ? `<img class="mini-crest us" src="logo.png" alt="">` : `<span class="mini-crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</span>`}<b class="ellipsis">${esc(name)}</b>${hasScore(e) ? `<span class="sc">${score}</span>` : ""}</span>`;
+  const side = (s, name, score) => `<span class="fx-side ${res === (s === "us" ? "L" : "W") ? "lose" : ""}">${miniCrest(s)}<b class="ellipsis">${esc(name)}</b>${hasScore(e) ? `<span class="sc">${score}</span>` : ""}</span>`;
   const mvps = mvpOf(e).filter(id => state.data.players[id]), goals = scorers(e);
   const foot = st === "cancelled" ? `<span class="mute">Trận đấu bị huỷ</span>`
     : st === "upcoming" ? `<span class="fx-reg">${faces(l.confirmed.map(x => x.id))}<span class="mute">${l.confirmed.length}/${REGISTRATION.maxPlayers} đã chốt</span></span>${statusChip(k)}`

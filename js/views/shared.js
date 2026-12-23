@@ -71,14 +71,15 @@ export function standings(r, sortKey = "", rev = false) {
   return `<div class="tbl-wrap standings-box"><table class="tbl standings ${live ? "sort-tbl" : ""}">
     <thead><tr><th>#</th><th class="l ${live && key === "name" ? "on" : ""}" ${live ? `data-act="sortTeam" data-key="name" aria-sort="${key === "name" ? sortDir(true, rev) : "none"}"` : ""}><span>Đội</span></th>${TEAM_COLS.map(th).join("")}</tr></thead>
     <tbody>${rows.map((x, i) => `<tr class="${x.side}" data-id="${x.side}" style="--i:${i}"><td class="rank">${x.rank}</td>
-      <td class="l"><div class="who">${x.side === "us" ? `<img class="mini-crest us" src="logo.png" alt="">` : `<span class="mini-crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</span>`}<b class="ellipsis">${esc(x.name)}</b></div></td>
+      <td class="l"><div class="who">${miniCrest(x.side)}<b class="ellipsis">${esc(x.name)}</b></div></td>
       ${TEAM_COLS.map(c => td(x, c)).join("")}</tr>`).join("")}</tbody>
   </table></div>`;
 }
 
-export const crest = side => side === "us"
-  ? `<img class="crest us" src="logo.png" alt="">`
-  : `<div class="crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</div>`;
+// Logo 2 đội: logo.png là đội mình, opponent.svg là đối thủ
+const LOGO = { us: "logo.png", them: "opponent.svg" };
+export const crest = side => `<img class="crest ${side}" src="${LOGO[side]}" alt="">`;
+export const miniCrest = side => `<img class="mini-crest ${side}" src="${LOGO[side]}" alt="">`;
 
 export const fmtDeadline = k => { const d = deadline(k); return `${fmtClock(d)} ${fmtShort(dateKey(d))}`; };
 export const fmtRegOpen = k => fmtShort(dateKey(regOpenAt(k)));

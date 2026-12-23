@@ -186,7 +186,6 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .team b { font-size: 15px; font-weight: 700; line-height: 1.25; }
 .crest { width: 62px; height: 62px; border-radius: 18px; display: grid; place-items: center; font-weight: 900; font-size: 18px; color: #fff; box-shadow: 0 8px 20px -6px rgba(0, 0, 0, .4); }
 .crest.us { background: linear-gradient(135deg, var(--kit-royal), var(--kit-navy)); }
-.crest.them { background: linear-gradient(135deg, #4ade80, #15803d); font-size: 24px; }
 .es-meta span { display: inline-flex; align-items: center; gap: 6px; }
 .reg-actions { display: flex; flex-direction: column; gap: 10px; }
 .reg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -318,7 +317,6 @@ html[data-theme="dark"] .leader.none { color: var(--text); background: var(--sur
 .fx-hero .chip.st-live { background: #ef444440; color: #fecaca; }
 .fxh-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; margin: 20px 0 10px; }
 .fx-hero .crest { width: 72px; height: 72px; border-radius: 22px; box-shadow: 0 0 0 1px #ffffff2e, 0 10px 26px -6px #000a; }
-.fx-hero .crest.them { font-size: 28px; }
 .fxh-vs, .fxh-score { font-weight: 900; font-style: italic; line-height: 1; }
 .fxh-vs { font-size: 38px; letter-spacing: -.04em; padding: 0 6px; background: linear-gradient(180deg, #fff 30%, #fbbf24); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 12px #fbbf2499); }
 .fxh-score { font-size: 42px; font-style: normal; }
@@ -667,7 +665,6 @@ svg.cf-stat { color: var(--k); }
 }
 .mini-crest { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: #fff; font-size: 10px; font-weight: 900; flex: none; }
 .mini-crest.us { background: linear-gradient(135deg, var(--kit-royal), var(--kit-navy)); }
-.mini-crest.them { background: linear-gradient(135deg, #4ade80, #15803d); font-size: 13px; }
 
 /* Màn hẹp: ép bảng cầu thủ vừa khung để cột Điểm ở cuối không bị khuất */
 @media (max-width: 560px) {
@@ -801,9 +798,8 @@ svg.cf-stat { color: var(--k); }
 
 /* ===== Logo đội =====
    logo.png đã tách nền trắng thành alpha nên nền --kit-royal -> --kit-navy ở
-   .logo / .crest.us / .mini-crest.us hiện xuyên qua. Chỉ cần ghi đè display,
-   vì .logo và .crest vốn là div dùng `display: grid` để canh chữ ở giữa. */
-.logo, .crest.us, .mini-crest.us { object-fit: cover; display: block; }
+   .logo / .crest.us / .mini-crest.us hiện xuyên qua. opponent.svg đã có sẵn nền. */
+.logo, .crest, .mini-crest { object-fit: cover; display: block; }
 
 /* ===== Sheet ===== */
 .sheet { position: fixed; inset: 0; z-index: 50; display: flex; align-items: flex-end; justify-content: center; }
