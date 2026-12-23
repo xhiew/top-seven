@@ -15,7 +15,8 @@ const MAX_LINES = 8;  // bằng số màu --s1…--s8 trong app.css
 function edgeClass(rows, i, key) {
   if (key === "name" || rows.every(p => p[key] === rows[0][key])) return "";
   if (i < EDGE) return `top${i + 1}`;
-  return i >= rows.length - EDGE ? "low" : "";
+  const low = i - (rows.length - EDGE) + 1;   // 1…5, 5 là người chót bảng
+  return low > 0 ? `low low${low}` : "";
 }
 
 const axis = dates => ({

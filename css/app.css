@@ -364,11 +364,13 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl .l { text-align: left; }
 .tbl .rank { color: var(--mute); font-weight: 700; width: 40px; }
-/* Hạng nhất vàng, hạng 2–5 xanh lá nhạt dần (--ht = độ đậm nền), 5 người cuối đỏ (class gắn ở stats.js) */
+/* Hạng nhất vàng, hạng 2–5 xanh lá nhạt dần (--ht = độ đậm nền), 5 người cuối đỏ đậm dần (class gắn ở stats.js) */
 .tbl .top1 { --hc: #eab308; } .tbl :is(.top2, .top3, .top4, .top5) { --hc: var(--win); } .tbl .top2 { --ht: 30%; } .tbl .top3 { --ht: 21%; } .tbl .top4 { --ht: 13%; } .tbl .top5 { --ht: 6%; } .tbl .low { --hc: var(--loss); }
+.tbl .low1 { --ht: 6%; } .tbl .low2 { --ht: 12%; } .tbl .low3 { --ht: 19%; } .tbl .low4 { --ht: 27%; } .tbl .low5 { --ht: 36%; }
 .tbl :is(.top1, .top2, .top3, .top4, .top5, .low) td { background-color: color-mix(in srgb, var(--hc) var(--ht, 13%), transparent); }
 .tbl :is(.top1, .top2, .top3, .top4, .top5, .low) td:first-child { box-shadow: inset 4px 0 var(--hc); }
 .tbl :is(.top1, .top2, .top3, .top4, .top5, .low) .rank { color: var(--hc); }
+.tbl :is(.low4, .low5) .rank { color: var(--text); }   /* đỏ trên nền đỏ đậm khó đọc */
 /* Hạng nhất: vệt sáng quét liền một mạch cả hàng + tên ánh vàng + sao lấp lánh.
    Lớp quét neo ở ô đầu và rộng bằng khung bảng (100cqw), không neo vào <tr>. */
 .players-wrap { container-type: inline-size; }
