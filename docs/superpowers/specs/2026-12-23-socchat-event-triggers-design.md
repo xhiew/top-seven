@@ -7,7 +7,7 @@
 ## Mục tiêu
 
 Đăng tin vào kênh Socchat chung **ngay khi dữ liệu đổi**, cho ba nhóm sự kiện:
-huỷ/mở lại trận, cầu thủ đăng ký/huỷ đăng ký, cập nhật tỷ số.
+huỷ/mở lại trận, cầu thủ đăng ký/báo nghỉ/bị HLV bỏ khỏi danh sách, cập nhật tỷ số.
 
 Khác với spec 2026-12-22 (tin theo **giờ**, do `pg_cron` đẩy), spec này là tin theo
 **thay đổi dòng**, do trigger Postgres đẩy.
@@ -20,7 +20,7 @@ Khác với spec 2026-12-22 (tin theo **giờ**, do `pg_cron` đẩy), spec này
 |---|---|---|
 | Mở đăng ký | `regOpenAt()` ở `js/domain.js:18` là **phép tính thời gian thuần**. Không nút, không ghi DB, không dòng nào đổi | ❌ **Không** |
 | Huỷ trận đấu | `events.cancelled` đổi giá trị | ✅ |
-| Đăng ký / huỷ đăng ký | `registrations` INSERT, hoặc UPDATE cột `status` | ✅ |
+| Đăng ký / báo nghỉ / bỏ khỏi danh sách | `registrations` INSERT, hoặc UPDATE cột `status` | ✅ |
 | Cập nhật tỷ số | `events.us` / `events.them` đổi giá trị | ✅ |
 
 **"Mở đăng ký" nằm ngoài phạm vi spec này và không cần làm:** nó đã là tin `open`
@@ -57,14 +57,7 @@ nằm ở Database → Triggers.
 File mới: `supabase/11_socchat_events.sql`. Chạy sau `09_socchat.sql`/`10_socchat_cron.sql`
 (dùng lại secret `socchat_sr_key` của Vault).
 
-### Nhánh thoát chung (mọi hàm trigger đều mở đầu bằng)
-
-```sql
-if auth.uid() is null
-   or coalesce(auth.role(), '') = 'service_role' then
-  return null;
-end if;
-```
+### Nhánh thoát chung (mọi hàm trigger đều mở đầu bằng `public.socchat_skip()`)
 
 Theo đúng khuôn `reg_guard()` ở `01_schema.sql:142`. `auth.uid() IS NULL` là SQL Editor
 (seed, vá tay); `service_role` là Edge Function. Cả hai phải im lặng.
@@ -75,7 +68,7 @@ Theo đúng khuôn `reg_guard()` ở `01_schema.sql:142`. `auth.uid() IS NULL` l
 |---|---|---|---|
 | `t_socchat_reg_ins` | `registrations` AFTER INSERT | (không có — INSERT luôn là thay đổi thật) | `reg_yes` / `reg_no` theo `new.status` |
 | `t_socchat_reg_upd` | `registrations` AFTER UPDATE | `old.status is distinct from new.status` | `reg_yes` / `reg_no` |
-| `t_socchat_reg_del` | `registrations` AFTER DELETE | (không có — DELETE luôn là thay đổi thật) | `reg_no` |
+| `t_socchat_reg_del` | `registrations` AFTER DELETE | (không có — DELETE luôn là thay đổi thật) | `reg_del` |
 | `t_socchat_cancel` | `events` AFTER UPDATE | `old.cancelled is distinct from new.cancelled` | `cancel` / `uncancel` |
 | `t_socchat_score` | `events` AFTER UPDATE | `old.us is distinct from new.us or old.them is distinct from new.them` | `score` |
 
@@ -183,12 +176,12 @@ một secret, một lần deploy, và dùng lại `ctxOf`/`fmtDate`/`oneLine`/`p
 
 **Payload:** `{ op: "event", kind, date, pid?, byAdmin?, us?, them? }`
 `pid`/`byAdmin` chỉ cho `reg_*`; `us`/`them` chỉ cho `score`.
-**`kind`:** `reg_yes` | `reg_no` | `cancel` | `uncancel` | `score`
+**`kind`:** `reg_yes` | `reg_no` | `reg_del` | `cancel` | `uncancel` | `score`
 **Phân quyền:** chỉ `isCron` (bearer = `SERVICE_ROLE_KEY`), y như `op=cron`. Người dùng
 app không gọi được.
 
 **Luồng:** kiểm `kind`/`date` hợp lệ → `ctxOf(date)` → dựng nội dung → `postSocchat()`
-→ trả `{ ok, result }`. **Không** đi qua `claim()`/`deliver()`: sổ `socchat_sent` khoá
+→ trả `{ result }` (hoặc `{ skipped: true }` khi bỏ qua). **Không** đi qua `claim()`/`deliver()`: sổ `socchat_sent` khoá
 `(date, kind)` chỉ hợp với tin một-lần-một-tuần, còn sự kiện thì nhiều lần mỗi tuần.
 
 **Sĩ số lấy từ `ctxOf`, không do trigger tính.** Tính trong SQL là nhân bản luật xếp
@@ -213,10 +206,11 @@ giả mạo thêm một dòng tin.
 
 ```
 ✅ Nam đăng ký · Thứ ba 29/12 · 8/12 đã chốt
-❌ Nam huỷ đăng ký · Thứ ba 29/12 · 7/12 đã chốt
+❌ Nam báo nghỉ · Thứ ba 29/12 · 7/12 đã chốt
 ✅ Nam đăng ký · Thứ ba 29/12 · vào DS chờ #2
 ✅ HLV đăng ký hộ Nam · Thứ ba 29/12 · 8/12 đã chốt
-❌ HLV huỷ đăng ký hộ Nam · Thứ ba 29/12 · 7/12 đã chốt
+❌ HLV báo nghỉ hộ Nam · Thứ ba 29/12 · 7/12 đã chốt
+❌ HLV bỏ Nam khỏi danh sách · Thứ ba 29/12 · 7/12 đã chốt
 
 🚫 HUỶ TRẬN
 Thứ ba, 29/12/2026 · 18:00 · Sân bóng La Thành
@@ -290,11 +284,11 @@ một lần. Thứ tự:
 3. `op=whoami` phải trả `"caller":"cron"` trước khi đi tiếp.
 4. Trong app: đăng ký một suất → kênh phải nhận `✅ … · n/12 đã chốt` trong vài giây.
 5. Huỷ chính suất đó → nhận `❌ …` với sĩ số giảm 1.
-6. HLV huỷ hộ một cầu thủ khác → tin phải ghi **HLV huỷ đăng ký hộ**.
+6. HLV báo nghỉ hộ một cầu thủ khác → tin phải ghi **HLV báo nghỉ hộ**.
 7. Nhập tỷ số → nhận tin `⚽️ KẾT QUẢ`. Sửa lại tỷ số → nhận tin thứ hai (đúng thiết kế).
 8. Huỷ trận → `🚫 HUỶ TRẬN`. Mở lại → `✅ TRẬN ĐẤU MỞ LẠI`.
 9. Bấm Lưu ở form kết quả mà **không sửa gì** → **không** được có tin nào.
-10. HLV chọn "bỏ khỏi danh sách" một cầu thủ → nhận `❌ HLV huỷ đăng ký hộ <tên>`, sĩ số giảm 1.
+10. HLV chọn "bỏ khỏi danh sách" một cầu thủ → nhận `❌ HLV bỏ <tên> khỏi danh sách`, sĩ số giảm 1.
 11. **Xoá hẳn một cầu thủ** đang có đăng ký ở trận tương lai → **không** được có tin nào.
     Đây là bài kiểm chặn cascade và là ca duy nhất chưa kiểm bằng máy (Docker tắt). Nếu kênh
     dội nhiều tin thì tắt `t_socchat_reg_del` rồi báo lại.

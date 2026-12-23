@@ -4,7 +4,7 @@
 
 **Goal:** Đăng tin vào kênh Socchat ngay khi có người đăng ký/huỷ đăng ký, khi trận bị huỷ/mở lại, và khi tỷ số được cập nhật.
 
-**Architecture:** Bốn trigger Postgres (tự viết, không dùng Database Webhooks của Dashboard) gọi `net.http_post` sang op `event` mới của Edge Function `socchat` sẵn có. Khoá `service_role` đọc từ Vault theo tên secret. Không đụng `js/`.
+**Architecture:** Năm trigger Postgres (tự viết, không dùng Database Webhooks của Dashboard) gọi `net.http_post` sang op `event` mới của Edge Function `socchat` sẵn có. Khoá `service_role` đọc từ Vault theo tên secret. Không đụng `js/`.
 
 **Tech Stack:** Postgres (Supabase) + plpgsql + pg_net + Vault; Deno (Edge Function); không có framework test trong repo.
 
@@ -28,7 +28,7 @@
 
 | File | Việc | Vào git? |
 |---|---|---|
-| `supabase/11_socchat_events.sql` | **Tạo.** 2 hàm trợ giúp + 3 hàm trigger + 4 trigger + revoke | không (`.gitignore:1`) |
+| `supabase/11_socchat_events.sql` | **Tạo.** 2 hàm trợ giúp + 4 hàm trigger + 5 trigger + revoke | không (`.gitignore:1`) |
 | `supabase/functions/socchat/index.ts` | **Sửa.** Thêm `EventKind`, `fmtShort`, `regLine`, `eventContent`, nhánh `op=event` | không (`.gitignore:1`) |
 | `supabase/README.md` | **Sửa.** Mục runbook cho `11_...sql` + nghiệm thu | không (`.gitignore:1`) |
 | `CLAUDE.md` | **Sửa.** Một gạch đầu dòng cho `11_...sql` | không — `~/.gitignore_global:7` loại file này |
@@ -46,6 +46,8 @@
 - Produces: payload gửi sang Edge Function — `{op:'event', kind, date, pid?, byAdmin?, us?, them?}`. Task 3 đọc đúng hình dạng này.
 
 - [ ] **Step 1: Viết file**
+
+> **CẢNH BÁO — BẢN CHUẨN LÀ FILE TRÊN ĐĨA.** Khối SQL dưới đây là bản trong plan, đã được cập nhật cho khớp `supabase/11_socchat_events.sql` trên đĩa. Nhưng `supabase/` nằm trong `.gitignore` nên git KHÔNG giữ bản nào; nếu hai bản lệch nhau thì tin file trên đĩa. Sau các đợt sửa, bản chuẩn khác bản nháp ban đầu ở: (1) `socchat_post` có khối `exception when others then raise warning ...; return;` để lỗi gửi tin không cuốn ngược lệnh ghi của cầu thủ; (2) có **năm** trigger, thêm `socchat_notify_reg_del()` + `t_socchat_reg_del` (AFTER DELETE, dùng `old.`, chặn cascade khi xoá cầu thủ/trận) và nó gửi `kind='reg_del'`; (3) nhánh thoát chung gom vào `socchat_skip()`, được revoke như `socchat_post`.
 
 ```sql
 -- =====================================================================
@@ -94,6 +96,11 @@ begin
                                   'Authorization', 'Bearer ' || k),
     body    := payload || jsonb_build_object('op', 'event'),
     timeout_milliseconds := 5000);
+exception when others then
+  -- Tin chat hỏng TUYỆT ĐỐI không được cuốn ngược lệnh ghi của cầu thủ.
+  -- raise warning vào log Postgres, KHÔNG raise exception.
+  raise warning 'socchat_post thất bại: %', sqlerrm;
+  return;
 end $$;
 
 -- !!! BẮT BUỘC: PostgREST phơi MỌI function trong schema public thành endpoint
@@ -101,7 +108,7 @@ end $$;
 -- nên mặc định PUBLIC gọi được. Không có dòng revoke này thì bất kỳ cầu thủ nào
 -- đã đăng nhập cũng POST được /rest/v1/rpc/socchat_post và giả mạo tin vào kênh
 -- đội mà không cần dữ liệu nào đổi.
--- Ba hàm *_notify_* thì KHÔNG cần revoke: chúng trả về `trigger`, PostgREST từ
+-- Bốn hàm *_notify_* thì KHÔNG cần revoke: chúng trả về `trigger`, PostgREST từ
 -- chối phơi, và gọi thẳng bằng SQL cũng lỗi. Revoke chúng còn rủi ro chặn nhầm
 -- lúc trigger bắn.
 revoke all on function public.socchat_post(jsonb)  from public, anon, authenticated;
@@ -136,6 +143,33 @@ drop trigger if exists t_socchat_reg_upd on public.registrations;
 create trigger t_socchat_reg_upd after update on public.registrations
   for each row when (old.status is distinct from new.status)
   execute function public.socchat_notify_reg();
+
+-- DELETE: app phát delRegistration khi HLV bấm "bỏ khỏi danh sách" (js/db.js:56).
+create or replace function public.socchat_notify_reg_del() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if public.socchat_skip() then return null; end if;
+  if old.date < (now() at time zone 'Asia/Ho_Chi_Minh')::date then return null; end if;
+
+  -- CHẶN CASCADE. Xoá một cầu thủ sẽ cascade xuống MỌI dòng đăng ký của họ
+  -- (01_schema.sql:35 `on delete cascade`) — xoá người có 10 trận là 10 tin dội
+  -- vào kênh. Postgres xoá dòng cha TRƯỚC, nên lúc trigger này chạy thì dòng
+  -- players đã biến mất; kiểm sự tồn tại là chặn được.
+  if not exists (select 1 from public.players where pid = old.pid) then return null; end if;
+  -- Tương tự cho cascade từ events (app không xoá events, đây là phòng xa).
+  if not exists (select 1 from public.events  where date = old.date) then return null; end if;
+
+  perform public.socchat_post(jsonb_build_object(
+    'kind',    'reg_del',
+    'date',    old.date,
+    'pid',     old.pid,
+    'byAdmin', public.is_admin() and old.pid is distinct from public.current_pid()));
+  return null;
+end $$;
+
+drop trigger if exists t_socchat_reg_del on public.registrations;
+create trigger t_socchat_reg_del after delete on public.registrations
+  for each row execute function public.socchat_notify_reg_del();
 
 -- ===== events: huỷ trận / mở lại =====================================
 
@@ -193,15 +227,15 @@ create trigger t_socchat_score after update on public.events
 cd "$(git rev-parse --show-toplevel)"
 F=supabase/11_socchat_events.sql
 echo "-- revoke socchat_post (BẮT BUỘC):"; grep -c 'revoke all on function public.socchat_post' $F
-echo "-- 4 trigger:";                      grep -c '^create trigger t_socchat_' $F
-echo "-- 4 drop trigger if exists:";       grep -c '^drop trigger if exists t_socchat_' $F
+echo "-- 5 trigger:";                      grep -c '^create trigger t_socchat_' $F
+echo "-- 5 drop trigger if exists:";       grep -c '^drop trigger if exists t_socchat_' $F
 echo "-- không dùng <> trong WHEN:";       grep -n 'when (.*<>' $F || echo "   sạch"
 echo "-- không có khoá thật:";             grep -nE 'eyJ|sb_secret_|sb_publishable_' $F || echo "   sạch"
 echo "-- không có URL Socchat:";           grep -n 'webhook-socchat' $F || echo "   sạch"
 echo "-- security definer trên cả 5 hàm:"; grep -c 'security definer' $F
 ```
 
-Mong đợi: `1`, `4`, `4`, `sạch`, `sạch`, `sạch`, `5`.
+Mong đợi: `1`, `5`, `5`, `sạch`, `sạch`, `sạch`, `5`.
 
 - [ ] **Step 3: Chạy thật trên Postgres nếu có Docker (CÓ ĐIỀU KIỆN)**
 
@@ -309,8 +343,8 @@ Không có gì để commit — `supabase/` bị gitignore. Ghi vào báo cáo: 
 - [ ] **Step 1: Thêm kiểu, ngay dưới `type Kind` (`index.ts:36`)**
 
 ```ts
-type EventKind = "reg_yes" | "reg_no" | "cancel" | "uncancel" | "score";
-const EVENT_KINDS: readonly EventKind[] = ["reg_yes", "reg_no", "cancel", "uncancel", "score"];
+type EventKind = "reg_yes" | "reg_no" | "reg_del" | "cancel" | "uncancel" | "score";
+const EVENT_KINDS: readonly EventKind[] = ["reg_yes", "reg_no", "reg_del", "cancel", "uncancel", "score"];
 ```
 
 - [ ] **Step 2: Thêm `fmtShort`, cạnh `fmtDate` (`index.ts:81`)**
@@ -319,6 +353,8 @@ const EVENT_KINDS: readonly EventKind[] = ["reg_yes", "reg_no", "cancel", "uncan
 // "Thứ ba 29/12" — dạng ngắn cho tin sự kiện, vốn chỉ dài một dòng.
 const fmtShort = (k: string) => { const [, m, d] = parts(k); return `${WEEKDAYS[dowOf(k)]} ${pad2(d)}/${pad2(m)}`; };
 ```
+
+> **CẢNH BÁO — MÃ NHÁP, BẢN CHUẨN LÀ FILE TRÊN ĐĨA.** Bản chuẩn là `supabase/functions/socchat/index.ts` (`supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Sau các đợt sửa, bản chuẩn khác bản nháp ban đầu ở: (1) `EventKind`/`EVENT_KINDS` có thêm `reg_del`; (2) `regLine` nhận `kind` thay cho boolean `yes`: `reg_yes` = `✅ … đăng ký`, `reg_no` = `❌ … báo nghỉ` (từ của app, không phải "huỷ đăng ký"), `reg_del` = `❌ HLV bỏ <tên> khỏi danh sách` (không `byAdmin`: `<tên> rời danh sách`); (3) handler trả `{ result }` hoặc `{ skipped: true }`, không phải `{ ok, result }`.
 
 - [ ] **Step 3: Thêm hàm dựng tin, giữa `boardOf` và khối chú thích của `postSocchat`**
 
@@ -329,12 +365,17 @@ Chèn theo mốc, đừng theo số dòng: ngay sau dấu `}` đóng của `boar
    Trả về null = KHÔNG đăng gì (cầu thủ đã bị xoá, hoặc tỷ số vừa bị xoá).
    Tên cầu thủ BẮT BUỘC qua oneLine(): "\n" là ký tự cấu trúc duy nhất của tin
    Socchat, nên một cái tên chứa xuống dòng giả mạo được cả một dòng tin. */
-function regLine(k: string, ctx: Ctx, pid: string, yes: boolean, byAdmin: boolean): string | null {
+function regLine(k: string, ctx: Ctx, pid: string, kind: "reg_yes" | "reg_no" | "reg_del", byAdmin: boolean): string | null {
   const name = ctx.names.get(pid);
   if (name === undefined) return null;            // cầu thủ đã bị xoá khỏi players
   const who = oneLine(name);
-  const verb = yes ? "đăng ký" : "huỷ đăng ký";
-  const actor = byAdmin ? `HLV ${verb} hộ ${who}` : `${who} ${verb}`;
+  const yes = kind === "reg_yes";
+  // reg_no = "báo nghỉ" (từ của app), kể cả khi chưa từng đăng ký.
+  // reg_del = HLV bỏ khỏi danh sách (chỉ HLV xoá được dòng đăng ký).
+  const verb = yes ? "đăng ký" : "báo nghỉ";
+  const actor = kind === "reg_del"
+    ? (byAdmin ? `HLV bỏ ${who} khỏi danh sách` : `${who} rời danh sách`)
+    : byAdmin ? `HLV ${verb} hộ ${who}` : `${who} ${verb}`;
 
   // Vị trí trong danh sách chờ, nếu suất đã đầy.
   const wl = ctx.waitlist.findIndex(r => r.pid === pid);
@@ -349,8 +390,8 @@ function eventContent(
   kind: EventKind, k: string, ctx: Ctx,
   pid: string | null, byAdmin: boolean, us: number | null, them: number | null,
 ): string | null {
-  if (kind === "reg_yes" || kind === "reg_no") {
-    return pid === null ? null : regLine(k, ctx, pid, kind === "reg_yes", byAdmin);
+  if (kind === "reg_yes" || kind === "reg_no" || kind === "reg_del") {
+    return pid === null ? null : regLine(k, ctx, pid, kind, byAdmin);
   }
   const when = `${fmtDate(k)} · ${hhmm(kickoff(k))} · ${SCHED.venue}`;
   if (kind === "cancel")   return `🚫 HUỶ TRẬN\n${when}`;
@@ -394,7 +435,8 @@ const show = (s: string | null) => console.log(JSON.stringify(s));
 show(eventContent("reg_yes",  K, mk(7),  "p1", false, null, null));
 show(eventContent("reg_no",   K, mk(7),  "p1", false, null, null));
 show(eventContent("reg_yes",  K, mk(12, ["w0", "p1"]), "p1", false, null, null)); // đầy -> DS chờ #2
-show(eventContent("reg_no",   K, mk(7),  "p1", true,  null, null));   // HLV làm hộ
+show(eventContent("reg_no",   K, mk(7),  "p1", true,  null, null));   // HLV báo nghỉ hộ
+show(eventContent("reg_del",  K, mk(7),  "p1", true,  null, null));   // HLV bỏ khỏi DS
 show(eventContent("reg_yes",  K, mk(7),  "xx", false, null, null));   // pid lạ -> null
 show(eventContent("reg_yes",  K, mk(7),  "p9", false, null, null));   // tên có \n
 show(eventContent("cancel",   K, mk(7),  null, false, null, null));
@@ -414,9 +456,10 @@ rm -f "$S/p.ts"
 
 ```
 "✅ Nam đăng ký · Thứ ba 29/12 · 7/12 đã chốt"
-"❌ Nam huỷ đăng ký · Thứ ba 29/12 · 7/12 đã chốt"
+"❌ Nam báo nghỉ · Thứ ba 29/12 · 7/12 đã chốt"
 "✅ Nam đăng ký · Thứ ba 29/12 · vào DS chờ #2"
-"❌ HLV huỷ đăng ký hộ Nam · Thứ ba 29/12 · 7/12 đã chốt"
+"❌ HLV báo nghỉ hộ Nam · Thứ ba 29/12 · 7/12 đã chốt"
+"❌ HLV bỏ Nam khỏi danh sách · Thứ ba 29/12 · 7/12 đã chốt"
 null
 "✅ Kẻ Giả Mạo đăng ký · Thứ ba 29/12 · 7/12 đã chốt"
 "🚫 HUỶ TRẬN\nThứ ba, 29/12/2026 · 18:00 · Sân bóng La Thành"
@@ -450,6 +493,8 @@ Dòng thứ 6 là bài kiểm bảo mật: `Kẻ\nGiả Mạo` phải thành `K�
 const smallint = (v: unknown) =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 99 ? v : null;
 ```
+
+> **CẢNH BÁO — MÃ NHÁP, BẢN CHUẨN LÀ FILE TRÊN ĐĨA.** Bản chuẩn là `supabase/functions/socchat/index.ts` (`supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Sau các đợt sửa, bản chuẩn khác bản nháp ban đầu ở: (1) `EventKind`/`EVENT_KINDS` có thêm `reg_del`; (2) `regLine` nhận `kind` thay cho boolean `yes`: `reg_yes` = `✅ … đăng ký`, `reg_no` = `❌ … báo nghỉ` (từ của app, không phải "huỷ đăng ký"), `reg_del` = `❌ HLV bỏ <tên> khỏi danh sách` (không `byAdmin`: `<tên> rời danh sách`); (3) handler trả `{ result }` hoặc `{ skipped: true }`, không phải `{ ok, result }`.
 
 - [ ] **Step 2: Thêm nhánh `op=event`, NGAY TRƯỚC `if (body.op === "cron")` (`index.ts:450`)**
 
@@ -575,22 +620,27 @@ Chạy **sau** `09_socchat.sql` và `10_socchat_cron.sql` — nó dùng lại se
 
 1. SQL Editor → dán toàn bộ `11_socchat_events.sql` → Run.
    Không có chỗ trống nào phải thay. Chạy lại nhiều lần được.
-2. Kiểm 4 trigger đã vào:
+2. Kiểm 5 trigger đã vào:
    ```sql
    select tgname, tgrelid::regclass as bang, pg_get_triggerdef(oid) as dinh_nghia
      from pg_trigger where tgname like 't_socchat%' order by tgname;
    ```
-   Phải thấy đúng 4 dòng: `t_socchat_cancel`, `t_socchat_reg_ins`,
+   Phải thấy đúng 5 dòng: `t_socchat_cancel`, `t_socchat_reg_del`, `t_socchat_reg_ins`,
    `t_socchat_reg_upd`, `t_socchat_score`.
-3. Kiểm `socchat_post` KHÔNG ai gọi được qua RPC (nếu không, cầu thủ giả mạo được tin):
+3. Kiểm `socchat_post` và `socchat_skip` KHÔNG ai gọi được qua RPC (nếu không, cầu thủ giả mạo được tin):
    ```sql
-   select has_function_privilege('authenticated', 'public.socchat_post(jsonb)', 'execute');
+   select r as vai,
+          has_function_privilege(r, 'public.socchat_post(jsonb)', 'execute') as post_goi_duoc,
+          has_function_privilege(r, 'public.socchat_skip()',      'execute') as skip_goi_duoc
+     from unnest(array['authenticated','anon','public']) as r;
    ```
-   Phải trả **`false`**. Trả `true` là lỗ hổng — chạy lại câu `revoke` trong file.
+   Cả ba hàng, cả hai cột phải trả **`false`**. Trả `true` là lỗ hổng — chạy lại câu `revoke` trong file.
 4. Nghiệm thu bằng mắt, trong app:
    - Đăng ký một suất → kênh nhận `✅ … · n/12 đã chốt` trong vài giây.
-   - Huỷ chính suất đó → `❌ …`, sĩ số giảm 1.
-   - HLV huỷ hộ cầu thủ khác → tin phải ghi **HLV huỷ đăng ký hộ**.
+   - Cầu thủ bấm Nghỉ → `❌ <tên> báo nghỉ` (kể cả khi trước đó chưa đăng ký).
+   - HLV báo nghỉ hộ cầu thủ khác → tin phải ghi **HLV báo nghỉ hộ <tên>**.
+   - HLV chọn "bỏ khỏi danh sách" → `❌ HLV bỏ <tên> khỏi danh sách`, sĩ số giảm 1.
+   - Xoá hẳn một cầu thủ đang có đăng ký trận tương lai → kênh KHÔNG được nhận tin nào (chặn cascade).
    - Nhập tỷ số → `⚽️ KẾT QUẢ`. Sửa lại tỷ số → tin thứ hai (đúng thiết kế).
    - Huỷ trận → `🚫 HUỶ TRẬN`. Mở lại → `✅ TRẬN ĐẤU MỞ LẠI`.
    - Bấm Lưu ở form kết quả mà **không sửa gì** → **không** được có tin nào.
@@ -602,13 +652,17 @@ Chạy **sau** `09_socchat.sql` và `10_socchat_cron.sql` — nó dùng lại se
    - `401` = khoá trong Vault không khớp khoá function đang dùng.
    - `403 op=event chỉ dành cho trigger database` = như trên.
    - `404` = chưa deploy function `socchat`.
-   - Không có dòng nào = trigger không bắn: kiểm `auth.uid()` có NULL không
+   - Không có dòng nào = trigger không bắn, HOẶC **thất bại im lặng**: khối `exception` của
+     `socchat_post` nuốt lỗi nên khi pg_net/Vault hỏng sẽ không có dòng nào trong
+     `net._http_response`. Tìm chuỗi `socchat_post thất bại` trong Postgres Logs.
+   - Trigger không bắn: kiểm `auth.uid()` có NULL không
      (SQL Editor thì im lặng là đúng thiết kế), và kiểm giá trị có đổi thật không.
 
 **Tắt khẩn cấp** (kênh bị ngập, cần im ngay) — không cần xoá gì:
 ```sql
 alter table public.registrations disable trigger t_socchat_reg_ins;
 alter table public.registrations disable trigger t_socchat_reg_upd;
+alter table public.registrations disable trigger t_socchat_reg_del;
 alter table public.events        disable trigger t_socchat_cancel;
 alter table public.events        disable trigger t_socchat_score;
 ```
@@ -618,7 +672,7 @@ Bật lại thì thay `disable` bằng `enable`.
 - [ ] **Step 2: Thêm vào `CLAUDE.md`, cạnh gạch đầu dòng của `10_socchat_cron.sql`**
 
 ```markdown
-- `supabase/11_socchat_events.sql` — 4 trigger báo Socchat khi dữ liệu đổi (đăng ký/huỷ,
+- `supabase/11_socchat_events.sql` — 5 trigger báo Socchat khi dữ liệu đổi (đăng ký/báo nghỉ/bỏ khỏi danh sách,
   huỷ trận/mở lại, tỷ số) qua op `event` của Edge Function `socchat`. **Không** dùng
   "Database Webhooks" của Dashboard: payload của nó không mang `auth.uid()` nên không
   phân biệt được HLV làm hộ và không chặn được seed — xem spec §2. Hàm `socchat_post()`
@@ -653,5 +707,5 @@ git commit -m "docs: đồng bộ spec trigger Socchat với bản cài đặt"
 
 ## Lệch so với spec
 
-- Spec §3 mô tả thân hàm gộp Vault + `http_post` ngay trong `socchat_notify_reg()`. Kế hoạch tách thành `socchat_post(jsonb)` dùng chung cho cả ba hàm trigger, để URL chỉ xuất hiện một lần. **Kéo theo một yêu cầu bảo mật mới spec chưa có:** phải `revoke` hàm đó khỏi `anon`/`authenticated`, vì PostgREST phơi nó thành RPC. Nếu Task 1 đổi hướng này thì phải cập nhật spec §3 và §6 ở Task 4.
+- Spec §3 mô tả thân hàm gộp Vault + `http_post` ngay trong `socchat_notify_reg()`. Kế hoạch tách thành `socchat_post(jsonb)` dùng chung cho cả bốn hàm trigger, để URL chỉ xuất hiện một lần. **Kéo theo một yêu cầu bảo mật mới spec chưa có:** phải `revoke` hàm đó khỏi `anon`/`authenticated`, vì PostgREST phơi nó thành RPC. Nếu Task 1 đổi hướng này thì phải cập nhật spec §3 và §6 ở Task 4.
 - Spec §8 bước 9–10 (lưu không đổi gì, chạy lại seed) nay kiểm được **tự động** ở Task 1 Step 3 khi có Docker, không phải chờ nghiệm thu tay.
