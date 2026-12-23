@@ -1,9 +1,9 @@
-import { MVP_POINTS, MATCH_POINTS, TEAM, SCHEDULE } from "../config.js";
+import { MATCH_POINTS, TEAM, SCHEDULE } from "../config.js";
 import { state } from "../db.js";
 import { ui, bus, avatar, icon, renderSwap, toast } from "../ui.js";
 import { $, $$, esc, monthLabel, dayParts, fmtDate } from "../utils.js";
-import { playerRows, heldCount, months, byName, byRank, record, playerSeries, teamSeries } from "../domain.js";
-import { skeleton, standings, sortDir } from "./shared.js";
+import { playerRows, heldCount, months, byName, byRank, record, teamFeats, playerSeries, teamSeries } from "../domain.js";
+import { STATS, statTile, POINTS_RULE, skeleton, standings, sortDir } from "./shared.js";
 import { lineChart } from "./chart.js";
 
 const COLS = [["rate", "Ra sân", "calendar"], ["gp", "Trận", "pitch"], ["g", "Bàn", "ball"], ["a", "KT", "boot"], ["og", "PL", "ball"], ["mvp", "MVP", "star"], ["pts", "Điểm", "chart"]];
@@ -62,6 +62,7 @@ export function renderStats() {
   if (!state.loaded) return skeleton();
   const m = ui.month, held = heldCount(m), key = ui.sortKey, rev = ui.sortRev;
   const rows = playerRows(m).map(p => ({ ...p, rate: held ? p.played / held : 0 }));
+  const feats = teamFeats(m);
   // phản lưới: ít hơn xếp trên
   rows.sort((a, b) => key === "name" ? byName(a, b) : (key === "og" ? a.og - b.og : b[key] - a[key]) || byRank(a, b));
   // Hạng và màu tính theo thứ tự chuẩn rồi mới đảo: xếp ngược thì hạng nhất nằm cuối bảng
@@ -76,6 +77,7 @@ export function renderStats() {
       ${months().map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${monthLabel(x)}</option>`).join("")}</select></div>
   <div class="section-title"><h2>Bảng điểm đối đầu</h2><span class="mute sm">Thắng +${MATCH_POINTS.W}đ · Hoà +${MATCH_POINTS.D}đ · Thua +${MATCH_POINTS.L}đ</span></div>
   <div class="card table-card st-tables">${standings(record(m), ui.teamSort, ui.teamRev)}</div>
+  <div class="tiles two">${["ht", "cs"].map(k => statTile(k, STATS[k].ic, `${STATS[k].label} toàn đội`, `<i>×</i>${feats[k]}`, !feats[k])).join("")}</div>
   ${chartPanel("team", "biểu đồ 2 đội", () => teamChart(m))}
   <div class="section-title"><h2>Cầu thủ</h2><span class="mute sm">Bấm tiêu đề để xếp, bấm lại để đảo</span></div>
   <div class="card table-card st-tables"><div class="tbl-wrap players-wrap"><table class="tbl players-tbl sort-tbl">
@@ -87,7 +89,7 @@ export function renderStats() {
       ${COLS.map(([k]) => `<td class="${cls(p, k)}">${cell(p, k)}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div></div>
   ${chartPanel("player", "biểu đồ điểm cầu thủ", () => playerChart(rows, m))}
-  <p class="mute sm" style="margin-top:10px">Điểm = bàn ×${MVP_POINTS.g} + kiến tạo ×${MVP_POINTS.a} + phản lưới ×${MVP_POINTS.og}. MVP mỗi trận là người có điểm cao nhất trận đó.
+  <p class="mute sm" style="margin-top:10px">Cách tính điểm: ${POINTS_RULE}. MVP mỗi trận là người có điểm cao nhất trận đó.
     Số liệu "Toàn bộ" đã gồm phần điều chỉnh tay.</p>`;
 }
 

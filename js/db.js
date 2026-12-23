@@ -72,7 +72,7 @@ export const setEventResult = (k, us, them, note, pl, msg) => run(msg,
   [
     { op: "ensureEvent", date: k },
     { op: "setEvent", date: k, fields: { us: us === null ? null : us, them: us === null ? null : them, note: note || null } },
-    { op: "setEventPlayers", date: k, rows: Object.entries(pl).map(([pid, v]) => ({ date: k, pid, g: v.g, a: v.a, og: v.og })) },
+    { op: "setEventPlayers", date: k, rows: Object.entries(pl).map(([pid, v]) => ({ date: k, pid, g: v.g, a: v.a, og: v.og, pos: v.pos || null })) },
   ]);
 
 /* ===== Đội hình ===== */

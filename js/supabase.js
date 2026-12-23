@@ -356,8 +356,12 @@ const RUN = {
   setRegistration: o => upsert("registrations", [{ date: o.date, pid: o.pid, status: o.status, t: o.t }], "date,pid"),
   delRegistration: o => del("registrations", `date=eq.${o.date}&pid=eq.${o.pid}`),
   setEventPlayers: async o => {
+    // Chưa chạy 08_event_player_pos.sql thì chưa có cột pos: phải biết TRƯỚC khi xoá, nếu
+    // không insert lỗi sẽ làm mất danh sách ra sân của trận.
+    const hasPos = await rest("event_players?select=pos&limit=1").then(() => true, e => { if (e.code === "42703") return false; throw e; });
+    const rows = hasPos ? o.rows : o.rows.map(({ pos, ...r }) => r);
     await del("event_players", `date=eq.${o.date}`);
-    if (o.rows.length) await ins("event_players", o.rows);
+    if (rows.length) await ins("event_players", rows);
   },
   setSlot: o => upsert("lineups", [{ date: o.date, slot: o.slot, pid: o.pid }], "date,slot"),
   delSlot: o => del("lineups", `date=eq.${o.date}&slot=eq.${o.slot}`),

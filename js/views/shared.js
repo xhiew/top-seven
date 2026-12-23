@@ -1,4 +1,4 @@
-import { SCHEDULE, TEAM } from "../config.js";
+import { SCHEDULE, TEAM, PLAYER_POINTS as PP, MAX_MATCH_POINTS } from "../config.js";
 import { user } from "../auth.js";
 import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
 import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
@@ -13,7 +13,13 @@ export const STATS = {
   a: { ic: "boot", label: "Kiến tạo" },
   mvp: { ic: "star", label: "MVP" },
   og: { ic: "ball", label: "Phản lưới" },
+  ht: { ic: "flame", label: "Hattrick" },
+  cs: { ic: "shield", label: "Sạch lưới" },
 };
+export const statTile = (k, ic, label, val, off) => `<div class="tile st-${k} ${off ? "zero" : ""}"><span class="st-ic">${icon(ic, 22)}</span><b>${val}</b><span>${label}</span></div>`;
+
+const signed = x => (x > 0 ? `+${x}` : x);
+export const POINTS_RULE = `ra sân ${signed(PP.app)} (thủ môn, hậu vệ ${signed(PP.appBack)}), bàn ${signed(PP.g)}, kiến tạo ${signed(PP.a)}, phản lưới ${signed(PP.og)}, giữ sạch lưới ${signed(PP.cs)} cho thủ môn và hậu vệ. Tối đa ${MAX_MATCH_POINTS} điểm mỗi trận`;
 
 // Chiều của cột đang xếp, cho aria-sort và mũi tên. asc = cột mặc định xếp ít hơn lên trên
 export const sortDir = (asc, rev) => asc !== rev ? "ascending" : "descending";
@@ -37,7 +43,6 @@ export const formDots = form => form.length
   ? form.map(f => `<span class="fd res-${f.res}" title="${fmtShort(f.k)}">${RES_LETTER[f.res]}</span>`).join("")
   : `<span class="mute sm">Chưa có trận</span>`;
 
-const signed = x => (x > 0 ? `+${x}` : x);
 // [khoá, nhãn, icon, tên đầy đủ, class]
 const TEAM_COLS = [["p", "Tr", "pitch", "Số trận", ""], ["w", "T", "trophy", "Thắng", ""], ["d", "H", "equal", "Hoà", ""], ["l", "B", "x", "Bại", ""],
   ["gf", "BT-BB", "ball", "Bàn thắng - bàn bại", "hide-sm"], ["gd", "HS", "diff", "Hiệu số", ""], ["pts", "Điểm", "chart", "Điểm", ""]];

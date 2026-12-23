@@ -1,11 +1,11 @@
 // Chi tiết buổi đá, đăng ký, nhập kết quả
-import { SCHEDULE, REGISTRATION, TEAM, MVP_POINTS } from "../config.js";
+import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
 import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult, flush, pendingCount, tgNotify, zaloNotify } from "../db.js";
 import { isAdmin, myPid } from "../auth.js";
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus, busyBtn } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
-import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, mvpScore, byNameId, STAT_KEYS } from "../domain.js";
-import { statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
+import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, matchPoints, matchPos, keptClean, byNameId, STAT_KEYS } from "../domain.js";
+import { POINTS_RULE, statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
 import { openLogin } from "./account.js";
 
 const pos = id => state.data.players[id]?.pos;
@@ -76,11 +76,12 @@ function resultDetail(k) {
   const e = evt(k), pl = Object.entries(e.pl || {}).filter(([id]) => state.data.players[id]);
   const mvps = mvpOf(e);
   const list = s => pl.filter(([, x]) => +x[s] > 0).map(([id, x]) => `${pname(id)}${x[s] > 1 ? ` <span class="times">×${x[s]}</span>` : ""}`).join(", ");
-  const items = [["ball", "Ghi bàn", "g", "#e11d48"], ["target", "Kiến tạo", "a", "#2563eb"], ["undo", "Phản lưới", "og", "#64748b"]]
-    .map(([ic, t, s, c]) => { const v = list(s); return v ? `<div class="li"><span class="lic" style="color:${c};background:${c}1a">${icon(ic, 16)}</span><div class="grow"><span class="mute sm">${t}</span><div>${v}</div></div></div>` : ""; })
+  const clean = pl.filter(([id]) => keptClean(e, id)).map(([id]) => pname(id)).join(", ");
+  const items = [["ball", "Ghi bàn", "g", "#e11d48"], ["target", "Kiến tạo", "a", "#2563eb"], ["undo", "Phản lưới", "og", "#64748b"], ["shield", "Giữ sạch lưới", "cs", "#16a34a"]]
+    .map(([ic, t, s, c]) => { const v = s === "cs" ? clean : list(s); return v ? `<div class="li"><span class="lic" style="color:${c};background:${c}1a">${icon(ic, 16)}</span><div class="grow"><span class="mute sm">${t}</span><div>${v}</div></div></div>` : ""; })
     .join("");
   const mvpRow = mvps.length ? `<div class="li mvp-row"><span class="lic" style="color:#ca8a04;background:#eab3081f">${icon("star", 16)}</span>
-    <div class="grow"><span class="mute sm">MVP${mvps.length > 1 ? " (đồng hạng)" : ""} · ${mvpScore(e.pl[mvps[0]])} điểm</span><div><b>${mvps.map(pname).join(", ")}</b></div></div></div>` : "";
+    <div class="grow"><span class="mute sm">MVP${mvps.length > 1 ? " (đồng hạng)" : ""} · ${matchPoints(e, mvps[0])} điểm</span><div><b>${mvps.map(pname).join(", ")}</b></div></div></div>` : "";
   return `<div class="sheet-section"><h4>Diễn biến</h4>${mvpRow || items ? `<div class="list">${mvpRow}${items}</div>` : `<div class="card empty">Chưa nhập chi tiết.</div>`}</div>
     <div class="sheet-section"><h4><span>Ra sân</span><span>${pl.length}</span></h4>
       ${pl.length ? `<div class="pills">${pl.map(([id]) => `<span class="pill">${avatar(id, 24)}${pname(id)}</span>`).join("")}</div>` : `<div class="card empty">Chưa điểm danh.</div>`}</div>`;
@@ -107,7 +108,7 @@ function resultSheet(k) {
           ${n(`g_${id}`, x?.g)}${n(`a_${id}`, x?.a)}${n(`og_${id}`, x?.og)}</div>`; }).join("")}
       </div>
       <p class="mute sm">PL = phản lưới nhà. Nhập số bàn/kiến tạo sẽ tự tick ra sân.<br>
-        MVP tự tính: bàn ×${MVP_POINTS.g}, kiến tạo ×${MVP_POINTS.a}, phản lưới ×${MVP_POINTS.og}.</p>
+        Điểm và MVP tự tính: ${POINTS_RULE}.</p>
     </div>
     <div class="sheet-section"><label class="field">Ghi chú<input name="note" maxlength="120" value="${esc(e.note || "")}" placeholder="VD: mưa to, thiếu người…"></label></div>
     <div class="sheet-actions sticky"><button class="btn primary block" type="submit">Lưu kết quả</button></div>
@@ -228,7 +229,7 @@ export const forms = {
     const pl = {};
     for (const id of Object.keys(state.data.players)) {
       const x = Object.fromEntries(STAT_KEYS.map(s => [s, clamp(fd.get(`${s}_${id}`), 20)]));
-      if (fd.get(`pl_${id}`) || STAT_KEYS.some(s => x[s])) pl[id] = x;
+      if (fd.get(`pl_${id}`) || STAT_KEYS.some(s => x[s])) pl[id] = { ...x, pos: matchPos(evt(k), id) };   // giữ vị trí đã chốt, người mới lấy theo hồ sơ
     }
     const note = String(fd.get("note") || "").trim().slice(0, 120);
     // us === "" nghĩa là chưa đá → truyền null để ghi NULL, không được ghi 0

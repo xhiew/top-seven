@@ -1,5 +1,5 @@
 // Nghiệp vụ: lịch, đăng ký, kết quả, thống kê, MVP, đội hình
-import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, MVP_POINTS, MATCH_POINTS } from "./config.js";
+import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, PLAYER_POINTS, BACK_LINE, MAX_MATCH_POINTS, HATTRICK, MATCH_POINTS } from "./config.js";
 import { state } from "./db.js";
 import { dateKey, fromKey, addDays } from "./utils.js";
 
@@ -84,15 +84,32 @@ export function regPosition(k, pid) {
   return i >= 0 ? { list: "waitlist", i } : null;
 }
 
-/* ===== MVP tự tính theo điểm ===== */
-export const mvpScore = x => STAT_KEYS.reduce((s, k) => s + MVP_POINTS[k] * (+x?.[k] || 0), 0);
+/* ===== Điểm cầu thủ & MVP ===== */
+// Vị trí được chốt vào từng trận lúc nhập kết quả (x.pos), nên đổi vị trí trong hồ sơ không
+// làm đổi điểm trận cũ. Trận chưa có vị trí chốt thì tạm lấy theo hồ sơ.
+export const matchPos = (e, pid) => e.pl?.[pid]?.pos || D().players[pid]?.pos || "—";
+const isBack = (e, pid) => BACK_LINE.includes(matchPos(e, pid));
+const appPoints = (e, pid) => isBack(e, pid) ? PLAYER_POINTS.appBack : PLAYER_POINTS.app;
+const statPoints = x => STAT_KEYS.reduce((s, k) => s + PLAYER_POINTS[k] * (+x?.[k] || 0), 0);
+export const cleanSheet = e => hasScore(e) && e.them === 0;
+export const keptClean = (e, pid) => !!e.pl?.[pid] && isBack(e, pid) && cleanSheet(e);
+const isHattrick = x => (+x?.g || 0) >= HATTRICK;
+// Điểm của 1 người trong 1 trận; không ra sân thì 0
+export function matchPoints(e, pid) {
+  const x = e.pl?.[pid];
+  if (!x) return 0;
+  return Math.min(MAX_MATCH_POINTS, appPoints(e, pid) + statPoints(x) + (keptClean(e, pid) ? PLAYER_POINTS.cs : 0));
+}
+// Phần điều chỉnh tay không thuộc trận nào nên không áp trần, không có sạch lưới,
+// và mỗi trận cộng tay chỉ tính mức ra sân thường (không phụ thuộc vị trí)
+const adjPoints = pid => { const p = D().players[pid] || {}; return (+p.gp || 0) * PLAYER_POINTS.app + statPoints(p); };
 // Điểm cao nhất; hoà điểm → nhiều bàn hơn → nhiều kiến tạo hơn; vẫn hoà → đồng MVP
 export function mvpOf(e) {
   if (e.cancelled) return [];
   const cands = Object.entries(e.pl || {})
     .filter(([id]) => D().players[id])
-    .map(([id, x]) => ({ id, s: mvpScore(x), g: +x.g || 0, a: +x.a || 0 }))
-    .filter(c => c.s > 0);
+    .map(([id, x]) => ({ id, s: matchPoints(e, id), g: +x.g || 0, a: +x.a || 0 }))
+    .filter(c => c.s > appPoints(e, c.id));   // chỉ có điểm ra sân thì chưa đủ làm MVP
   if (!cands.length) return [];
   cands.sort((x, y) => y.s - x.s || y.g - x.g || y.a - x.a);
   const top = cands[0];
@@ -105,19 +122,35 @@ const isHeld = e => hasScore(e) || Object.keys(e.pl || {}).length > 0;
 
 // played = số trận ra sân thực tế; gp/g/a/og "Toàn bộ" cộng thêm phần điều chỉnh tay
 export function statsFor(pid, month = "") {
-  const p = D().players[pid] || {}, o = { gp: 0, g: 0, a: 0, og: 0, mvp: 0, played: 0, pts: 0 };
+  const p = D().players[pid] || {}, o = { gp: 0, g: 0, a: 0, og: 0, mvp: 0, ht: 0, cs: 0, played: 0, pts: 0 };
   for (const [k, e] of activeEvents()) {
     if (month && !k.startsWith(month)) continue;
     const x = e.pl?.[pid];
-    if (x) { o.played++; for (const s of STAT_KEYS) o[s] += +x[s] || 0; }
+    if (x) {
+      o.played++;
+      for (const s of STAT_KEYS) o[s] += +x[s] || 0;
+      if (isHattrick(x)) o.ht++;
+      if (keptClean(e, pid)) o.cs++;
+      o.pts += matchPoints(e, pid);
+    }
     if (mvpOf(e).includes(pid)) o.mvp++;
   }
   o.gp = o.played;
-  if (!month) for (const s of ["gp", ...STAT_KEYS]) o[s] += +p[s] || 0;
-  o.pts = mvpScore(o);
+  if (!month) {
+    for (const s of ["gp", ...STAT_KEYS]) o[s] += +p[s] || 0;
+    o.pts += adjPoints(pid);
+  }
   return o;
 }
 export const heldCount = (month = "") => activeEvents().filter(([k, e]) => (!month || k.startsWith(month)) && isHeld(e)).length;
+// Cả đội: tổng số hattrick của mọi cầu thủ và số trận không thủng lưới
+export function teamFeats(month = "") {
+  const evs = activeEvents().filter(([k]) => !month || k.startsWith(month)).map(([, e]) => e);
+  return {
+    ht: evs.reduce((n, e) => n + Object.entries(e.pl || {}).filter(([id, x]) => D().players[id] && isHattrick(x)).length, 0),
+    cs: evs.filter(cleanSheet).length,
+  };
+}
 export const playerRows = (month = "") => Object.entries(D().players).map(([id, p]) => ({ id, ...p, ...statsFor(id, month) }));
 // Bằng nhau thì xét lần lượt: điểm → MVP → bàn → kiến tạo → số trận → tên
 const RANK = ["pts", "mvp", "g", "a", "gp"];
@@ -153,8 +186,8 @@ export function playerSeries(month = "") {
   return {
     dates: evs.map(([k]) => k),
     // "Toàn bộ" xuất phát từ phần điều chỉnh tay (nếu có), giống statsFor()
-    values: Object.fromEntries(Object.entries(D().players).map(([id, p]) =>
-      [id, cumulate(month ? 0 : mvpScore(p), evs.map(([, e]) => mvpScore(e.pl?.[id])))])),
+    values: Object.fromEntries(Object.keys(D().players).map(id =>
+      [id, cumulate(month ? 0 : adjPoints(id), evs.map(([, e]) => matchPoints(e, id)))])),
   };
 }
 export function teamSeries(month = "") {

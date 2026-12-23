@@ -513,11 +513,13 @@ svg.cf-stat { color: var(--k); }
 .profile-head .ph-act { margin-top: 8px; }
 .shirt-no { flex: none; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.04em; color: color-mix(in srgb, var(--bn-ink) 45%, transparent); }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tiles.four { grid-template-columns: repeat(4, 1fr); }
+.tiles.two { grid-template-columns: repeat(2, 1fr); margin-top: 10px; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; }
 .tile b { display: block; font-size: 22px; font-weight: 800; }
 .tile span { font-size: 12px; color: var(--mute); }
 /* Chỉ số cầu thủ: --k là màu riêng của từng loại, dùng cho cả ô lớn lẫn chip nhỏ */
-.st-gp { --k: var(--win); } .st-g { --k: var(--brand); } .st-a { --k: #0891b2; } .st-mvp { --k: #eab308; } .st-og { --k: var(--loss); } .st-rate { --k: var(--tab-stats); }
+.st-gp { --k: var(--win); } .st-g { --k: var(--brand); } .st-a { --k: #0891b2; } .st-mvp { --k: #eab308; } .st-og { --k: var(--loss); } .st-rate { --k: var(--tab-stats); } .st-ht { --k: #ea580c; } .st-cs { --k: var(--win); }
 .tile .st-ic { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 6px; border-radius: 50%; color: var(--k); background: color-mix(in srgb, var(--k) 14%, transparent); }
 .tile b i, .st-chip b i { font-style: normal; font-weight: 600; font-size: .75em; margin-right: 1px; opacity: .6; }
 .tile.zero .st-ic, .tile.zero b { opacity: .4; }

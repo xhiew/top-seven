@@ -55,7 +55,7 @@ export function toState(t) {
     (evt(r.date).reg ??= {})[r.pid] = { s: r.status, t: num(r.t) };   // t là epochMs
   }
   for (const r of t.event_players || []) {
-    (evt(r.date).pl ??= {})[r.pid] = { g: num(r.g), a: num(r.a), og: num(r.og) };
+    (evt(r.date).pl ??= {})[r.pid] = { g: num(r.g), a: num(r.a), og: num(r.og), ...(r.pos ? { pos: r.pos } : {}) };
   }
   for (const r of t.lineups || []) {
     if (!r.pid) continue;

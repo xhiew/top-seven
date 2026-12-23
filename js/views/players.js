@@ -7,7 +7,7 @@ import { esc, uid, fmtShort, fromKey } from "../utils.js";
 import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId } from "../domain.js";
 import { cachedShades, loadShades, shadesOfHex } from "../avatar-color.js";
 import { openCard, floatVars } from "./cards.js";
-import { STATS, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
+import { STATS, statTile, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
 
 export function renderPlayers() {
   if (!state.loaded) return skeleton();
@@ -29,7 +29,6 @@ export function renderPlayers() {
 }
 
 const times = n => `<i>×</i>${n}`;
-const statTile = (k, ic, label, val, off) => `<div class="tile st-${k} ${off ? "zero" : ""}"><span class="st-ic">${icon(ic, 22)}</span><b>${val}</b><span>${label}</span></div>`;
 const statChips = x => {
   const on = ["g", "a", "og", "mvp"].filter(k => x[k]);
   return on.length ? `<span class="st-chips">${on.map(k => `<span class="st-chip st-${k}" title="${STATS[k].label}" aria-label="${STATS[k].label} ${x[k]}">${icon(STATS[k].ic, 14)}${k === "mvp" ? "MVP" : `<b>${times(x[k])}</b>`}</span>`).join("")}</span>` : `<span class="mute sm">Ra sân</span>`;
@@ -69,7 +68,7 @@ function profileSheet(id) {
           ${id === myPid() ? `<span class="me-tag">Bạn</span>` : ""}</div>` : ""}</div>
       ${p.no ? `<span class="shirt-no" aria-label="Số áo ${esc(p.no)}">${esc(p.no)}</span>` : ""}
     </div>
-    <div class="tiles">${Object.entries(STATS).map(([k, { ic, label }]) => statTile(k, ic, label, times(s[k]), !s[k])).join("")}
+    <div class="tiles four">${Object.entries(STATS).map(([k, { ic, label }]) => statTile(k, ic, label, times(s[k]), !s[k])).join("")}
       ${statTile("rate", "calendar", "Tỉ lệ ra sân", held ? `${Math.round(s.played / held * 100)}%` : "—", !s.played)}</div>
     ${ms.length ? `<div class="sheet-section"><h4>Bàn thắng + kiến tạo theo tháng</h4><div class="card"><div class="bars">
       ${ms.map(m => `<div class="b"><span>${byM[m]}</span><i style="height:${byM[m] / maxV * 100}%"></i><span>T${+m.slice(5)}</span></div>`).join("")}
