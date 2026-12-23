@@ -81,7 +81,8 @@ export const PIN_LEN = BACKEND === "supabase" ? 6 : 4;
 // Bot Telegram nhắc lịch & đăng ký. Chỉ username công khai của bot — BOT_TOKEN nằm
 // trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
 // Lịch/giới hạn đăng ký ở trên có BẢN SAO trong supabase/functions/telegram/index.ts
-// VÀ supabase/functions/zalo/index.ts: đổi lịch là phải sửa CẢ BA chỗ.
+// supabase/functions/zalo/index.ts VÀ supabase/functions/socchat/index.ts:
+// đổi lịch là phải sửa CẢ BỐN chỗ.
 export const TELEGRAM = { bot: "ios_ipay_fc_bot" };
 
 // Bot Zalo. ZALO_BOT_TOKEN nằm trong Secrets của Edge Function, KHÔNG bao giờ vào repo.
