@@ -957,6 +957,9 @@ button.li:hover { background: var(--surface-2); }
 .lu-bench { margin: 16px 0 8px; }
 .lu-bench h4 { font-size: 14px; }
 .lu-side p { margin: 0; }
+.bench.lu-played { grid-template-columns: 1fr; margin-top: 12px; }
+.lu-played i { display: inline-flex; align-items: center; gap: 3px; font-style: normal; font-size: 13px; font-weight: 700; color: var(--k); }
+.lineup-layout > .card.empty { align-self: start; }
 .bench { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .bench button { display: flex; align-items: center; gap: 9px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-left: 4px solid var(--rc, var(--line)); border-radius: 13px; background: none; font-size: 13px; font-weight: 700; text-align: left; cursor: pointer; }
 .bench button:hover { background: var(--surface-2); }

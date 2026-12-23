@@ -4,7 +4,7 @@ import { state, setFormation as dbSetFormation, assignSlot as dbAssignSlot, setL
 import { isAdmin } from "../auth.js";
 import { ui, renderSwap, icon, avatar, avatarUrl, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
 import { esc, fmtDate, fmtShort, dayParts } from "../utils.js";
-import { nextDate, upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId, hasScore, result, mvpOf } from "../domain.js";
+import { upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId, hasScore, result, mvpOf } from "../domain.js";
 import { STATS, crest, skeleton } from "./shared.js";
 
 const COLORS = ["#2563eb", "#e11d48", "#16a34a", "#ea580c"];
@@ -17,7 +17,7 @@ const mini = f => `<svg viewBox="0 0 44 54" aria-hidden="true"><rect x="1" y="1"
 
 function dateChip(d, on) {
   const e = evt(d), dp = dayParts(d), res = result(e);
-  const note = e.cancelled ? "Huỷ" : res ? `${e.us}-${e.them}` : `${regLists(d).confirmed.length}/${REGISTRATION.maxPlayers}`;
+  const note = res ? `${e.us}-${e.them}` : `${regLists(d).confirmed.length}/${REGISTRATION.maxPlayers}`;
   return `<button class="dchip ${on ? "on" : ""}" data-act="lineupDate" data-k="${d}" aria-pressed="${on}"><span>${dp.wd}</span><b>${dp.day}/${dp.mm}</b><i class="${res ? `res-${res}` : ""}">${note}</i></button>`;
 }
 
@@ -32,42 +32,68 @@ function slotBtn(k, e, s, i, admin, mvps) {
     ${tok}<span class="nm">${p ? esc(p.name) : s.role}</span>${marks ? `<span class="marks">${marks}</span>` : ""}</button>`;
 }
 
+// Lịch sử: chỉ những buổi đã qua có dữ liệu để xem lại, mới nhất trước
+const historyDates = () => pastDates().filter(d => { const e = evt(d); return hasScore(e) || Object.keys(e.pl || {}).length || placedOf(e).length; });
+
+// Người ra sân của trận đã đá, kèm bàn / kiến tạo / MVP
+function playedCard(e, mvps) {
+  const pl = Object.entries(e.pl || {}).filter(([id]) => state.data.players[id]).sort(([a], [b]) => byNameId(a, b));
+  const marks = (id, x) => [...["g", "a"].filter(t => +x[t] > 0).map(t => `<i class="st-${t}" title="${STATS[t].label}">${icon(STATS[t].ic, 13)}${+x[t]}</i>`),
+    mvps.includes(id) ? `<i class="st-mvp" title="MVP">${icon("star", 13)}</i>` : ""].join("");
+  return `<section class="card">
+    <div class="row between"><h3>Ra sân</h3><span class="mute sm">${pl.length} người</span></div>
+    ${pl.length ? `<div class="bench lu-played">${pl.map(([id, x]) => `<button class="r-${state.data.players[id].pos}" data-act="openPlayer" data-id="${id}">${avatar(id, 32)}<span class="grow ellipsis">${pname(id)}</span>${marks(id, x)}</button>`).join("")}</div>`
+      : `<p class="mute sm">Chưa điểm danh trận này.</p>`}
+  </section>`;
+}
+
 export function renderLineup() {
   if (!state.loaded) return skeleton();
-  const k = ui.lineupDate || nextDate();
-  const dates = [...new Set([...pastDates().slice(0, 4), ...upcomingDates(3), k])].sort();
-  const e = evt(k), f = formationOf(e), ss = slots(f), admin = isAdmin(), mvps = mvpOf(e);
+  const next = upcomingDates(3), history = historyDates();
+  const k = ui.lineupDate && !evt(ui.lineupDate).cancelled ? ui.lineupDate : next[0];
+  const past = pastDates().includes(k);
+  const dates = past ? [...new Set([...history, k])].sort().reverse() : [...new Set([...next, k])].sort();
+  // Trận đã qua mặc định chỉ xem, HLV bấm "Sửa đội hình" mới sửa được để khỏi lỡ tay đổi lịch sử
+  const admin = isAdmin(), edit = admin && (!past || ui.lineupEdit === k);
+  const e = evt(k), f = formationOf(e), ss = slots(f), mvps = mvpOf(e);
   const placed = new Set(placedOf(e).map(([, id]) => id)), conf = regLists(k).confirmed.map(x => x.id);
   const bench = conf.filter(id => !placed.has(id)), n = ss.filter((_, i) => state.data.players[e.lu?.s?.[i]]).length;
   const pos = id => state.data.players[id]?.pos;
 
-  return `<div class="page-head"><div><h1>Đội hình</h1><p>${fmtDate(k)} · vs ${esc(SCHEDULE.opponent)}</p></div></div>
-  <div class="date-chips">${dates.map(d => dateChip(d, d === k)).join("")}</div>
-  <div class="lineup-layout">
-    <div class="pitch">
+  const pitch = past && !n && !edit ? `<div class="card empty">Trận này không lưu đội hình.</div>` : `<div class="pitch">
       <div class="p-hud">
         <div class="ph-side">${crest("us")}<span>Sơ đồ<b>${f}</b></span></div>
-        <div class="ph-mid">${hasScore(e) ? `<b>${e.us} - ${e.them}</b><span>Kết quả</span>` : `<b>${SCHEDULE.time}</b><span>${fmtShort(k)}</span>`}</div>
+        <div class="ph-mid">${hasScore(e) ? `<b>${e.us} - ${e.them}</b><span>Kết quả</span>` : `<b>${SCHEDULE.time}</b><span>${past ? "Chờ kết quả" : fmtShort(k)}</span>`}</div>
         <div class="ph-side r"><span>Đã xếp<b>${n}/${ss.length}</b></span>${crest("them")}</div>
       </div>
-      ${ss.map((s, i) => slotBtn(k, e, s, i, admin, mvps)).join("")}
-    </div>
-    <aside class="lu-side">
-      ${admin ? `<section class="card lu-form"><h3>Sơ đồ chiến thuật</h3>
+      ${ss.map((s, i) => slotBtn(k, e, s, i, edit, mvps)).join("")}
+    </div>`;
+  const editor = edit ? `<section class="card lu-form"><h3>Sơ đồ chiến thuật</h3>
         <div class="forms">${Object.keys(FORMATIONS).map(x => `<button class="${x === f ? "on" : ""}" data-act="setFormation" data-k="${k}" data-f="${x}" aria-pressed="${x === f}">${mini(x)}<b>${x}</b></button>`).join("")}</div>
         <div class="two"><button class="btn" data-act="autoLineup" data-k="${k}">${icon("wand", 18)} Tự xếp</button>
-          <button class="btn danger-ghost" data-act="clearLineup" data-k="${k}">${icon("trash", 18)} Xoá hết</button></div></section>` : ""}
-      <section class="card">
+          <button class="btn danger-ghost" data-act="clearLineup" data-k="${k}">${icon("trash", 18)} Xoá hết</button></div></section>` : "";
+  const force = `<section class="card">
         <div class="row between"><h3>Lực lượng</h3><span class="mute sm">${conf.length}/${REGISTRATION.maxPlayers} đã chốt</span></div>
         <div class="force">${Object.keys(POSITIONS).map(r => { const c = conf.filter(id => pos(id) === r).length; return `<div class="r-${r} ${c ? "" : "zero"}"><b>${c}</b><span>${POSITIONS[r]}</span></div>`; }).join("")}</div>
         <div class="row between lu-bench"><h4>Dự bị</h4><span class="mute sm">${bench.length} người</span></div>
         ${bench.length ? `<div class="bench">${bench.map(id => `<button class="r-${pos(id)}" title="${POSITIONS[pos(id)] || "Chưa chọn vị trí"}" data-act="openPlayer" data-id="${id}">${avatar(id, 32)}<span class="ellipsis">${pname(id)}</span></button>`).join("")}</div>`
           : `<p class="mute sm">${conf.length ? "Tất cả người đã chốt đều đã được xếp vào sân." : "Người đã chốt đăng ký nhưng chưa được xếp vào sân sẽ hiện ở đây."}</p>`}
-      </section>
+      </section>`;
+  const share = `<button class="btn ${past ? "" : "primary"}" data-act="exportLineup" data-k="${k}">${icon("share", 18)} Xuất ảnh</button>`;
+
+  return `<div class="page-head"><div><h1>Đội hình</h1><p>${fmtDate(k)} · vs ${esc(SCHEDULE.opponent)}</p></div>
+    <div class="seg"><button class="${past ? "" : "on"}" data-act="lineupTab" data-v="next">Sắp tới</button><button class="${past ? "on" : ""}" data-act="lineupTab" data-v="past" ${history.length || past ? "" : "disabled"}>Lịch sử (${history.length})</button></div></div>
+  <div class="date-chips">${dates.map(d => dateChip(d, d === k)).join("")}</div>
+  <div class="lineup-layout">
+    ${pitch}
+    <aside class="lu-side">
+      ${editor}
+      ${past ? playedCard(e, mvps) : force}
       <div class="two lu-act">
-        <button class="btn primary" data-act="exportLineup" data-k="${k}">${icon("share", 18)} Xuất ảnh</button>
-        <button class="btn" data-act="splitTeams" data-k="${k}">${icon("shuffle", 18)} Chia đội tập</button>
+        ${past ? `<button class="btn primary" data-act="openEvent" data-k="${k}">${icon("calendar", 18)} Chi tiết trận</button>${n ? share : ""}`
+          : `${share}<button class="btn" data-act="splitTeams" data-k="${k}">${icon("shuffle", 18)} Chia đội tập</button>`}
       </div>
+      ${past && admin ? `<button class="btn block" data-act="editLineup" data-k="${k}">${icon(edit ? "check" : "edit", 18)} ${edit ? "Xong" : "Sửa đội hình"}</button>` : ""}
     </aside>
   </div>`;
 }
@@ -223,7 +249,23 @@ async function exportImage(k) {
 }
 
 export const actions = {
-  lineupDate({ k }) { ui.lineupDate = k; renderSwap(".lineup-layout", ".dchip.on"); },
+  lineupDate({ k }) {
+    ui.lineupDate = k;
+    ui.lineupEdit = null;
+    renderSwap(".lineup-layout", ".dchip.on");
+    // Lịch sử dài thì render lại đưa dải ngày về đầu, kéo lại tới ngày đang chọn
+    document.querySelector(".dchip.on")?.scrollIntoView({ inline: "center", block: "nearest" });
+  },
+  lineupTab({ v }) {
+    ui.lineupDate = v === "past" ? historyDates()[0] : null;
+    ui.lineupEdit = null;
+    renderSwap(".lineup-layout", ".seg button.on");
+  },
+  editLineup({ k }) {
+    if (!isAdmin()) return;
+    ui.lineupEdit = ui.lineupEdit === k ? null : k;
+    renderSwap(".lineup-layout");
+  },
   setFormation({ k, f }) {
     if (!isAdmin() || formationOf(evt(k)) === f) return;
     glide(() => write(dbSetFormation(k, f, `Đổi sơ đồ ${f} cho ${k}`)));
