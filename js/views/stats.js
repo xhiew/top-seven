@@ -1,8 +1,8 @@
 import { MATCH_POINTS, TEAM, SCHEDULE } from "../config.js";
 import { state } from "../db.js";
 import { ui, bus, avatar, icon, renderSwap, toast } from "../ui.js";
-import { $, $$, esc, monthLabel, dayParts, fmtDate } from "../utils.js";
-import { playerRows, heldCount, months, byName, byRank, record, teamFeats, playerSeries, teamSeries } from "../domain.js";
+import { $, $$, esc, dayParts, fmtDate } from "../utils.js";
+import { playerRows, heldCount, years, byName, byRank, record, teamFeats, playerSeries, teamSeries } from "../domain.js";
 import { STATS, statTile, pointsRule, skeleton, standings, sortDir } from "./shared.js";
 import { lineChart } from "./chart.js";
 
@@ -60,7 +60,7 @@ function playerChart(rows, m) {
 
 export function renderStats() {
   if (!state.loaded) return skeleton();
-  const m = ui.month, held = heldCount(m), key = ui.sortKey, rev = ui.sortRev;
+  const m = ui.year, held = heldCount(m), key = ui.sortKey, rev = ui.sortRev;
   const rows = playerRows(m).map(p => ({ ...p, rate: held ? p.played / held : 0 }));
   const feats = teamFeats(m);
   // phản lưới: ít hơn xếp trên
@@ -72,9 +72,9 @@ export function renderStats() {
   const cell = (p, k) => k === "rate" ? (held ? `${Math.round(p.rate * 100)}%<i class="rate"><i style="width:${p.rate * 100}%"></i></i>` : "—") : p[k] || 0;
   // Số 0 in mờ để mắt chỉ bắt vào những ô có thành tích
   const cls = (p, k) => `${key === k ? "hl" : ""} ${k === "pts" ? "pts" : ""} ${p[k] ? "" : "nil"}`;
-  return `<div class="page-head"><div><h1>Thống kê</h1><p>${held} trận đã đá${m ? ` trong ${monthLabel(m).toLowerCase()}` : ""}</p></div>
-    <select class="auto" data-change="month"><option value="">Toàn bộ</option>
-      ${months().map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${monthLabel(x)}</option>`).join("")}</select></div>
+  return `<div class="page-head"><div><h1>Thống kê</h1><p>${held} trận đã đá${m ? ` trong năm ${m}` : ""}</p></div>
+    <select class="auto" data-change="year"><option value="">Toàn bộ</option>
+      ${years().map(x => `<option value="${x}" ${x === m ? "selected" : ""}>Năm ${x}</option>`).join("")}</select></div>
   <div class="section-title"><h2>Bảng điểm đối đầu</h2><span class="mute sm">Thắng +${MATCH_POINTS.W}đ · Hoà +${MATCH_POINTS.D}đ · Thua +${MATCH_POINTS.L}đ</span></div>
   <div class="card table-card st-tables">${standings(record(m), ui.teamSort, ui.teamRev)}</div>
   <div class="tiles two">${["ht", "cs"].map(k => statTile(k, STATS[k].ic, `${STATS[k].label} toàn đội`, `<i>×</i>${feats[k]}`, !feats[k])).join("")}</div>
@@ -119,7 +119,7 @@ export const actions = {
     $(card)?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
   },
   toggleLine({ id }) {
-    const pick = [...picks(playerRows(ui.month))], i = pick.indexOf(id), free = pick.indexOf(null);
+    const pick = [...picks(playerRows(ui.year))], i = pick.indexOf(id), free = pick.indexOf(null);
     if (i >= 0) pick[i] = null;
     else if (free >= 0) pick[free] = id;
     else if (pick.length < MAX_LINES) pick.push(id);
@@ -131,5 +131,5 @@ export const actions = {
   resetLines() { ui.chartPick = null; bus.render(); },
 };
 export const changes = {
-  month(el) { ui.month = el.value; bus.render(); },
+  year(el) { ui.year = el.value; bus.render(); },
 };

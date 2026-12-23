@@ -123,10 +123,10 @@ const isHeld = e => hasScore(e) || Object.keys(e.pl || {}).length > 0;
 
 // Chuỗi ra sân liên tiếp: cur = chuỗi hiện tại, best = kỷ lục, runs = độ dài mọi chuỗi đã có. Trận huỷ và trận chưa điểm danh
 // không tính; nằm danh sách chờ mà không được đá thì giữ nguyên chuỗi, vắng kiểu khác là đứt.
-export function streakOf(pid, month = "") {
+export function streakOf(pid, year = "") {
   const runs = [];
   let cur = 0;
-  for (const [k, e] of eventsAsc(month, e => Object.keys(e.pl || {}).length > 0)) {
+  for (const [k, e] of eventsAsc(year, e => Object.keys(e.pl || {}).length > 0)) {
     if (e.pl[pid]) { if (!cur) runs.push(0); runs[runs.length - 1] = ++cur; }
     else if (!regLists(k).waitlist.some(x => x.id === pid)) cur = 0;
   }
@@ -134,10 +134,10 @@ export function streakOf(pid, month = "") {
 }
 
 // played = số trận ra sân thực tế; gp/g/a/og "Toàn bộ" cộng thêm phần điều chỉnh tay
-export function statsFor(pid, month = "") {
+export function statsFor(pid, year = "") {
   const p = D().players[pid] || {}, o = { gp: 0, g: 0, a: 0, og: 0, mvp: 0, ht: 0, cs: 0, played: 0, pts: 0 };
   for (const [k, e] of activeEvents()) {
-    if (month && !k.startsWith(month)) continue;
+    if (year && !k.startsWith(year)) continue;
     const x = e.pl?.[pid];
     if (x) {
       o.played++;
@@ -149,23 +149,23 @@ export function statsFor(pid, month = "") {
     if (mvpOf(e).includes(pid)) o.mvp++;
   }
   o.gp = o.played;
-  if (!month) {
+  if (!year) {
     for (const s of ["gp", ...STAT_KEYS]) o[s] += +p[s] || 0;
     o.pts += adjPoints(pid);
   }
-  ({ cur: o.streak, best: o.bestStreak, runs: o.runs } = streakOf(pid, month));
+  ({ cur: o.streak, best: o.bestStreak, runs: o.runs } = streakOf(pid, year));
   return o;
 }
-export const heldCount = (month = "") => activeEvents().filter(([k, e]) => (!month || k.startsWith(month)) && isHeld(e)).length;
+export const heldCount = (year = "") => activeEvents().filter(([k, e]) => (!year || k.startsWith(year)) && isHeld(e)).length;
 // Cả đội: tổng số hattrick của mọi cầu thủ và số trận không thủng lưới
-export function teamFeats(month = "") {
-  const evs = activeEvents().filter(([k]) => !month || k.startsWith(month)).map(([, e]) => e);
+export function teamFeats(year = "") {
+  const evs = activeEvents().filter(([k]) => !year || k.startsWith(year)).map(([, e]) => e);
   return {
     ht: evs.reduce((n, e) => n + Object.entries(e.pl || {}).filter(([id, x]) => D().players[id] && isHattrick(x)).length, 0),
     cs: evs.filter(cleanSheet).length,
   };
 }
-export const playerRows = (month = "") => Object.entries(D().players).map(([id, p]) => ({ id, ...p, ...statsFor(id, month) }));
+export const playerRows = (year = "") => Object.entries(D().players).map(([id, p]) => ({ id, ...p, ...statsFor(id, year) }));
 // Bằng nhau thì xét lần lượt: điểm → MVP → bàn → kiến tạo → số trận → tên
 const RANK = ["pts", "mvp", "g", "a", "gp"];
 export const byRank = (a, b) => RANK.reduce((d, k) => d || b[k] - a[k], 0) || byName(a, b);
@@ -180,11 +180,11 @@ export const badgesOf = s => BADGES.map(b => {
   const n = all.reduce((t, v) => t + Math.floor(v / b.goal), 0);
   return { ...b, n: b.once ? Math.min(1, n) : n, val: (b.stat === "runs" ? s.streak : all[0]) % b.goal };
 });
-export const months = () => [...new Set(activeEvents().filter(([, e]) => isHeld(e)).map(([k]) => k.slice(0, 7)))].sort().reverse();
+export const years = () => [...new Set(activeEvents().filter(([, e]) => isHeld(e)).map(([k]) => k.slice(0, 4)))].sort().reverse();
 
 // Thành tích đối đầu; pts/oppPts = điểm của đội mình / đối thủ (thắng 3, hoà 1, thua 0)
-export function record(month = "") {
-  const done = activeEvents().filter(([k, e]) => hasScore(e) && (!month || k.startsWith(month))).sort((a, b) => a[0].localeCompare(b[0]));
+export function record(year = "") {
+  const done = activeEvents().filter(([k, e]) => hasScore(e) && (!year || k.startsWith(year))).sort((a, b) => a[0].localeCompare(b[0]));
   const r = { p: done.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
   for (const [, e] of done) {
     r[{ W: "w", D: "d", L: "l" }[result(e)]]++;
@@ -200,21 +200,21 @@ export function record(month = "") {
 /* ===== Biểu đồ: điểm cộng dồn qua từng trận =====
    Phần tử đầu của mỗi dãy là mốc trước trận đầu tiên, nhờ vậy mới có 1 trận cũng vẽ
    được đường. Điểm cuối luôn khớp cột Điểm trong bảng tương ứng. */
-const eventsAsc = (month, test) => activeEvents()
-  .filter(([k, e]) => test(e) && (!month || k.startsWith(month))).sort((a, b) => a[0].localeCompare(b[0]));
+const eventsAsc = (year, test) => activeEvents()
+  .filter(([k, e]) => test(e) && (!year || k.startsWith(year))).sort((a, b) => a[0].localeCompare(b[0]));
 const cumulate = (start, gains) => gains.reduce((r, v) => [...r, r[r.length - 1] + v], [start]);
 
-export function playerSeries(month = "") {
-  const evs = eventsAsc(month, isHeld);
+export function playerSeries(year = "") {
+  const evs = eventsAsc(year, isHeld);
   return {
     dates: evs.map(([k]) => k),
     // "Toàn bộ" xuất phát từ phần điều chỉnh tay (nếu có), giống statsFor()
     values: Object.fromEntries(Object.keys(D().players).map(id =>
-      [id, cumulate(month ? 0 : adjPoints(id), evs.map(([, e]) => matchPoints(e, id)))])),
+      [id, cumulate(year ? 0 : adjPoints(id), evs.map(([, e]) => matchPoints(e, id)))])),
   };
 }
-export function teamSeries(month = "") {
-  const evs = eventsAsc(month, hasScore), flip = { W: "L", D: "D", L: "W" };
+export function teamSeries(year = "") {
+  const evs = eventsAsc(year, hasScore), flip = { W: "L", D: "D", L: "W" };
   return {
     dates: evs.map(([k]) => k),
     us: cumulate(0, evs.map(([, e]) => MATCH_POINTS[result(e)])),
