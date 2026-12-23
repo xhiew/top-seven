@@ -89,6 +89,27 @@ export function regPosition(k, pid) {
 // Vị trí được chốt vào từng trận lúc nhập kết quả (x.pos), nên đổi vị trí trong hồ sơ không
 // làm đổi điểm trận cũ. Trận chưa có vị trí chốt thì tạm lấy theo hồ sơ.
 export const matchPos = (e, pid) => e.pl?.[pid]?.pos || D().players[pid]?.pos || "—";
+// Thủ môn của trận, do HLV chọn lúc nhập kết quả (hoặc người có vị trí thủ môn đã ra sân)
+export const keepersOf = e => Object.keys(e.pl || {}).filter(id => D().players[id] && matchPos(e, id) === "GK");
+const onlyKeeper = e => { const ks = keepersOf(e); return ks.length === 1 ? ks[0] : ""; };
+// Gợi ý sẵn trong form: trận đã nhập thì giữ người cũ, chưa nhập thì lấy người bắt gôn trong
+// đội hình đã xếp, rồi tới thủ môn duy nhất trong danh sách chốt
+export function suggestKeeper(k) {
+  const e = evt(k), players = D().players;
+  if (Object.keys(e.pl || {}).length) return onlyKeeper(e);
+  if (players[e.lu?.s?.[0]]) return e.lu.s[0];
+  const gks = regLists(k).confirmed.filter(x => players[x.id].pos === "GK");
+  return gks.length === 1 ? gks[0].id : "";
+}
+// Vị trí chốt cho 1 người khi lưu kết quả với thủ môn là keeper ("" = không chọn, theo hồ sơ).
+// Đã chọn thủ môn thì chỉ người đó tính là GK: thủ môn khác đá vị trí khác được tính như thường.
+export function lockPos(e, pid, keeper) {
+  if (pid === keeper) return "GK";
+  const locked = e.pl?.[pid]?.pos, prof = D().players[pid]?.pos || "—";
+  if (locked && keeper === onlyKeeper(e)) return locked;   // không đổi thủ môn thì giữ nguyên mọi vị trí đã chốt
+  const base = !locked || locked === "GK" || (locked === "—" && prof === "GK") ? prof : locked;
+  return keeper && base === "GK" ? "—" : base;
+}
 const isBack = (e, pid) => BACK_LINE.includes(matchPos(e, pid));
 const appPoints = (e, pid) => isBack(e, pid) ? PLAYER_POINTS.appBack : PLAYER_POINTS.app;
 const statPoints = x => STAT_KEYS.reduce((s, k) => s + PLAYER_POINTS[k] * (+x?.[k] || 0), 0);

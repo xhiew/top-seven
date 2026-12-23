@@ -10,7 +10,7 @@ import { renderLineup, actions as lineupActions } from "./views/lineup.js";
 import { renderPlayers, actions as playerActions, forms as playerForms } from "./views/players.js";
 import { renderBadges, actions as badgeActions } from "./views/badges.js";
 import { renderStats, actions as statsActions, changes as statsChanges } from "./views/stats.js";
-import { actions as eventActions, forms as eventForms } from "./views/event.js";
+import { actions as eventActions, forms as eventForms, changes as eventChanges } from "./views/event.js";
 import { actions as accountActions, forms as accountForms, handleKey } from "./views/account.js";
 import { avatarActions, avatarChanges } from "./views/shared.js";
 
@@ -87,7 +87,7 @@ const actions = {
   retrySync() { state.sync = "pending"; flush(); },
 };
 const forms = { ...playerForms, ...eventForms, ...accountForms };
-const changes = { ...statsChanges, ...avatarChanges };
+const changes = { ...statsChanges, ...eventChanges, ...avatarChanges };
 
 document.addEventListener("click", e => {
   const el = e.target.closest("[data-act]");

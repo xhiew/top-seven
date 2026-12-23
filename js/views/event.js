@@ -1,10 +1,10 @@
 // Chi tiết buổi đá, đăng ký, nhập kết quả
-import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
+import { SCHEDULE, REGISTRATION, TEAM, POSITIONS, PLAYER_POINTS } from "../config.js";
 import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult, flush, pendingCount, tgNotify, zaloNotify } from "../db.js";
 import { isAdmin, myPid } from "../auth.js";
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus, busyBtn } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
-import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, matchPoints, matchPos, keptClean, byNameId, STAT_KEYS } from "../domain.js";
+import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, matchPoints, keepersOf, suggestKeeper, lockPos, keptClean, byNameId, STAT_KEYS } from "../domain.js";
 import { pointsRule, statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
 import { openLogin } from "./account.js";
 
@@ -77,8 +77,9 @@ function resultDetail(k) {
   const mvps = mvpOf(e);
   const list = s => pl.filter(([, x]) => +x[s] > 0).map(([id, x]) => `${pname(id)}${x[s] > 1 ? ` <span class="times">×${x[s]}</span>` : ""}`).join(", ");
   const clean = pl.filter(([id]) => keptClean(e, id)).map(([id]) => pname(id)).join(", ");
-  const items = [["ball", "Ghi bàn", "g", "#e11d48"], ["target", "Kiến tạo", "a", "#2563eb"], ["undo", "Phản lưới", "og", "#64748b"], ["shield", "Giữ sạch lưới", "cs", "#16a34a"]]
-    .map(([ic, t, s, c]) => { const v = s === "cs" ? clean : list(s); return v ? `<div class="li"><span class="lic" style="color:${c};background:${c}1a">${icon(ic, 16)}</span><div class="grow"><span class="mute sm">${t}</span><div>${v}</div></div></div>` : ""; })
+  const text = { cs: clean, gk: keepersOf(e).map(pname).join(", ") };
+  const items = [["hand", "Thủ môn", "gk", "#ca8a04"], ["ball", "Ghi bàn", "g", "#e11d48"], ["target", "Kiến tạo", "a", "#2563eb"], ["undo", "Phản lưới", "og", "#64748b"], ["shield", "Giữ sạch lưới", "cs", "#16a34a"]]
+    .map(([ic, t, s, c]) => { const v = text[s] ?? list(s); return v ? `<div class="li"><span class="lic" style="color:${c};background:${c}1a">${icon(ic, 16)}</span><div class="grow"><span class="mute sm">${t}</span><div>${v}</div></div></div>` : ""; })
     .join("");
   const mvpRow = mvps.length ? `<div class="li mvp-row"><span class="lic" style="color:#ca8a04;background:#eab3081f">${icon("star", 16)}</span>
     <div class="grow"><span class="mute sm">MVP${mvps.length > 1 ? " (đồng hạng)" : ""} · ${matchPoints(e, mvps[0])} điểm</span><div><b>${mvps.map(pname).join(", ")}</b></div></div></div>` : "";
@@ -91,6 +92,7 @@ function resultSheet(k) {
   return () => {
     const e = evt(k), conf = regLists(k).confirmed.map(x => x.id);
     const order = [...new Set([...conf, ...Object.keys(e.pl || {}).filter(id => state.data.players[id]), ...Object.keys(state.data.players).sort(byNameId)])];
+    const keeper = suggestKeeper(k);
     const n = (name, v) => `<input class="n" name="${name}" type="number" inputmode="numeric" min="0" max="20" value="${v || 0}">`;
     return `<form data-form="saveResult" data-k="${k}">
     ${sheetHead("Kết quả trận", fmtDate(k))}
@@ -99,6 +101,10 @@ function resultSheet(k) {
       <span>:</span>
       <label>${esc(SCHEDULE.opponent)}<input name="them" type="number" inputmode="numeric" min="0" max="99" value="${hasScore(e) ? e.them : ""}" placeholder="0"></label>
     </div>
+    <div class="sheet-section"><label class="field"><span class="gk-lb">${icon("hand", 16)} Thủ môn trận này</span>
+      <select name="keeper" data-change="pickKeeper"><option value="">Không chọn, tính theo vị trí hồ sơ</option>
+        ${order.map(id => `<option value="${id}" ${id === keeper ? "selected" : ""}>${pname(id)}${POSITIONS[pos(id)] ? ` · ${POSITIONS[pos(id)]}` : ""}</option>`).join("")}</select></label>
+      <p class="mute sm">Người bắt gôn được tính điểm thủ môn riêng trận này: ra sân +${PLAYER_POINTS.appBack}, giữ sạch lưới +${PLAYER_POINTS.cs}. Hồ sơ không đổi.</p></div>
     <div class="sheet-section">
       <h4><span>Cầu thủ ra sân</span><button type="button" class="link" data-act="fillFromReg" data-k="${k}">Lấy từ danh sách chốt</button></h4>
       <div class="list pl-table">
@@ -220,16 +226,21 @@ export const actions = {
   },
 };
 
+export const changes = {
+  // Đã bắt gôn thì chắc chắn có ra sân
+  pickKeeper(el) { const cb = el.value && el.form.elements[`pl_${el.value}`]; if (cb) cb.checked = true; },
+};
+
 export const forms = {
   saveResult(fd, f) {
     if (!isAdmin()) return;
     const k = f.dataset.k, us = String(fd.get("us") ?? "").trim(), them = String(fd.get("them") ?? "").trim();
     if ((us === "") !== (them === "")) return toast("Nhập đủ tỉ số của hai đội", "error");
     const clamp = (v, max) => Math.max(0, Math.min(max, Math.trunc(+v || 0)));
-    const pl = {};
+    const pl = {}, e = evt(k), keeper = state.data.players[fd.get("keeper")] ? fd.get("keeper") : "";
     for (const id of Object.keys(state.data.players)) {
       const x = Object.fromEntries(STAT_KEYS.map(s => [s, clamp(fd.get(`${s}_${id}`), 20)]));
-      if (fd.get(`pl_${id}`) || STAT_KEYS.some(s => x[s])) pl[id] = { ...x, pos: matchPos(evt(k), id) };   // giữ vị trí đã chốt, người mới lấy theo hồ sơ
+      if (fd.get(`pl_${id}`) || (id === keeper && us !== "") || STAT_KEYS.some(s => x[s])) pl[id] = { ...x, pos: lockPos(e, id, keeper) };
     }
     const note = String(fd.get("note") || "").trim().slice(0, 120);
     // us === "" nghĩa là chưa đá → truyền null để ghi NULL, không được ghi 0

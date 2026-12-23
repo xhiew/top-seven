@@ -572,6 +572,8 @@ svg.cf-stat { color: var(--k); }
 .rl-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: var(--text-2); }
 .rl-foot span { display: inline-flex; align-items: center; gap: 5px; }
 .pl-table ~ .rules { margin-top: 10px; }
+.gk-lb { display: inline-flex; align-items: center; gap: 6px; }
+.gk-lb .ic { color: #ca8a04; }
 
 /* MVP: sao vàng đặc phát sáng, lấp lánh và có vệt sáng quét qua ô (chỉ khi đã có MVP) */
 .st-mvp .ic, .ic.st-mvp { fill: #facc15; }
