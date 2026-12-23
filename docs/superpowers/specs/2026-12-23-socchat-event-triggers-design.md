@@ -69,17 +69,26 @@ end if;
 Theo đúng khuôn `reg_guard()` ở `01_schema.sql:142`. `auth.uid() IS NULL` là SQL Editor
 (seed, vá tay); `service_role` là Edge Function. Cả hai phải im lặng.
 
-### Bốn trigger
+### Năm trigger
 
 | Trigger | Bảng | WHEN | `kind` gửi đi |
 |---|---|---|---|
 | `t_socchat_reg_ins` | `registrations` AFTER INSERT | (không có — INSERT luôn là thay đổi thật) | `reg_yes` / `reg_no` theo `new.status` |
 | `t_socchat_reg_upd` | `registrations` AFTER UPDATE | `old.status is distinct from new.status` | `reg_yes` / `reg_no` |
+| `t_socchat_reg_del` | `registrations` AFTER DELETE | (không có — DELETE luôn là thay đổi thật) | `reg_no` |
 | `t_socchat_cancel` | `events` AFTER UPDATE | `old.cancelled is distinct from new.cancelled` | `cancel` / `uncancel` |
 | `t_socchat_score` | `events` AFTER UPDATE | `old.us is distinct from new.us or old.them is distinct from new.them` | `score` |
 
 **Vì sao tách INSERT và UPDATE thành hai trigger trên `registrations`:** mệnh đề `WHEN`
 không tham chiếu được `OLD` trên trigger INSERT. Gộp lại là lỗi cú pháp.
+
+**Vì sao có `t_socchat_reg_del`:** HLV chọn "bỏ khỏi danh sách" (`js/db.js:56`) phát op
+`delRegistration` → `DELETE from registrations` (`js/supabase.js:357`). Bốn trigger kia chỉ
+bắt INSERT/UPDATE nên thao tác này im lặng tuyệt đối và sĩ số trong kênh lệch hẳn với app.
+
+**Chặn cascade:** hàm `socchat_notify_reg_del()` bỏ qua khi dòng `players` (hoặc `events`)
+đã biến mất, vì xoá một cầu thủ cascade xuống mọi dòng đăng ký của họ — không chặn thì xoá
+người có 10 trận là 10 tin dội vào kênh.
 
 **Vì sao `is distinct from` chứ không `<>`:** `events.cancelled` là `boolean` **nullable**
 (`01_schema.sql:27`) và `us`/`them` mặc định NULL. `NULL <> true` cho kết quả NULL →
@@ -137,6 +146,17 @@ end $$;
 
 `security definer` là **bắt buộc**: `vault.decrypted_secrets` không cấp cho
 `authenticated`. Hàm chỉ chứa **tên** secret, không chứa giá trị.
+
+**`socchat_post(jsonb)` phải có khối bắt lỗi** (mẫu ở trên là dạng rút gọn):
+
+```sql
+exception when others then
+  raise warning 'socchat_post thất bại: %', sqlerrm;
+  return;
+```
+
+AFTER trigger mà ném lỗi sẽ **cuốn ngược lệnh ghi của cầu thủ**: tin chat hỏng không được
+làm việc đăng ký thất bại.
 
 `return null` vì đây là trigger AFTER — giá trị trả về bị bỏ qua.
 
@@ -217,6 +237,11 @@ chỉ `\n` có tác dụng.
 - Mọi thông điệp lỗi trong Edge Function đi qua `msg()`/`redact()`.
 - `op=event` chỉ `isCron` gọi được; app của cầu thủ không chạm tới.
 - Tên cầu thủ qua `oneLine()` trước khi nối vào tin.
+- **`revoke all on function` cho `socchat_post(jsonb)` và `socchat_skip()`** khỏi
+  `public, anon, authenticated`. PostgREST phơi mọi function trong schema `public` thành
+  endpoint RPC và `02_rls.sql` không revoke execute trên function, nên thiếu revoke là cầu
+  thủ đã đăng nhập giả mạo được tin trong kênh đội. (Các hàm `*_notify_*` trả về `trigger`
+  nên không cần.)
 
 ---
 
@@ -256,6 +281,10 @@ một lần. Thứ tự:
 7. Nhập tỷ số → nhận tin `⚽️ KẾT QUẢ`. Sửa lại tỷ số → nhận tin thứ hai (đúng thiết kế).
 8. Huỷ trận → `🚫 HUỶ TRẬN`. Mở lại → `✅ TRẬN ĐẤU MỞ LẠI`.
 9. Bấm Lưu ở form kết quả mà **không sửa gì** → **không** được có tin nào.
-10. Chạy lại `03_seed.sql` → **không** được có tin nào (nhánh `auth.uid() IS NULL`).
-11. Kiểm lỗi: `select status_code, left(content,200), created
+10. HLV chọn "bỏ khỏi danh sách" một cầu thủ → nhận `❌ HLV huỷ đăng ký hộ <tên>`, sĩ số giảm 1.
+11. **Xoá hẳn một cầu thủ** đang có đăng ký ở trận tương lai → **không** được có tin nào.
+    Đây là bài kiểm chặn cascade và là ca duy nhất chưa kiểm bằng máy (Docker tắt). Nếu kênh
+    dội nhiều tin thì tắt `t_socchat_reg_del` rồi báo lại.
+12. Chạy lại `03_seed.sql` → **không** được có tin nào (nhánh `auth.uid() IS NULL`).
+13. Kiểm lỗi: `select status_code, left(content,200), created
     from net._http_response order by created desc limit 10;`
