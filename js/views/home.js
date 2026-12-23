@@ -1,11 +1,11 @@
-import { TEAM, ACCOUNTS, MATCH_POINTS } from "../config.js";
+import { TEAM, SCHEDULE, ACCOUNTS, MATCH_POINTS } from "../config.js";
 import { state, hasToken, isLocal } from "../db.js";
 import { user, isAdmin } from "../auth.js";
 import { ui, icon, avatar, adminAvatar, pname } from "../ui.js";
-import { esc } from "../utils.js";
-import { nextDate, record, playerRows, byRank, hasScore, evt, pastDates, regNotYet } from "../domain.js";
-import { STATS, regActions, formDots, skeleton, empty, standings } from "./shared.js";
-import { hero, ticket } from "./schedule.js";
+import { esc, fmtDate } from "../utils.js";
+import { nextDate, record, playerRows, byRank, hasScore, evt, result, pastDates, regNotYet } from "../domain.js";
+import { STATS, RES_TEXT, crest, regActions, formDots, skeleton, empty, standings } from "./shared.js";
+import { hero } from "./schedule.js";
 import { bannerStyle } from "./players.js";
 
 const LEADERS = [
@@ -23,6 +23,17 @@ function leader([key, k, label, unit], rows) {
   return `<button class="leader" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)}">
     ${head}<span class="ld-b">${avatar(p.id, 46)}<span class="ld-v"><b>${p[key]}</b>${unit}</span></span>
     <b class="ld-n ellipsis">${esc(p.name)}</b><span class="ld-bg" aria-hidden="true">${icon(ic, 92)}</span>
+  </button>`;
+}
+
+// Kết quả gần nhất: chỉ tỉ số, thắng/thua và ngày
+function lastResult(k) {
+  const e = evt(k), res = result(e);
+  return `<button class="last-res" data-act="openEvent" data-k="${k}">
+    <span class="lr-side">${crest("us")}<b>${esc(TEAM.short)}</b></span>
+    <span class="lr-mid"><span class="lr-score">${e.us}<i>-</i>${e.them}</span><span class="score-pill res-${res}">${RES_TEXT[res]}</span></span>
+    <span class="lr-side">${crest("them")}<b>${esc(SCHEDULE.opponent)}</b></span>
+    <span class="lr-date">${fmtDate(k)}</span>
   </button>`;
 }
 
@@ -49,7 +60,7 @@ export function renderHome() {
       </section>
       <section>
         <div class="section-title"><h2>Kết quả gần nhất</h2><button class="link" data-act="tab" data-t="schedule">Lịch đấu ${icon("chevronRight", 16)}</button></div>
-        ${lastDone ? `<div class="fx-list">${ticket(lastDone)}</div>` : empty("Chưa có trận nào có kết quả.")}
+        ${lastDone ? lastResult(lastDone) : empty("Chưa có trận nào có kết quả.")}
       </section>
     </div>
   </div>

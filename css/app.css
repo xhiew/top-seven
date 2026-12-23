@@ -236,6 +236,15 @@ html[data-theme="dark"] .leader.none { color: var(--text); background: var(--sur
 .ld-bg { position: absolute; z-index: -1; right: -20px; bottom: -24px; opacity: .09; transform: rotate(-14deg); }
 .ld-bg .ic { fill: none !important; }
 .hello { display: flex; align-items: center; gap: 13px; }
+.last-res { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px 8px; width: 100%; padding: 16px 14px 12px; border: 1px solid var(--line); border-radius: var(--r); background: var(--surface); box-shadow: var(--shadow); cursor: pointer; transition: transform .12s; }
+.last-res:active { transform: scale(.985); }
+.lr-side { display: grid; align-self: start; justify-items: center; gap: 7px; min-width: 0; font-size: 13.5px; line-height: 1.25; text-align: center; }
+.last-res .crest { width: 46px; height: 46px; border-radius: 14px; font-size: 19px; }
+.lr-mid { display: grid; justify-items: center; gap: 6px; }
+.lr-score { font-size: 42px; font-weight: 900; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.lr-score i { margin: 0 8px; font-style: normal; font-weight: 500; color: var(--mute); }
+.last-res .score-pill { padding: 3px 12px; border-radius: 99px; font-size: 12.5px; }
+.lr-date { grid-column: 1 / -1; padding-top: 10px; border-top: 1px solid var(--line); font-size: 13px; color: var(--mute); text-align: center; }
 .hs-form { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; font-size: 14px; border-top: 1px solid var(--line); }
 .lic { width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; flex: none; }
 

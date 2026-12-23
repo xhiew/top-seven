@@ -71,7 +71,7 @@ export function hero(k, extra = "") {
 const scorers = e => Object.entries(e.pl || {}).filter(([id, x]) => +x.g > 0 && state.data.players[id]).sort((a, b) => b[1].g - a[1].g)
   .map(([id, x]) => `${pname(id)}${x.g > 1 ? ` ×${+x.g}` : ""}`).join(", ");
 
-export function ticket(k, i = 0) {
+function ticket(k, i) {
   const e = evt(k), dp = dayParts(k), st = status(k), res = result(e), l = regLists(k);
   const side = (s, name, score) => `<span class="fx-side ${res === (s === "us" ? "L" : "W") ? "lose" : ""}">${s === "us" ? `<img class="mini-crest us" src="logo.png" alt="">` : `<span class="mini-crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</span>`}<b class="ellipsis">${esc(name)}</b>${hasScore(e) ? `<span class="sc">${score}</span>` : ""}</span>`;
   const mvps = mvpOf(e).filter(id => state.data.players[id]), goals = scorers(e);
