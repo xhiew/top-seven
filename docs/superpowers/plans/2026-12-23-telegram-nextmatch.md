@@ -118,10 +118,12 @@ Expected: 4 dòng, vẫn là `chốt`, `danh sách chờ`, `không đi`, `chưa 
 - [ ] **Step 5: `callback_data` còn nguyên**
 
 ```bash
-grep -n 'callback_data' supabase/functions/telegram/index.ts
+grep -n 'callback_data:' supabase/functions/telegram/index.ts
 ```
 
 Expected: đúng 2 dòng, `` callback_data: `r:${k}:yes` `` và `` callback_data: `r:${k}:no` ``. Khác đi là hỏng nặng — xem Global Constraints.
+
+Chú ý dấu hai chấm trong `'callback_data:'`. Bỏ nó đi thì grep ra **4** dòng, vì comment ở Step 1 nhắc chữ `callback_data` hai lần — đếm 4 ở đó là bình thường, không phải lỗi.
 
 - [ ] **Step 6: Kiểm kiểu**
 
