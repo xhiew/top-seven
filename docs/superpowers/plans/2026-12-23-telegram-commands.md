@@ -18,6 +18,11 @@
 - **Không log** `BOT_TOKEN`, token liên kết, hay body của update.
 - Hằng số lịch (`SCHED`, `REG`) trong file này có **4 bản sao** (`js/config.js`, `functions/telegram`, `functions/zalo`, `functions/socchat`). Plan này **không** đổi hằng số nào, nên không phải đồng bộ 4 nơi.
 - Commit message: một dòng ngắn, conventional commit. **Không** thêm dòng co-author / attribution.
+- **`supabase/` nằm trong `.gitignore` và CHƯA BAO GIỜ được track** (`git log --all -- supabase/`
+  rỗng; repo public `xhiew/top-seven`). Nên **không commit** file nào dưới `supabase/` — kể cả
+  `git add -f`. Thay đổi của Task 1–4 chỉ sống trên đĩa rồi được dán lên Supabase Dashboard.
+  Chỉ `docs/` là trackable. Hệ quả: **không có git range để review** — controller dựng diff từ
+  snapshot trước/sau mỗi task trong `.superpowers/sdd/<plan>/snap/`.
 
 ## File Structure
 
@@ -160,12 +165,10 @@ Deploy (Dashboard → Edge Functions → `telegram` → Via Editor → dán cả
 4. Bấm **❌ Không đi** → thẻ đổi thành `Bạn: không đi`.
 5. Mở app → Lịch → buổi đó: trạng thái khớp với bước 4.
 
-- [ ] **Step 7: Commit**
+- [ ] **Step 7: KHÔNG commit**
 
-```bash
-git add supabase/functions/telegram/index.ts
-git commit -m "refactor(telegram): tách openFrom và writeReg dùng chung"
-```
+`supabase/` bị gitignore (xem Global Constraints) — **đừng** `git add`, đừng `git add -f`.
+Báo lại là đã sửa xong trên đĩa; controller tự chụp snapshot để review.
 
 ---
 
@@ -271,12 +274,9 @@ Deploy, rồi trong chat riêng với bot. Trước khi bắt đầu, vào app �
 2. **Ngày "mở từ" có lệch 1 ngày không:** lấy ngày đá trong câu báo, đếm lùi tay đúng `REG.openDaysBefore = 5` ngày → phải khớp `dd/mm` bot in ra. Lệch 1 ngày = `openFrom` đã bị sửa sang đọc theo UTC.
 3. **Đã quá giờ khoá:** trong `index.ts` tạm đổi `closeHoursBefore: 6` thành `closeHoursBefore: 200`, deploy, `/register` → bot phải **bỏ qua** buổi gần nhất (trả thẻ buổi kế, hoặc báo "Chưa mở đăng ký cho <buổi kế>"). **Đổi lại `6` và deploy lại ngay sau khi kiểm** — quên là khoá đăng ký sai trên bot thật.
 
-- [ ] **Step 6: Commit**
+- [ ] **Step 6: KHÔNG commit**
 
-```bash
-git add supabase/functions/telegram/index.ts
-git commit -m "feat(telegram): thêm lệnh /register và /unregister"
-```
+`supabase/` bị gitignore (xem Global Constraints) — **đừng** `git add`, đừng `git add -f`.
 
 ---
 
@@ -416,12 +416,9 @@ Deploy, rồi:
 6. Liên kết lại từ app (Tài khoản → Kết nối Telegram) → câu chào mới nhắc `/schedule` và `/register`.
 7. Gọi tay `op=cron` một lượt (theo `bot-telegram/README.md`) → tin nhắc vẫn gửi và vẫn có nút.
 
-- [ ] **Step 8: Commit**
+- [ ] **Step 8: KHÔNG commit**
 
-```bash
-git add supabase/functions/telegram/index.ts
-git commit -m "feat(telegram): đổi tập lệnh sang /schedule, /unlink"
-```
+`supabase/` bị gitignore (xem Global Constraints) — **đừng** `git add`, đừng `git add -f`.
 
 ---
 
@@ -485,12 +482,9 @@ unlink - Huỷ liên kết tài khoản
 ```
 ````
 
-- [ ] **Step 4: Commit**
+- [ ] **Step 4: KHÔNG commit**
 
-```bash
-git add supabase/README.md
-git commit -m "docs: ghi tập lệnh bot Telegram và cách khai báo menu BotFather"
-```
+`supabase/README.md` cũng bị gitignore — **đừng** `git add`, đừng `git add -f`.
 
 ---
 
