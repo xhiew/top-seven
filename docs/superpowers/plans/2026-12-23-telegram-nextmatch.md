@@ -256,7 +256,12 @@ Rồi tìm câu liệt kê lệnh:
 grep -n 'const arg = \|toLowerCase' supabase/functions/telegram/index.ts
 ```
 
-Expected: đúng **một** `toLowerCase`, và nó nằm trên dòng `const cmd = ...`. Dòng `const arg = text.slice(...)` phải **không** có `toLowerCase`. Thấy `text.toLowerCase()` ở bất kỳ đâu là hỏng — xem Global Constraints.
+Expected: **hai** `toLowerCase` trong cả file —
+
+- một trên dòng `const cmd = ...` (của task này),
+- một **có sẵn từ trước** ở `const bearer = auth.toLowerCase()...` trong `Deno.serve` (xử lý header `Authorization`, không liên quan).
+
+Dòng `const arg = text.slice(...)` phải **không** có `toLowerCase`. Thấy `text.toLowerCase()` ở bất kỳ đâu là hỏng — xem Global Constraints.
 
 - [ ] **Step 5: Kiểm kiểu**
 
