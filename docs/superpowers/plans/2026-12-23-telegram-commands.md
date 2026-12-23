@@ -270,9 +270,9 @@ Deploy, rồi trong chat riêng với bot. Trước khi bắt đầu, vào app �
 
 - [ ] **Step 5: Kiểm tay — ba nhánh không ghi được**
 
-1. **Buổi bị huỷ:** app (tài khoản HLV Trưởng) → huỷ buổi gần nhất → `/register` → bot nhảy sang **buổi kế tiếp**: hoặc trả thẻ của buổi đó, hoặc báo `Chưa mở đăng ký cho <ngày buổi kế>. Mở từ dd/mm.`. Khôi phục lại buổi vừa huỷ sau khi kiểm xong.
+1. **Buổi bị huỷ:** app (tài khoản HLV Trưởng) → huỷ buổi gần nhất → `/register` → bot nhảy sang **buổi kế tiếp** và CHỈ có thể báo lỗi: dòng đầu `⚠️ Trận … đã bị huỷ.`, rồi `Chưa mở đăng ký cho <ngày buổi kế>. Mở từ dd/mm.`. Nếu bot trả **thẻ** của một buổi sau thì đó là **lỗi** (`findOpen` không bao giờ trả buổi nào khác ngoài buổi gần nhất). Khôi phục lại buổi vừa huỷ sau khi kiểm xong.
 2. **Ngày "mở từ" có lệch 1 ngày không:** lấy ngày đá trong câu báo, đếm lùi tay đúng `REG.openDaysBefore = 5` ngày → phải khớp `dd/mm` bot in ra. Lệch 1 ngày = `openFrom` đã bị sửa sang đọc theo UTC.
-3. **Đã quá giờ khoá:** trong `index.ts` tạm đổi `closeHoursBefore: 6` thành `closeHoursBefore: 200`, deploy, `/register` → bot phải **bỏ qua** buổi gần nhất (trả thẻ buổi kế, hoặc báo "Chưa mở đăng ký cho <buổi kế>"). **Đổi lại `6` và deploy lại ngay sau khi kiểm** — quên là khoá đăng ký sai trên bot thật.
+3. **Đã quá giờ khoá:** trong `index.ts` tạm đổi `closeHoursBefore: 6` thành `closeHoursBefore: 200`, deploy, `/register` → bot phải **bỏ qua** buổi gần nhất và CHỈ báo lỗi: dòng đầu `⏰ Đã quá giờ khoá đăng ký cho ….`, rồi "Chưa mở đăng ký cho <buổi kế>" — trả thẻ của buổi sau là **lỗi**. Chạy bước này khi còn **hơn ~1,5 ngày** trước buổi gần nhất, nếu không buổi kế cũng quá hạn khoá đã bị đẩy lên và câu trả lời thành "Chưa có buổi nào mở đăng ký." thay vì câu mong đợi. **Đổi lại `6` và deploy lại ngay sau khi kiểm** — quên là khoá đăng ký sai trên bot thật.
 
 - [ ] **Step 6: KHÔNG commit**
 
