@@ -136,6 +136,31 @@ export function record(month = "") {
   return r;
 }
 
+/* ===== Biểu đồ: điểm cộng dồn qua từng trận =====
+   Phần tử đầu của mỗi dãy là mốc trước trận đầu tiên, nhờ vậy mới có 1 trận cũng vẽ
+   được đường. Điểm cuối luôn khớp cột Điểm trong bảng tương ứng. */
+const eventsAsc = (month, test) => activeEvents()
+  .filter(([k, e]) => test(e) && (!month || k.startsWith(month))).sort((a, b) => a[0].localeCompare(b[0]));
+const cumulate = (start, gains) => gains.reduce((r, v) => [...r, r[r.length - 1] + v], [start]);
+
+export function playerSeries(month = "") {
+  const evs = eventsAsc(month, isHeld);
+  return {
+    dates: evs.map(([k]) => k),
+    // "Toàn bộ" xuất phát từ phần điều chỉnh tay (nếu có), giống statsFor()
+    values: Object.fromEntries(Object.entries(D().players).map(([id, p]) =>
+      [id, cumulate(month ? 0 : mvpScore(p), evs.map(([, e]) => mvpScore(e.pl?.[id])))])),
+  };
+}
+export function teamSeries(month = "") {
+  const evs = eventsAsc(month, hasScore), flip = { W: "L", D: "D", L: "W" };
+  return {
+    dates: evs.map(([k]) => k),
+    us: cumulate(0, evs.map(([, e]) => MATCH_POINTS[result(e)])),
+    them: cumulate(0, evs.map(([, e]) => MATCH_POINTS[flip[result(e)]])),
+  };
+}
+
 /* ===== Đội hình ===== */
 export const formationOf = e => FORMATIONS[e.lu?.f] ? e.lu.f : DEFAULT_FORMATION;
 
