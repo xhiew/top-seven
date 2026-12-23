@@ -66,6 +66,7 @@ function go(tab) {
   render();
   // Phải gắn SAU render: nút cũ vừa bị thay, keyframe chỉ chạy trên element mới
   document.querySelectorAll(".tabbar button.on, .topnav button.on").forEach(b => b.classList.add("just"));
+  document.querySelector(".fx-list")?.classList.add("swap");   // Lịch đấu: các vé lần lượt trượt vào
   scrollTo(0, 0);
 }
 bus.render = render;

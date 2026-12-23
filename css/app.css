@@ -294,7 +294,6 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .me-tag { display: inline-flex; align-items: center; height: 18px; padding: 0 7px; border-radius: 6px; background: var(--brand-soft); color: var(--brand); font-size: 11px; font-weight: 700; vertical-align: middle; }
 
 /* ===== Danh sách trận ===== */
-.match-list { display: flex; flex-direction: column; gap: 10px; }
 /* Đổi Sắp tới/Đã đá, hoặc đổi ngày ở tab Đội hình: nội dung bị render lại nên
    transition vô dụng (element mới, không có trạng thái trước) — dùng keyframe.
    Class .swap do renderSwap() gắn SAU render, nên chỉ chạy khi người dùng thật
@@ -312,6 +311,121 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .mr-title { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vs { color: var(--mute); font-weight: 500; margin: 0 2px; }
 .mr-sub { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--mute); margin-top: 3px; }
+
+/* ===== Lịch đấu ===== */
+.fx-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.fx-month { display: flex; align-items: center; gap: 12px; margin: 8px 0 -2px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
+.fx-month::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+
+/* Banner trận kế tiếp: sân đêm, 2 dàn đèn quét chậm */
+.fx-hero { position: relative; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; align-items: center; width: 100%; padding: 18px 18px 20px; border: 0; border-radius: var(--r-lg); color: #fff; text-align: center; cursor: pointer; background: linear-gradient(180deg, #0a1128, #14265c 58%, #0d3b2c); box-shadow: var(--shadow-lg); transition: transform .2s; }
+.fx-hero:active { transform: scale(.985); }
+.fxh-bg, .fxh-bg i { position: absolute; z-index: -1; pointer-events: none; }
+.fxh-bg { inset: 0; }
+.fxh-bg .beam { top: -30px; width: 46%; height: 125%; transform-origin: 50% 0; background: linear-gradient(180deg, #dbeafe80, #93c5fd1f 55%, transparent 85%); clip-path: polygon(46% 0, 54% 0, 100% 100%, 0 100%); mix-blend-mode: screen; animation: beam 7s ease-in-out var(--ft, 0s) infinite alternate; }
+.fxh-bg .beam.l { left: -12%; --a: -30deg; --b: -8deg; }
+.fxh-bg .beam.r { right: -12%; --a: 30deg; --b: 8deg; }
+@keyframes beam { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+/* Mặt cỏ kẻ sọc nằm nghiêng theo phối cảnh, có vạch giữa sân */
+.fxh-bg .turf { left: -20%; right: -20%; bottom: -8px; height: 46%; transform: perspective(320px) rotateX(52deg); transform-origin: 50% 100%; background: radial-gradient(circle at 50% 40%, transparent 48px, #ffffff40 49px 51px, transparent 52px), linear-gradient(#ffffff40, #ffffff40) 50% / 2px 100% no-repeat, repeating-linear-gradient(90deg, #16a34a59 0 34px, #15803d38 34px 68px); -webkit-mask: linear-gradient(transparent, #000 55%); mask: linear-gradient(transparent, #000 55%); }
+.fxh-top { display: flex; justify-content: space-between; align-items: center; width: 100%; }
+.fx-hero .eyebrow { color: #93c5fd; }
+.fx-hero .chip { background: #ffffff24; color: #fff; }
+.fx-hero .chip.st-open { background: #22c55e33; color: #86efac; }
+.fx-hero .chip.st-live { background: #ef444440; color: #fecaca; }
+.fxh-teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; width: 100%; margin: 20px 0 10px; }
+.fx-hero .crest { width: 72px; height: 72px; border-radius: 22px; box-shadow: 0 0 0 1px #ffffff2e, 0 10px 26px -6px #000a; }
+.fx-hero .crest.them { font-size: 28px; }
+.fxh-vs, .fxh-score { font-weight: 900; font-style: italic; line-height: 1; }
+.fxh-vs { font-size: 38px; letter-spacing: -.04em; padding: 0 6px; background: linear-gradient(180deg, #fff 30%, #fbbf24); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 0 12px #fbbf2499); }
+.fxh-score { font-size: 42px; font-style: normal; }
+.fxh-score i { margin: 0 6px; opacity: .5; font-style: normal; }
+.fxh-score.live { color: #fca5a5; animation: pulse 1.6s infinite; }
+.fxh-when { font-size: 14px; font-weight: 600; color: #dbeafe; }
+.fx-cd { display: grid; grid-template-columns: repeat(4, minmax(0, 66px)); gap: 8px; margin-top: 14px; }
+.fx-cd > span { padding: 9px 4px 7px; border-radius: 13px; overflow: hidden; background: #0b1330a6; border: 1px solid #ffffff26; box-shadow: inset 0 1px 0 #ffffff1f; }
+.fx-cd b { display: block; font-size: 25px; font-weight: 800; line-height: 1.1; }
+.fx-cd i { font-style: normal; font-size: 11px; color: #bfdbfe; }
+.fxh-reg { display: flex; flex-direction: column; gap: 9px; width: 100%; margin-top: 18px; padding: 12px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; background: #0b1330a6; border: 1px solid #ffffff1f; }
+.fxh-reg .row { min-height: 26px; }
+.fxh-note { display: flex; align-items: center; gap: 6px; font-weight: 500; color: #cbd5e1; }
+.fx-slots { display: flex; gap: 4px; }
+.fx-slots i { flex: 1; height: 7px; border-radius: 4px; background: #ffffff26; }
+.fx-slots i.on { background: linear-gradient(90deg, #22c55e, #4ade80); box-shadow: 0 0 8px #4ade8080; }
+.fx-faces { display: flex; align-items: center; }
+.fx-faces .av { box-shadow: 0 0 0 2px var(--ring, var(--surface)); }
+.fx-faces > * + * { margin-left: -8px; }
+.fx-faces > i { z-index: 1; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-style: normal; font-size: 10px; font-weight: 800; background: var(--surface-2); color: var(--text-2); box-shadow: 0 0 0 2px var(--ring, var(--surface)); }
+.fx-hero .fx-faces { --ring: #16214a; }
+
+/* Vé trận đấu: cuống vé màu theo trạng thái, răng cưa là 2 lỗ khoét bằng mask */
+.fx-ticket { --c1: #3b5fc4; --c2: #1b2c66; --stub: 68px; position: relative; display: flex; width: 100%; padding: 0; border: 0; text-align: left; cursor: pointer; background: none; filter: drop-shadow(0 0 .6px #0f172a73) drop-shadow(0 3px 7px #0f172a17); transition: transform .22s cubic-bezier(.2, .7, .3, 1), filter .22s; }
+html[data-theme="dark"] .fx-ticket { filter: drop-shadow(0 0 .6px #ffffff80); }
+/* Rê chuột: vé lùi vào trong theo trục Z, bóng đổ sát lại và mặt vé có bóng lõm. ::after nới
+   vùng nhận chuột bù phần vừa co, nếu không để chuột ở mép là vé nhấp nháy liên tục */
+.fx-stub, .fx-body { transition: box-shadow .22s; }
+.fx-ticket:active { transform: perspective(800px) translateZ(-10px); }
+@media (hover: hover) {
+  .fx-ticket:hover { transform: perspective(800px) translateZ(-4px); filter: drop-shadow(0 0 .6px #0f172a73) drop-shadow(0 2px 4px #0f172a17); }
+  .fx-ticket:hover::after { content: ""; position: absolute; inset: -2px -5px; }
+  .fx-ticket:hover :is(.fx-stub, .fx-body) { box-shadow: inset 0 1px 4px #0f172a14; }
+  .fx-ticket:active { transform: perspective(800px) translateZ(-10px); }
+}
+.fx-stub, .fx-body { border-radius: 16px; }
+.fx-stub { flex: none; width: var(--stub); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #fff; background: linear-gradient(160deg, var(--c1), var(--c2)); -webkit-mask: radial-gradient(circle 7px at 100% 0, transparent 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 7px at 100% 100%, transparent 98%, #000) 0 100% / 100% 51% no-repeat; mask: radial-gradient(circle 7px at 100% 0, transparent 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 7px at 100% 100%, transparent 98%, #000) 0 100% / 100% 51% no-repeat; border-radius: 16px 0 0 16px; }
+.fx-stub b { font-size: 27px; font-weight: 800; line-height: 1.05; }
+.fx-stub i { font-style: normal; font-size: 11px; font-weight: 700; text-transform: uppercase; opacity: .85; }
+.fx-body { flex: 1; min-width: 0; padding: 12px 14px 10px 16px; background: var(--surface); border-radius: 0 16px 16px 0; -webkit-mask: radial-gradient(circle 7px at 0 0, transparent 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 7px at 0 100%, transparent 98%, #000) 0 100% / 100% 51% no-repeat; mask: radial-gradient(circle 7px at 0 0, transparent 98%, #000) 0 0 / 100% 51% no-repeat, radial-gradient(circle 7px at 0 100%, transparent 98%, #000) 0 100% / 100% 51% no-repeat; }
+.fx-body::before { content: ""; position: absolute; left: var(--stub); top: 12px; bottom: 12px; border-left: 2px dashed var(--line); }
+.fx-main { display: flex; align-items: center; gap: 12px; }
+.fx-sides { flex: 1; min-width: 0; display: grid; gap: 7px; }
+.fx-side { display: flex; align-items: center; gap: 9px; min-width: 0; font-size: 15px; }
+.fx-side b { flex: 1; font-weight: 700; }
+.fx-side .sc { font-size: 19px; font-weight: 800; line-height: 1; }
+.fx-side.lose b, .fx-side.lose .sc { color: var(--mute); font-weight: 600; }
+.fx-time { flex: none; text-align: right; }
+.fx-time b { display: block; font-size: 18px; font-weight: 800; }
+.fx-time i { font-style: normal; font-size: 12px; color: var(--mute); }
+.fx-res { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 11px; font-weight: 900; color: #fff; background: linear-gradient(160deg, var(--c1), var(--c2)); }
+.fx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 28px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 13px; }
+.fx-reg, .fx-goals { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.fx-goals { flex: 1; color: var(--text-2); }
+.fx-mvp { flex: none; display: inline-flex; align-items: center; gap: 5px; max-width: 52%; height: 26px; padding: 0 9px 0 7px; border-radius: 99px; font-size: 12px; font-weight: 700; color: var(--gold-a); background: #facc1533; }
+.fx-mvp > .ic { fill: #facc15; color: #eab308; }
+.fx-ticket.r-W { --c1: #22c55e; --c2: #15803d; } .fx-ticket.r-D { --c1: #f59e0b; --c2: #b45309; } .fx-ticket.r-L { --c1: #ef4444; --c2: #991b1b; } .fx-ticket.pending { --c1: #94a3b8; --c2: #475569; }
+.fx-ticket.cancelled { --c1: #9ca3af; --c2: #6b7280; }
+.fx-ticket.cancelled :is(.fx-sides, .fx-time) { opacity: .5; }
+.fx-ticket.cancelled .fx-side b { text-decoration: line-through; }
+.fx-stamp { position: absolute; right: 18px; bottom: 9px; padding: 3px 10px; border: 2.5px solid currentColor; border-radius: 8px; font-size: 15px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: var(--loss); transform: rotate(-9deg); }
+
+/* Tổng kết ở mục Đã đá */
+.fx-sum { display: grid; gap: 13px; }
+.fx-wdl { display: grid; grid-template-columns: repeat(3, 1fr) 1.6fr; text-align: center; }
+.fx-wdl span { font-size: 12px; color: var(--mute); }
+.fx-wdl b { display: block; font-size: 25px; font-weight: 800; line-height: 1.2; color: var(--text); }
+.fx-wdl b i { margin: 0 4px; font-style: normal; opacity: .4; }
+.fx-wdl .w b { color: var(--win); } .fx-wdl .d b { color: var(--draw); } .fx-wdl .l b { color: var(--loss); }
+.fx-bar { display: flex; gap: 3px; height: 8px; border-radius: 99px; overflow: hidden; }
+.fx-bar .w { background: var(--win); } .fx-bar .d { background: var(--draw); } .fx-bar .l { background: var(--loss); }
+
+/* Vào trang / đổi mục (.swap gắn sau render, xem chú thích ở "Danh sách trận") */
+.fx-list.swap { animation: none; }
+.fx-list.swap > :is(.fx-ticket, .fx-month) { animation: ticketIn .45s cubic-bezier(.2, .8, .3, 1) calc(var(--i, 0) * 60ms + 80ms) backwards; }
+.fx-list.swap > :is(.fx-hero, .fx-sum) { animation: swapIn .4s cubic-bezier(.2, .7, .3, 1) backwards; }
+.fx-list.swap .team.us { animation: fromL .6s cubic-bezier(.2, .9, .3, 1.15) .1s backwards; }
+.fx-list.swap .team.them { animation: fromR .6s cubic-bezier(.2, .9, .3, 1.15) .1s backwards; }
+.fx-list.swap :is(.fxh-vs, .fxh-score) { animation: slam .42s cubic-bezier(.3, 1.4, .5, 1) .5s backwards; }
+.fx-list.swap .fx-slots i.on { animation: slotIn .3s ease-out calc(var(--i) * 45ms + .55s) backwards; }
+.fx-list.swap .fx-bar { animation: barIn .7s cubic-bezier(.3, .8, .3, 1) .2s backwards; }
+.fx-list.swap .fx-stamp { animation: stamp .32s cubic-bezier(.5, 0, .8, .5) calc(var(--i, 0) * 60ms + .4s) backwards; }
+@keyframes ticketIn { from { opacity: 0; transform: translateX(34px); } }
+@keyframes fromL { from { opacity: 0; transform: translateX(-70px) rotate(-14deg); } }
+@keyframes fromR { from { opacity: 0; transform: translateX(70px) rotate(14deg); } }
+@keyframes slam { from { opacity: 0; transform: scale(2.6); } }
+@keyframes slotIn { from { opacity: 0; transform: scaleX(.1); } }
+@keyframes barIn { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes stamp { from { opacity: 0; transform: rotate(-22deg) scale(2.4); } }
+@media (prefers-reduced-motion: reduce) { .fx-list, .fx-list * { animation: none !important; transition: none !important; } }
 
 /* ===== Segmented ===== */
 .seg { display: inline-flex; background: var(--surface-2); border-radius: 12px; padding: 3px; gap: 2px; max-width: 100%; overflow-x: auto; }
