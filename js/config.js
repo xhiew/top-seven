@@ -1,5 +1,5 @@
 /* ===== CẤU HÌNH ĐỘI ===== */
-export const TEAM = { name: "iOS <3", short: "iOS ❤︎" };
+export const TEAM = { name: "iOS", short: "iOS" };
 
 // Lịch cố định hàng tuần
 export const SCHEDULE = {

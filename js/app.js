@@ -26,7 +26,6 @@ const PAGES = [["badges", "players", renderBadges]];
 const pageOf = t => PAGES.find(p => p[0] === t);
 const isRoute = t => TABS.some(x => x[0] === t) || !!pageOf(t);
 
-const teamHtml = esc(TEAM.name).replace("&lt;3", `<i class="heart">❤︎</i>`);
 const navButtons = size => TABS.map(([t, label, ic]) => `<button class="${(pageOf(ui.tab)?.[1] || ui.tab) === t ? "on" : ""}" data-act="tab" data-t="${t}">${icon(ic, size)}<span>${label}</span></button>`).join("");
 
 function syncChip() {
@@ -52,7 +51,7 @@ function header() {
     ? `<button class="btn sm primary" data-act="login">${icon("user", 16)}<span class="hide-xs">Đăng nhập</span></button>`
     : `<button class="user-btn" data-act="openMenu">${u.role === "admin" ? adminAvatar(30) : avatar(u.id, 30)}<span class="un">${u.role === "admin" ? "Manager" : pname(u.id)}</span></button>`;
   return `<div class="wrap hdr-inner">
-    <button class="brand" data-act="tab" data-t="home"><img class="logo" src="logo.png" alt="" width="38" height="38"><div class="brand-t"><b>${teamHtml}</b><span>${esc(SCHEDULE.venue)}</span></div></button>
+    <button class="brand" data-act="tab" data-t="home"><img class="logo" src="logo.png" alt="" width="38" height="38"><div class="brand-t"><b>${esc(TEAM.name)}</b><span>${esc(SCHEDULE.venue)}</span></div></button>
     <nav class="topnav">${navButtons(18)}</nav>
     <div class="hdr-right">${themeBtn()}${syncChip()}${userBtn}</div>
   </div>`;
