@@ -6,6 +6,7 @@ import { icon, avatar, avatarUrl, avatarTint, pname, posBadge, openSheet, refres
 import { esc, uid, fmtShort, fromKey } from "../utils.js";
 import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId } from "../domain.js";
 import { cachedShades, loadShades, shadesOfHex } from "../avatar-color.js";
+import { openCard, floatVars } from "./cards.js";
 import { skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
 
 export function renderPlayers() {
@@ -15,12 +16,15 @@ export function renderPlayers() {
   const top = leaderId(rows);
   return `<div class="page-head"><div><h1>Cầu thủ</h1><p>${rows.length} thành viên</p></div>
     ${isAdmin() ? `<button class="btn primary" data-act="addPlayer">${icon("plus", 18)} Thêm cầu thủ</button>` : ""}</div>
-  <div class="pgrid">${rows.map(p => `<button class="pcard ${p.id === me ? "is-me" : ""} ${p.id === top ? "is-top" : ""}" data-act="openPlayer" data-id="${p.id}">
-      <div class="row between" style="width:100%">${avatar(p.id, 46)}${posBadge(p.pos)}</div>
-      <div class="nm">${esc(p.name)}</div>
-      ${p.id === me || p.id === top ? `<div class="row">${p.id === top ? `<span class="top-tag">${icon("trophy", 12)} Top 1</span>` : ""}${p.id === me ? `<span class="me-tag">Bạn</span>` : ""}</div>` : ""}
-      <div class="pst">${[["gp", p.played], ["g", p.g], ["a", p.a], ["mvp", p.mvp]].map(([k, v]) =>
-        `<div class="st-${k} ${v ? "" : "zero"}" role="img" title="${STATS[k].label}" aria-label="${STATS[k].label}: ${v}">${icon(STATS[k].ic, 17)}<b>${v}</b></div>`).join("")}</div>
+  <div class="pgrid">${rows.map((p, i) => `<button class="pcard ${p.id === me ? "is-me" : ""} ${p.id === top ? "is-top" : ""}" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)};${floatVars(i)}">
+      <span class="pc-float"><span class="pc-in">
+        ${p.no ? `<span class="pc-no" aria-hidden="true">${esc(p.no)}</span>` : ""}
+        <span class="pc-top">${posBadge(p.pos)}${p.id === me ? `<span class="me-tag">Bạn</span>` : ""}${p.id === top ? `<span class="top-tag">${icon("trophy", 12)} Top 1</span>` : ""}</span>
+        <span class="pc-av">${avatar(p.id, 76)}</span>
+        <span class="nm">${esc(p.name)}</span>
+        <span class="pst">${[["gp", p.played], ["g", p.g], ["a", p.a], ["mvp", p.mvp]].map(([k, v]) =>
+        `<span class="st-${k} ${v ? "" : "zero"}" role="img" title="${STATS[k].label}" aria-label="${STATS[k].label}: ${v}">${icon(STATS[k].ic, 17)}<b>${v}</b></span>`).join("")}</span>
+      </span></span>
     </button>`).join("") || empty("Chưa có cầu thủ.")}</div>`;
 }
 
@@ -39,7 +43,7 @@ const statChips = x => {
   return on.length ? `<span class="st-chips">${on.map(k => `<span class="st-chip st-${k}" title="${STATS[k].label}" aria-label="${STATS[k].label} ${x[k]}">${icon(STATS[k].ic, 14)}${k === "mvp" ? "MVP" : `<b>${times(x[k])}</b>`}</span>`).join("")}</span>` : `<span class="mute sm">Ra sân</span>`;
 };
 
-// Nền banner ăn theo avatar. Ảnh phải tải về mới biết màu: lần đầu hiện xanh nhạt mặc định rồi
+// Nền banner và thẻ cầu thủ ăn theo avatar. Ảnh phải tải về mới biết màu: lần đầu hiện xanh nhạt mặc định rồi
 // chuyển dần sang màu ảnh, các lần sau đã có sẵn trong cache.
 const bannerVars = c => c ? `--bn-a:${c[0]};--bn-b:${c[1]};--bn-ink:${c[2]}` : "";
 function bannerStyle(id) {
@@ -47,8 +51,10 @@ function bannerStyle(id) {
   if (!url) return bannerVars(shadesOfHex(avatarTint(id)));
   const hit = cachedShades(url);
   if (!hit) loadShades(url).then(c => {
-    const el = document.querySelector("#sheetBody .profile-head");
-    if (c && el?.dataset.id === id && avatarUrl(id) === url) el.style.cssText = bannerVars(c);
+    if (!c || avatarUrl(id) !== url) return;
+    for (const el of document.querySelectorAll("[data-tint]")) {
+      if (el.dataset.tint === id) ["--bn-a", "--bn-b", "--bn-ink"].forEach((v, i) => el.style.setProperty(v, c[i]));
+    }
   });
   return bannerVars(hit);
 }
@@ -64,7 +70,7 @@ function profileSheet(id) {
     const ms = Object.keys(byM).sort().slice(-6), maxV = Math.max(1, ...ms.map(m => byM[m]));
     const hist = pastDates().filter(k => !evt(k).cancelled).slice(0, 16).reverse();
     return `${sheetHead(esc(p.name), POSITIONS[p.pos] || "Cầu thủ")}
-    <div class="profile-head" data-id="${id}" style="${bannerStyle(id)}">${id === myPid() ? avatarEditor(id, 64, "left", true) : previewableAvatar(id, 64)}
+    <div class="profile-head" data-tint="${id}" style="${bannerStyle(id)}">${id === myPid() ? avatarEditor(id, 64, "left", true) : previewableAvatar(id, 64)}
       <div class="grow"><div class="row">${posBadge(p.pos)}<span class="pts"><b>${s.pts}</b> điểm</span></div>
         ${id === myPid() || canEditPlayer(id) ? `<div class="row ph-act">
           ${canEditPlayer(id) ? `<button class="btn sm" data-act="editPlayer" data-id="${id}">${icon("edit", 16)} Sửa</button>` : ""}
@@ -133,11 +139,14 @@ function editSheet(id) {
 }
 
 export const actions = {
-  openPlayer({ id }) {
-    resetAvatarMenu();
-    openSheet(profileSheet(id));
-    // Gắn sau render để banner chỉ cuộn mở khi popup hiện lên, không chạy lại lúc refreshSheet()
-    document.querySelector("#sheetBody .profile-head")?.classList.add("unroll");
+  openPlayer({ id }, el) {
+    const open = () => {
+      resetAvatarMenu();
+      openSheet(profileSheet(id));
+      // Gắn sau render để banner chỉ cuộn mở khi popup hiện lên, không chạy lại lúc refreshSheet()
+      document.querySelector("#sheetBody .profile-head")?.classList.add("unroll");
+    };
+    if (el?.matches(".pcard")) openCard(el, open); else open();
   },
   editPlayer({ id }) { if (canEditPlayer(id)) openSheet(editSheet(id)); },
   addPlayer() { if (isAdmin()) openSheet(editSheet(null)); },

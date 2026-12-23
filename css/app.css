@@ -333,24 +333,68 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 }
 
 /* ===== Cầu thủ ===== */
-.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
-.pcard { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px; cursor: pointer; box-shadow: var(--shadow); min-width: 0; }
-.pcard:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
-.pcard.is-me { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
-.pcard .nm { font-weight: 700; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
-.pst > div { display: grid; justify-items: center; gap: 3px; }
+/* Thẻ bài 3D, 3 lớp để các chuyển động không giành nhau thuộc tính transform:
+   .pcard (đứng yên: vùng bấm + phối cảnh + bóng đổ) > .pc-float (lơ lửng) > .pc-in (nghiêng theo chuột) */
+.pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(155px, 1fr)); gap: 26px 16px; padding: 8px 2px 20px; }
+.pcard { --bn-a: #d3dcf3; --bn-b: #a6b7e3; --bn-ink: #17233f; --edge: #ffffffd9; position: relative; display: block; width: 100%; min-width: 0; padding: 0; border: 0; background: none; text-align: center; cursor: pointer; perspective: 750px; transition: --bn-a .4s, --bn-b .4s; }
+.pcard:focus-visible { outline: 3px solid var(--brand); outline-offset: 5px; border-radius: 20px; }
+.pcard::after { content: ""; position: absolute; left: 14%; right: 14%; bottom: -15px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, #0f172a59, transparent); animation: cardShadow var(--fd, 6s) ease-in-out var(--ft, 0s) infinite; }
+.pc-float, .pc-in { display: flex; flex-direction: column; height: 100%; transform-style: preserve-3d; }
+.pc-float { animation: cardFloat var(--fd, 6s) ease-in-out var(--ft, 0s) infinite; }
+.pc-in { position: relative; align-items: center; gap: 10px; padding: 12px; border-radius: 20px; border: 2px solid var(--edge); color: var(--bn-ink); background: linear-gradient(155deg, var(--bn-a), var(--bn-b)); box-shadow: 0 10px 22px -10px #0f172a59; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .35s cubic-bezier(.2, .7, .3, 1); }
+.pcard.tilt .pc-in { transition-duration: .08s; }
+.pcard:active .pc-in { transform: scale(.96); }
+/* Lớp bóng loáng phủ mặt thẻ; đèn chạy theo con trỏ */
+.pc-in::after { content: ""; position: absolute; inset: 0; border-radius: 18px; pointer-events: none; opacity: 0; transition: opacity .25s; background: radial-gradient(circle at var(--mx, 50%) var(--my, 0%), #ffffffb3, transparent 55%); mix-blend-mode: soft-light; }
+.pcard.tilt .pc-in::after { opacity: 1; }
+.pc-top { display: flex; align-items: center; gap: 5px; width: 100%; min-height: 20px; transform: translateZ(18px); }
+.pcard .pos, .pcard .me-tag { background: #ffffff8c; color: var(--bn-ink); }
+.pc-no { position: absolute; right: 10px; top: 6px; font-size: 48px; font-weight: 900; line-height: 1; letter-spacing: -.05em; color: color-mix(in srgb, var(--bn-ink) 16%, transparent); }
+.pc-av { transform: translateZ(42px); }
+.pcard .av { display: grid; box-shadow: 0 0 0 3px #ffffffb3, 0 8px 16px -4px #0f172a59; }
+.pcard .nm { font-weight: 800; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transform: translateZ(28px); }
+.pst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; margin-top: auto; padding: 8px 4px; border-radius: 12px; color: var(--text); background: color-mix(in srgb, var(--surface) 78%, transparent); transform: translateZ(18px); }
+.pst > span { display: grid; justify-items: center; gap: 3px; }
 .pst .ic { color: var(--k); }
-.pst b { font-size: 15px; }
+.pst b { font-size: 15px; line-height: 1.2; }
 .pst .zero { opacity: .35; }
-/* Người đứng đầu BXH: cùng bộ vàng + vệt sáng + sao lấp lánh với hàng hạng nhất ở Thống kê */
-.pcard.is-top { position: relative; border-color: #eab308; background: linear-gradient(160deg, #facc1540, transparent 65%), var(--surface); box-shadow: 0 0 0 3px #facc1533, 0 6px 20px -6px #eab30880; }
-.pcard.is-top::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 42%, var(--shine) 50%, transparent 58%) 120% 0 / 300% 100% no-repeat; animation: goldSweep 3.6s ease-in-out infinite; }
-.pcard.is-top::before { content: "✦"; position: absolute; z-index: 1; left: 50px; top: 8px; font-size: 16px; line-height: 1; color: #facc15; text-shadow: 0 0 6px #fde047, 0 0 2px #a16207; pointer-events: none; animation: twinkle 1.8s ease-in-out infinite; }
-.pcard.is-top .av { box-shadow: 0 0 0 2px #facc15, 0 0 12px 2px #facc1599; }
-.pcard.is-top .nm { color: var(--gold-a); }
-.top-tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 6px; background: linear-gradient(135deg, #fde047, #eab308); color: #713f12; font-size: 11px; font-weight: 800; }
-@media (prefers-reduced-motion: reduce) { .pcard.is-top::before, .pcard.is-top::after { animation: none; } }
+/* Nền tối: hạ tông để 15 thẻ pastel cạnh nhau không chói */
+html[data-theme="dark"] .pcard { --edge: color-mix(in srgb, var(--bn-b) 45%, transparent); }
+html[data-theme="dark"] .pc-in { color: var(--text); background: linear-gradient(155deg, color-mix(in srgb, var(--bn-b) 32%, var(--bn-ink)), color-mix(in srgb, var(--bn-ink) 80%, #10131b)); }
+html[data-theme="dark"] .pc-no { color: #ffffff1f; }
+html[data-theme="dark"] .pcard::after { background: radial-gradient(closest-side, #000c, transparent); }
+.pcard.is-me { --edge: var(--brand) !important; }
+@keyframes cardFloat { 0%, 100% { transform: translateY(3px) rotateX(3deg) rotateY(-5deg); } 50% { transform: translateY(-8px) rotateX(-3deg) rotateY(5deg); } }
+@keyframes cardShadow { 0%, 100% { transform: none; opacity: 1; } 50% { transform: scale(.8); opacity: .5; } }
+
+/* Người đứng đầu BXH: thẻ vàng, cùng vệt sáng + sao lấp lánh với hàng hạng nhất ở Thống kê */
+.pcard.is-top { --edge: #facc15 !important; --bn-a: #fef3b0 !important; --bn-b: #f5c93b !important; --bn-ink: #5c3a08 !important; }
+.pcard.is-top .pc-in { box-shadow: 0 0 22px 2px #facc1580, 0 10px 22px -10px #0f172a59; }
+.pcard.is-top .pc-in::before { content: ""; position: absolute; inset: 0; border-radius: 18px; pointer-events: none; background: linear-gradient(105deg, transparent 42%, #ffffffb3 50%, transparent 58%) 120% 0 / 300% 100% no-repeat; animation: goldSweep 3.6s ease-in-out infinite; }
+html[data-theme="dark"] .pcard.is-top .pc-in::before { background-image: linear-gradient(105deg, transparent 42%, var(--shine) 50%, transparent 58%); }
+.pcard.is-top .av { box-shadow: 0 0 0 3px #facc15, 0 0 14px 3px #facc1599; }
+.pcard.is-top .pc-av { position: relative; }
+.pcard.is-top .pc-av::before, .pcard.is-top .pc-av::after { content: "✦"; position: absolute; z-index: 1; line-height: 1; color: #facc15; text-shadow: 0 0 6px #fde047, 0 0 2px #a16207; pointer-events: none; animation: twinkle 1.8s ease-in-out infinite; }
+.pcard.is-top .pc-av::before { right: -2px; top: -4px; font-size: 20px; }
+.pcard.is-top .pc-av::after { left: -4px; bottom: 2px; font-size: 14px; animation-delay: .9s; }
+html[data-theme="dark"] .pcard.is-top .nm { color: var(--gold-a); }
+.top-tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 6px; background: linear-gradient(135deg, #fde047, #eab308); color: #713f12; font-size: 11px; font-weight: 800; white-space: nowrap; }
+
+/* Mở thẻ (js/views/cards.js): bản sao bay ra giữa, lật một vòng thấy mặt lưng rồi mới hiện popup */
+.card-fly { position: fixed; inset: 0; z-index: 45; perspective: 1100px; overflow: hidden; }
+.cf-card { position: absolute; transform-style: preserve-3d; will-change: transform; }
+.cf-card > * { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.cf-front { height: 100%; }
+.cf-front::after { display: none; }
+.cf-front :is(.pc-float, .pc-in) { animation: none; transform-style: flat; }
+.cf-back { display: grid; place-items: center; border-radius: 20px; border: 3px solid #ffffffd9; transform: rotateY(180deg); background: repeating-linear-gradient(45deg, #ffffff12 0 8px, transparent 8px 16px), linear-gradient(145deg, var(--kit-royal), var(--kit-navy)); }
+.cf-back img { width: 58%; }
+.cf-stat { position: absolute; will-change: transform; line-height: 1.45; font-weight: 800; }
+svg.cf-stat { color: var(--k); }
+.cf-burst { position: absolute; left: 50%; top: 50%; width: 130vmax; height: 130vmax; opacity: 0; border-radius: 50%; background: radial-gradient(circle, #fff9 0, #fde04759 14%, transparent 34%), repeating-conic-gradient(#fde04738 0 8deg, transparent 8deg 22deg); -webkit-mask: radial-gradient(circle, #000 10%, transparent 48%); mask: radial-gradient(circle, #000 10%, transparent 48%); }
+@media (prefers-reduced-motion: reduce) {
+  .pcard::after, .pc-float, .pcard.is-top .pc-in::before, .pcard.is-top .pc-av::before, .pcard.is-top .pc-av::after { animation: none; }
+}
 /* --bn-a/--bn-b lấy từ avatar (js/avatar-color.js); khai báo @property để màu chuyển dần được */
 @property --bn-a { syntax: "<color>"; inherits: true; initial-value: #d3dcf3; }
 @property --bn-b { syntax: "<color>"; inherits: true; initial-value: #a6b7e3; }
@@ -374,7 +418,7 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .st-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .st-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--k); background: color-mix(in srgb, var(--k) 12%, transparent); }
 /* MVP: sao vàng đặc phát sáng, lấp lánh và có vệt sáng quét qua ô (chỉ khi đã có MVP) */
-.st-mvp .ic { fill: #facc15; }
+.st-mvp .ic, .ic.st-mvp { fill: #facc15; }
 .st-chip.st-mvp { color: var(--gold-a); background: #facc1533; }
 .st-chip.st-mvp .ic { color: #eab308; }
 .tile.st-mvp:not(.zero) { position: relative; overflow: hidden; border-color: #eab30880; background: linear-gradient(180deg, #facc152e, transparent 75%), var(--surface); }
