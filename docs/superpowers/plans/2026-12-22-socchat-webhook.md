@@ -1037,8 +1037,10 @@ cắt cửa sổ `today` ở 16:30.
 # Không còn chỗ nào nói ba bản sao
 grep -rn 'CẢ BA CHỖ\|CẢ BA chỗ' js/ supabase/functions/ CLAUDE.md || echo "OK: không còn 'CẢ BA'"
 
-# Spec không lọt token/channelId thật
-grep -n 'eU5XSUR\|746766709121794048' docs/superpowers/specs/2026-12-22-socchat-webhook-design.md \
+# Spec không lọt token/channelId thật.
+# Bắt theo HÌNH DẠNG, không nhúng giá trị thật: chính file plan này cũng nằm trong repo public,
+# nên nhúng token vào câu kiểm là tự công bố thứ mình đang canh.
+grep -nE 'token=[A-Za-z0-9_-]{8,}|[0-9]{15,}' docs/superpowers/specs/2026-12-22-socchat-webhook-design.md \
   || echo "OK: spec sạch"
 
 # Chỉ 3 file được stage, không có supabase/
