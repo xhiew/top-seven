@@ -112,6 +112,8 @@ Sau khi ghi, đọc lại `ctxOf(k)` rồi gửi `cardOf(k, pid, after)` kèm m�
 chờ *sau* lần ghi này. Thẻ vẫn kèm nút Đi / Không đi như `/schedule`, để đổi ý không phải gõ
 lệnh.
 
+`findOpen` trả về `{ err }` thì bot gửi đúng câu `err` đó và **không ghi gì**, không gửi thẻ.
+
 Chat chưa liên kết → mọi lệnh trừ `/start` trả về câu hướng dẫn mở app, y như `/lich` hiện
 nay.
 
@@ -147,7 +149,7 @@ Repo không có test runner. Kiểm tra bằng tay, theo thứ tự:
 7. Bấm nút ✅ Đi trên chính thẻ vừa nhận → vẫn ghi được (nút không hồi quy).
 8. Admin huỷ buổi gần nhất → `/register` nhảy sang buổi kế tiếp; nếu buổi kế chưa mở thì báo
    `Chưa mở đăng ký cho <ngày>. Mở từ dd/mm.` — **kiểm kỹ ngày này lệch 1 ngày hay không**
-   (so với `regOpenDaysBefore` đếm tay từ ngày đá).
+   (đếm tay `REG.openDaysBefore = 5` ngày lùi từ ngày đá).
 9. Tạm đổi `REG.closeHoursBefore` thành `200`, deploy, `/register` → bỏ qua buổi gần nhất.
    **Trả lại `6` và deploy lại.**
 10. `/unlink` → "Đã ngắt kết nối". Sau đó `/register` → câu hướng dẫn mở app, không lỗi.
