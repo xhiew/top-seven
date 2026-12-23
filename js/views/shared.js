@@ -76,8 +76,8 @@ export function standings(r, sortKey = "", rev = false) {
   </table></div>`;
 }
 
-// Logo 2 đội: logo.png là đội mình, opponent.svg là đối thủ
-const LOGO = { us: "logo.png", them: "opponent.svg" };
+// Logo 2 đội: logo.png là đội mình, opponent.png là đối thủ
+const LOGO = { us: "logo.png", them: "opponent.png" };
 export const crest = side => `<img class="crest ${side}" src="${LOGO[side]}" alt="">`;
 export const miniCrest = side => `<img class="mini-crest ${side}" src="${LOGO[side]}" alt="">`;
 

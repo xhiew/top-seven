@@ -800,7 +800,7 @@ svg.cf-stat { color: var(--k); }
 
 /* ===== Logo đội =====
    logo.png đã tách nền trắng thành alpha nên nền --kit-royal -> --kit-navy ở
-   .logo / .crest.us / .mini-crest.us hiện xuyên qua. opponent.svg đã có sẵn nền. */
+   .logo / .crest.us / .mini-crest.us hiện xuyên qua. opponent.png đã có sẵn nền. */
 .logo, .crest, .mini-crest { object-fit: cover; display: block; }
 
 /* ===== Sheet ===== */
