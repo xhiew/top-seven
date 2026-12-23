@@ -1,5 +1,6 @@
 // Nghiệp vụ: lịch, đăng ký, kết quả, thống kê, MVP, đội hình
 import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, PLAYER_POINTS, BACK_LINE, MAX_MATCH_POINTS, HATTRICK, MATCH_POINTS } from "./config.js";
+import { TITLES, BADGES } from "./badges.js";
 import { state } from "./db.js";
 import { dateKey, fromKey, addDays } from "./utils.js";
 
@@ -120,6 +121,18 @@ export function mvpOf(e) {
 const activeEvents = () => Object.entries(D().events).filter(([, e]) => !e.cancelled);
 const isHeld = e => hasScore(e) || Object.keys(e.pl || {}).length > 0;
 
+// Chuỗi ra sân liên tiếp: cur = chuỗi hiện tại, best = kỷ lục, runs = độ dài mọi chuỗi đã có. Trận huỷ và trận chưa điểm danh
+// không tính; nằm danh sách chờ mà không được đá thì giữ nguyên chuỗi, vắng kiểu khác là đứt.
+export function streakOf(pid, month = "") {
+  const runs = [];
+  let cur = 0;
+  for (const [k, e] of eventsAsc(month, e => Object.keys(e.pl || {}).length > 0)) {
+    if (e.pl[pid]) { if (!cur) runs.push(0); runs[runs.length - 1] = ++cur; }
+    else if (!regLists(k).waitlist.some(x => x.id === pid)) cur = 0;
+  }
+  return { cur, best: Math.max(0, ...runs), runs };
+}
+
 // played = số trận ra sân thực tế; gp/g/a/og "Toàn bộ" cộng thêm phần điều chỉnh tay
 export function statsFor(pid, month = "") {
   const p = D().players[pid] || {}, o = { gp: 0, g: 0, a: 0, og: 0, mvp: 0, ht: 0, cs: 0, played: 0, pts: 0 };
@@ -140,6 +153,7 @@ export function statsFor(pid, month = "") {
     for (const s of ["gp", ...STAT_KEYS]) o[s] += +p[s] || 0;
     o.pts += adjPoints(pid);
   }
+  ({ cur: o.streak, best: o.bestStreak, runs: o.runs } = streakOf(pid, month));
   return o;
 }
 export const heldCount = (month = "") => activeEvents().filter(([k, e]) => (!month || k.startsWith(month)) && isHeld(e)).length;
@@ -157,6 +171,15 @@ const RANK = ["pts", "mvp", "g", "a", "gp"];
 export const byRank = (a, b) => RANK.reduce((d, k) => d || b[k] - a[k], 0) || byName(a, b);
 // Người đứng đầu BXH; cả đội bằng điểm nhau (chưa đá trận nào) thì chưa có ai
 export const leaderId = rows => rows.some(p => p.pts !== rows[0].pts) ? [...rows].sort(byRank)[0].id : null;
+// Người dẫn đầu một chỉ số; bằng nhau thì người hạng cao hơn đứng. rows phải xếp sẵn theo byRank
+export const topOf = (rows, stat) => rows.reduce((m, x) => (x[stat] || 0) > (m?.[stat] || 0) ? x : m, null);
+export const titlesOf = pid => { const rows = playerRows().sort(byRank); return TITLES.filter(t => topOf(rows, t.stat)?.id === pid); };
+// Danh hiệu cộng dồn của 1 người, đúng thứ tự BADGES: n = số lần đã đạt, val = tiến độ tới lần kế
+export const badgesOf = s => BADGES.map(b => {
+  const all = [s[b.stat] || 0].flat().map(v => Math.max(0, v));   // chuỗi ra sân là mảng, còn lại là 1 số
+  const n = all.reduce((t, v) => t + Math.floor(v / b.goal), 0);
+  return { ...b, n: b.once ? Math.min(1, n) : n, val: (b.stat === "runs" ? s.streak : all[0]) % b.goal };
+});
 export const months = () => [...new Set(activeEvents().filter(([, e]) => isHeld(e)).map(([k]) => k.slice(0, 7)))].sort().reverse();
 
 // Thành tích đối đầu; pts/oppPts = điểm của đội mình / đối thủ (thắng 3, hoà 1, thua 0)

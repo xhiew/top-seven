@@ -5,7 +5,7 @@ import { isAdmin, myPid } from "../auth.js";
 import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus, busyBtn } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
 import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, matchPoints, matchPos, keptClean, byNameId, STAT_KEYS } from "../domain.js";
-import { POINTS_RULE, statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
+import { pointsRule, statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
 import { openLogin } from "./account.js";
 
 const pos = id => state.data.players[id]?.pos;
@@ -107,8 +107,8 @@ function resultSheet(k) {
           <label><input type="checkbox" name="pl_${id}" value="${id}" ${x ? "checked" : ""}>${avatar(id, 28)}<span>${pname(id)}</span></label>
           ${n(`g_${id}`, x?.g)}${n(`a_${id}`, x?.a)}${n(`og_${id}`, x?.og)}</div>`; }).join("")}
       </div>
-      <p class="mute sm">PL = phản lưới nhà. Nhập số bàn/kiến tạo sẽ tự tick ra sân.<br>
-        Điểm và MVP tự tính: ${POINTS_RULE}.</p>
+      <p class="mute sm">PL = phản lưới nhà. Nhập số bàn/kiến tạo sẽ tự tick ra sân. Điểm và MVP tự tính:</p>
+      ${pointsRule()}
     </div>
     <div class="sheet-section"><label class="field">Ghi chú<input name="note" maxlength="120" value="${esc(e.note || "")}" placeholder="VD: mưa to, thiếu người…"></label></div>
     <div class="sheet-actions sticky"><button class="btn primary block" type="submit">Lưu kết quả</button></div>

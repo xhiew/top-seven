@@ -1,27 +1,21 @@
 import { TEAM, SCHEDULE, ACCOUNTS, MATCH_POINTS } from "../config.js";
+import { TITLES } from "../badges.js";
 import { state, hasToken, isLocal } from "../db.js";
 import { user, isAdmin } from "../auth.js";
 import { ui, icon, avatar, adminAvatar, pname } from "../ui.js";
 import { esc, fmtDate } from "../utils.js";
-import { nextDate, record, playerRows, byRank, hasScore, evt, result, pastDates, regNotYet } from "../domain.js";
-import { STATS, RES_TEXT, crest, regActions, formDots, skeleton, empty, standings } from "./shared.js";
+import { nextDate, record, playerRows, byRank, topOf, hasScore, evt, result, pastDates, regNotYet } from "../domain.js";
+import { RES_TEXT, crest, regActions, formDots, skeleton, empty, standings } from "./shared.js";
 import { hero } from "./schedule.js";
 import { bannerStyle } from "./players.js";
 
-const LEADERS = [
-  ["g", "g", "Vua phá lưới", "bàn"],
-  ["a", "a", "Vua kiến tạo", "kiến tạo"],
-  ["mvp", "mvp", "Nhiều MVP nhất", "lần"],
-  ["played", "gp", "Chuyên cần", "trận"],
-];
-
 // Thẻ dẫn đầu: cùng icon + màu chỉ số với hồ sơ, nền ăn theo avatar như thẻ cầu thủ
-function leader([key, k, label, unit], rows) {
-  const p = rows.reduce((m, x) => (x[key] || 0) > (m?.[key] || 0) ? x : m, null), ic = STATS[k].ic;
-  const head = `<span class="ld-h st-${k}"><span class="ld-ic">${icon(ic, 17)}</span>${label}</span>`;
+function leader({ stat, k, ic, name, unit }, rows) {
+  const p = topOf(rows, stat);
+  const head = `<span class="ld-h st-${k}"><span class="ld-ic">${icon(ic, 17)}</span>${name}</span>`;
   if (!p) return `<div class="leader none">${head}<span class="mute sm">Chưa có ai</span></div>`;
   return `<button class="leader" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)}">
-    ${head}<span class="ld-b">${avatar(p.id, 46)}<span class="ld-v"><b>${p[key]}</b>${unit}</span></span>
+    ${head}<span class="ld-b">${avatar(p.id, 46)}<span class="ld-v"><b>${p[stat]}</b>${unit}</span></span>
     <b class="ld-n ellipsis">${esc(p.name)}</b><span class="ld-bg" aria-hidden="true">${icon(ic, 92)}</span>
   </button>`;
 }
@@ -56,7 +50,7 @@ export function renderHome() {
     <div class="stack-lg">
       <section>
         <div class="section-title"><h2>Dẫn đầu</h2><button class="link" data-act="tab" data-t="stats">Thống kê ${icon("chevronRight", 16)}</button></div>
-        <div class="leaders">${LEADERS.map(x => leader(x, rows)).join("")}</div>
+        <div class="leaders">${TITLES.map(x => leader(x, rows)).join("")}</div>
       </section>
       <section>
         <div class="section-title"><h2>Kết quả gần nhất</h2><button class="link" data-act="tab" data-t="schedule">Lịch đấu ${icon("chevronRight", 16)}</button></div>

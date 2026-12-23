@@ -3,7 +3,7 @@ import { state } from "../db.js";
 import { ui, bus, avatar, icon, renderSwap, toast } from "../ui.js";
 import { $, $$, esc, monthLabel, dayParts, fmtDate } from "../utils.js";
 import { playerRows, heldCount, months, byName, byRank, record, teamFeats, playerSeries, teamSeries } from "../domain.js";
-import { STATS, statTile, POINTS_RULE, skeleton, standings, sortDir } from "./shared.js";
+import { STATS, statTile, pointsRule, skeleton, standings, sortDir } from "./shared.js";
 import { lineChart } from "./chart.js";
 
 const COLS = [["rate", "Ra sân", "calendar"], ["gp", "Trận", "pitch"], ["g", "Bàn", "ball"], ["a", "KT", "boot"], ["og", "PL", "ball"], ["mvp", "MVP", "star"], ["pts", "Điểm", "chart"]];
@@ -89,8 +89,9 @@ export function renderStats() {
       ${COLS.map(([k]) => `<td class="${cls(p, k)}">${cell(p, k)}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div></div>
   ${chartPanel("player", "biểu đồ điểm cầu thủ", () => playerChart(rows, m))}
-  <p class="mute sm" style="margin-top:10px">Cách tính điểm: ${POINTS_RULE}. MVP mỗi trận là người có điểm cao nhất trận đó.
-    Số liệu "Toàn bộ" đã gồm phần điều chỉnh tay.</p>`;
+  <div class="section-title"><h2>Cách tính điểm</h2><span class="mute sm">TM: thủ môn · HV: hậu vệ</span></div>
+  <div class="card">${pointsRule()}</div>
+  <p class="mute sm" style="margin-top:10px">Số liệu "Toàn bộ" đã gồm phần điều chỉnh tay.</p>`;
 }
 
 // Đổi cột sắp xếp: từng hàng trượt từ chỗ cũ sang chỗ mới, dễ thấy ai lên ai xuống

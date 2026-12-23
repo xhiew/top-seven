@@ -519,12 +519,62 @@ svg.cf-stat { color: var(--k); }
 .tile b { display: block; font-size: 22px; font-weight: 800; }
 .tile span { font-size: 12px; color: var(--mute); }
 /* Chỉ số cầu thủ: --k là màu riêng của từng loại, dùng cho cả ô lớn lẫn chip nhỏ */
-.st-gp { --k: var(--win); } .st-g { --k: var(--brand); } .st-a { --k: #0891b2; } .st-mvp { --k: #eab308; } .st-og { --k: var(--loss); } .st-rate { --k: var(--tab-stats); } .st-ht { --k: #ea580c; } .st-cs { --k: var(--win); }
+.st-gp { --k: var(--win); } .st-g { --k: var(--brand); } .st-a { --k: #0891b2; } .st-mvp { --k: #eab308; } .st-og { --k: var(--loss); } .st-rate { --k: var(--tab-stats); } .st-ht { --k: #ea580c; } .st-cs { --k: var(--win); } .st-streak { --k: #f97316; }
 .tile .st-ic { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 6px; border-radius: 50%; color: var(--k); background: color-mix(in srgb, var(--k) 14%, transparent); }
 .tile b i, .st-chip b i { font-style: normal; font-weight: 600; font-size: .75em; margin-right: 1px; opacity: .6; }
 .tile.zero .st-ic, .tile.zero b { opacity: .4; }
 .st-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
 .st-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--k); background: color-mix(in srgb, var(--k) 12%, transparent); }
+/* Chuỗi ra sân, danh hiệu, huy hiệu */
+.streak-card { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 12px 16px; border: 1px solid #f9731640; border-radius: 14px; background: linear-gradient(100deg, #f9731626, transparent 70%), var(--surface); }
+.streak-card b { display: block; font-size: 19px; font-weight: 800; line-height: 1.2; }
+.streak-card div > span { font-size: 12px; color: var(--mute); }
+.sk-ic { display: grid; place-items: center; flex: none; width: 44px; height: 44px; border-radius: 50%; color: #fff; background: linear-gradient(145deg, #fb923c, #ea580c); }
+.sk-best { text-align: center; }
+.streak-card.zero .sk-ic { color: var(--mute); background: var(--surface-2); }
+.streak-card.zero { border-color: var(--line); background: var(--surface); }
+.streak-tag { display: inline-flex; align-items: center; gap: 2px; height: 20px; padding: 0 7px 0 5px; border-radius: 6px; color: #fff; background: #c2410c; font-size: 11px; font-weight: 800; }
+.streak-note { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 12px; font-size: 13px; line-height: 1.35; text-align: left; background: #f9731624; }
+.streak-note .ic { flex: none; color: #f97316; }
+.streak-note.off .ic { color: var(--mute); }
+.titles { display: flex; flex-wrap: wrap; gap: 6px; }
+.title-chip { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 99px; font-size: 12.5px; font-weight: 600; background: color-mix(in srgb, var(--k) 13%, var(--surface)); }
+.title-chip .ic { color: var(--k); }
+.title-chip.lead { box-shadow: inset 0 0 0 1.5px #eab308; }   /* viền vàng = đang dẫn đầu đội */
+
+/* Trang Danh hiệu */
+.section-title + .badges { margin-bottom: 26px; }
+.bd-c { margin-left: 4px; font-size: 14px; color: var(--mute); }
+.badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+.badge { display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0; padding: 14px 8px 12px; border: 1px dashed var(--line); border-radius: 16px; text-align: center; }
+.badge > b { font-size: 13.5px; line-height: 1.25; color: var(--text-2); }
+.badge > span { font-size: 11.5px; line-height: 1.35; color: var(--mute); }
+.bg-ic { position: relative; display: grid; place-items: center; width: 52px; height: 52px; margin-bottom: 6px; border-radius: 50%; color: var(--mute); background: var(--surface-2); }
+.badge .bg-ic > .ic { fill: none; opacity: .6; }
+.bg-ic > i { position: absolute; right: -7px; bottom: -3px; display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 5px; border: 2px solid var(--surface); border-radius: 99px; font-style: normal; font-size: 11px; font-weight: 800; color: var(--text-2); background: var(--line); }
+.bg-ic > i .ic { fill: none; }
+.badge.got { border: 1px solid color-mix(in srgb, var(--k) 35%, transparent); background: linear-gradient(180deg, color-mix(in srgb, var(--k) 12%, transparent), transparent 75%), var(--surface); }
+.badge.got > b { color: var(--text); }
+.badge.got .bg-ic { color: #fff; background: linear-gradient(145deg, color-mix(in srgb, var(--k) 75%, #fff), var(--k)); }
+.badge.got .bg-ic > .ic { opacity: 1; }
+.badge.got .bg-ic > i { color: #fff; background: #0f172a; }
+.badge.got.lead { border: 1.5px solid #eab308; }
+.bg-bar { width: 80%; height: 5px; border-radius: 99px; overflow: hidden; background: var(--surface-2); }
+.badge > .bg-bar { margin-top: 6px; }
+.bg-bar i { display: block; height: 100%; border-radius: inherit; background: var(--k); }
+.badge > .bg-n { font-size: 11px; font-weight: 700; color: var(--text-2); }
+
+/* Quy tắc tính điểm */
+.rl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rl { display: grid; grid-template-columns: auto 1fr; align-items: center; align-content: start; column-gap: 8px; min-width: 0; padding: 8px; border-radius: 12px; background: color-mix(in srgb, var(--k) 8%, transparent); }
+.rl-ic { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: var(--k); background: var(--surface); }
+.rl b { font-size: 18px; font-weight: 800; line-height: 1; }
+.rl-t { display: flex; flex-wrap: wrap; gap: 0 5px; white-space: nowrap; grid-column: 1 / -1; margin-top: 6px; font-size: 12px; line-height: 1.3; color: var(--text-2); }
+.rl-t i { font-style: normal; font-size: 10.5px; font-weight: 700; color: var(--k); }
+.rl-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: var(--text-2); }
+.rl-foot span { display: inline-flex; align-items: center; gap: 5px; }
+.pl-table ~ .rules { margin-top: 10px; }
+
 /* MVP: sao vàng đặc phát sáng, lấp lánh và có vệt sáng quét qua ô (chỉ khi đã có MVP) */
 .st-mvp .ic, .ic.st-mvp { fill: #facc15; }
 .st-chip.st-mvp { color: var(--gold-a); background: #facc1533; }

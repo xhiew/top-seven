@@ -4,9 +4,10 @@ import { state, upsertPlayer, deletePlayer as dbDeletePlayer } from "../db.js";
 import { isAdmin, myPid, canEditPlayer, hasAccount, defaultPinFor, canResetPin, pinStatus, myPinHint, changePin as authChangePin, adminSetPin } from "../auth.js";
 import { icon, avatar, avatarUrl, avatarTint, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, busyBtn } from "../ui.js";
 import { esc, uid, fmtShort, fromKey } from "../utils.js";
-import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId } from "../domain.js";
+import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId, titlesOf, badgesOf } from "../domain.js";
 import { cachedShades, loadShades, shadesOfHex } from "../avatar-color.js";
 import { openCard, floatVars } from "./cards.js";
+import { canOpenBadges } from "./badges.js";
 import { STATS, statTile, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
 
 export function renderPlayers() {
@@ -15,11 +16,12 @@ export function renderPlayers() {
   const rows = playerRows().sort((a, b) => (parseInt(a.no) || 999) - (parseInt(b.no) || 999) || byName(a, b));
   const top = leaderId(rows);
   return `<div class="page-head"><div><h1>Cầu thủ</h1><p>${rows.length} thành viên</p></div>
-    ${isAdmin() ? `<button class="btn primary" data-act="addPlayer">${icon("plus", 18)} Thêm cầu thủ</button>` : ""}</div>
+    <div class="row">${me ? `<button class="btn" data-act="openBadges" data-id="${me}">${icon("trophy", 18)} Danh hiệu của tôi</button>` : ""}
+      ${isAdmin() ? `<button class="btn primary" data-act="addPlayer">${icon("plus", 18)} Thêm cầu thủ</button>` : ""}</div></div>
   <div class="pgrid">${rows.map((p, i) => `<button class="pcard ${p.id === me ? "is-me" : ""} ${p.id === top ? "is-top" : ""}" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)};${floatVars(i)}">
       <span class="pc-float"><span class="pc-in">
         ${p.no ? `<span class="pc-no" aria-hidden="true">${esc(p.no)}</span>` : ""}
-        <span class="pc-top">${posBadge(p.pos)}${p.id === me ? `<span class="me-tag">Bạn</span>` : ""}${p.id === top ? `<span class="top-tag">${icon("trophy", 12)} Top 1</span>` : ""}</span>
+        <span class="pc-top">${posBadge(p.pos)}${p.id === me ? `<span class="me-tag">Bạn</span>` : ""}${p.id === top ? `<span class="top-tag">${icon("trophy", 12)} Top 1</span>` : ""}${p.streak > 1 ? `<span class="streak-tag" title="Chuỗi ra sân" aria-label="Chuỗi ra sân ${p.streak} trận">${icon("flame", 12)}${p.streak}</span>` : ""}</span>
         <span class="pc-av">${avatar(p.id, 76)}</span>
         <span class="nm">${esc(p.name)}</span>
         <span class="pst">${[["gp", p.played], ["g", p.g], ["a", p.a], ["mvp", p.mvp]].map(([k, v]) =>
@@ -50,6 +52,16 @@ export function bannerStyle(id) {
   return bannerVars(hit);
 }
 
+// Chuỗi ra sân + danh hiệu đã có, chỉ ghi gọn; chi tiết nằm ở trang Danh hiệu của người đó
+function honours(id, s) {
+  const chips = [...titlesOf(id).map(t => ({ ...t, cls: "lead" })), ...badgesOf(s).filter(b => b.n)];
+  return `<div class="streak-card ${s.streak ? "" : "zero"}"><span class="sk-ic">${icon("flame", 26)}</span>
+      <div class="grow"><b>${s.streak} trận</b><span>Chuỗi ra sân</span></div>
+      <div class="sk-best"><b>${s.bestStreak}</b><span>Kỷ lục</span></div></div>
+    <div class="sheet-section"><h4><span>Danh hiệu</span>${canOpenBadges(id) ? `<button class="link" data-act="openBadges" data-id="${id}">Xem tất cả ${icon("chevronRight", 16)}</button>` : ""}</h4>
+      ${chips.length ? `<div class="titles">${chips.map(c => `<span class="title-chip st-${c.k} ${c.cls || ""}">${icon(c.ic, 14)}${c.name}${c.n > 1 ? ` <b>×${c.n}</b>` : ""}</span>`).join("")}</div>` : `<div class="card empty">Chưa có danh hiệu nào.</div>`}</div>`;
+}
+
 function profileSheet(id) {
   return () => {
     const p = state.data.players[id];
@@ -70,6 +82,7 @@ function profileSheet(id) {
     </div>
     <div class="tiles four">${Object.entries(STATS).map(([k, { ic, label }]) => statTile(k, ic, label, times(s[k]), !s[k])).join("")}
       ${statTile("rate", "calendar", "Tỉ lệ ra sân", held ? `${Math.round(s.played / held * 100)}%` : "—", !s.played)}</div>
+    ${honours(id, s)}
     ${ms.length ? `<div class="sheet-section"><h4>Bàn thắng + kiến tạo theo tháng</h4><div class="card"><div class="bars">
       ${ms.map(m => `<div class="b"><span>${byM[m]}</span><i style="height:${byM[m] / maxV * 100}%"></i><span>T${+m.slice(5)}</span></div>`).join("")}
     </div></div></div>` : ""}

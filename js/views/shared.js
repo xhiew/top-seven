@@ -4,7 +4,7 @@ import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvat
 import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
 import { $, esc, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES } from "../utils.js";
 import { cropAvatar } from "../cropper.js";
-import { evt, status, result, regOpen, regNotYet, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
+import { evt, status, result, regOpen, regNotYet, regPosition, streakOf, regOf, deadline, regOpenAt } from "../domain.js";
 
 // Mỗi chỉ số một icon + màu, dùng chung cho mọi màn hình
 export const STATS = {
@@ -13,13 +13,19 @@ export const STATS = {
   a: { ic: "boot", label: "Kiến tạo" },
   mvp: { ic: "star", label: "MVP" },
   og: { ic: "ball", label: "Phản lưới" },
-  ht: { ic: "flame", label: "Hattrick" },
+  ht: { ic: "hat", label: "Hattrick" },
   cs: { ic: "shield", label: "Sạch lưới" },
 };
 export const statTile = (k, ic, label, val, off) => `<div class="tile st-${k} ${off ? "zero" : ""}"><span class="st-ic">${icon(ic, 22)}</span><b>${val}</b><span>${label}</span></div>`;
 
 const signed = x => (x > 0 ? `+${x}` : x);
-export const POINTS_RULE = `ra sân ${signed(PP.app)} (thủ môn, hậu vệ ${signed(PP.appBack)}), bàn ${signed(PP.g)}, kiến tạo ${signed(PP.a)}, phản lưới ${signed(PP.og)}, giữ sạch lưới ${signed(PP.cs)} cho thủ môn và hậu vệ. Tối đa ${MAX_MATCH_POINTS} điểm mỗi trận`;
+// Bảng quy tắc tính điểm: mỗi mục một ô icon + điểm. [class màu, icon, điểm, nhãn, chỉ TM/HV]
+const RULES = [["gp", "pitch", PP.app, "Ra sân"], ["gp", "pitch", PP.appBack, "Ra sân", true], ["cs", "shield", PP.cs, "Sạch lưới", true],
+  ["g", "ball", PP.g, "Bàn thắng"], ["a", "boot", PP.a, "Kiến tạo"], ["og", "ball", PP.og, "Phản lưới"]];
+export const pointsRule = () => `<div class="rules">
+    <div class="rl-grid">${RULES.map(([k, ic, v, label, back]) => `<div class="rl st-${k}"><span class="rl-ic">${icon(ic, 17)}</span><b>${signed(v)}</b><span class="rl-t">${label}${back ? `<i>TM, HV</i>` : ""}</span></div>`).join("")}</div>
+    <div class="rl-foot"><span>${icon("chart", 14)} Tối đa ${MAX_MATCH_POINTS}đ/trận</span><span class="st-mvp">${icon("star", 14)} Cao điểm nhất trận là MVP</span></div>
+  </div>`;
 
 // Chiều của cột đang xếp, cho aria-sort và mũi tên. asc = cột mặc định xếp ít hơn lên trên
 export const sortDir = (asc, rev) => asc !== rev ? "ascending" : "descending";
@@ -82,6 +88,19 @@ export const skeleton = () => `<div class="page-head"><div class="sk" style="hei
 
 export const empty = text => `<div class="card empty">${text}</div>`;
 
+// Nhắc giữ chuỗi ra sân ngay lúc chọn đi hay nghỉ
+function streakNote(pid, cur, list, open) {
+  const n = streakOf(pid).cur;
+  if (!n) return "";
+  const text = list === "waitlist" ? `Đang chờ suất, không được đá vẫn giữ chuỗi <b>${n} trận</b>`
+    : list === "confirmed" ? `Đá trận này để nâng chuỗi lên <b>${n + 1} trận</b>`
+    : cur === "no" ? `Nghỉ trận này là đứt chuỗi <b>${n} trận</b>`
+    : !open ? ""
+    : n === 1 ? `Đi trận này để mở chuỗi <b>2 trận</b> liên tiếp`
+    : `Bạn đang có chuỗi <b>${n} trận</b>, đi tiếp để lên <b>${n + 1}</b>`;
+  return text && `<div class="streak-note ${cur === "no" ? "off" : ""}">${icon("flame", 18)}<span>${text}</span></div>`;
+}
+
 // Nút đăng ký đi/nghỉ theo vai trò người đang đăng nhập
 export function regActions(k) {
   if (evt(k).cancelled) return "";
@@ -95,6 +114,7 @@ export function regActions(k) {
     : cur === "no" ? "Bạn đã báo nghỉ" : "Bạn chưa đăng ký";
   return `<div class="reg-actions">
     <div class="reg-me ${pos?.list || cur || "none"}">${text}</div>
+    ${streakNote(u.id, cur, pos?.list, open)}
     ${open ? `<div class="reg-btns">
       <button class="btn ${cur === "yes" ? "success" : ""}" data-act="register" data-k="${k}" data-v="yes">${icon("check", 18)} Đi đá</button>
       <button class="btn ${cur === "no" ? "danger" : ""}" data-act="register" data-k="${k}" data-v="no">${icon("x", 18)} Nghỉ</button>

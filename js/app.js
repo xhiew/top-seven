@@ -8,6 +8,7 @@ import { renderHome } from "./views/home.js";
 import { renderSchedule, actions as scheduleActions } from "./views/schedule.js";
 import { renderLineup, actions as lineupActions } from "./views/lineup.js";
 import { renderPlayers, actions as playerActions, forms as playerForms } from "./views/players.js";
+import { renderBadges, actions as badgeActions } from "./views/badges.js";
 import { renderStats, actions as statsActions, changes as statsChanges } from "./views/stats.js";
 import { actions as eventActions, forms as eventForms } from "./views/event.js";
 import { actions as accountActions, forms as accountForms, handleKey } from "./views/account.js";
@@ -20,9 +21,13 @@ const TABS = [
   ["players", "Cầu thủ", "users", renderPlayers],
   ["stats", "Thống kê", "chart", renderStats],
 ];
+// Trang con không có nút riêng trên thanh điều hướng: [khoá, tab cha được tô sáng, hàm vẽ]
+const PAGES = [["badges", "players", renderBadges]];
+const pageOf = t => PAGES.find(p => p[0] === t);
+const isRoute = t => TABS.some(x => x[0] === t) || !!pageOf(t);
 
 const teamHtml = esc(TEAM.name).replace("&lt;3", `<i class="heart">❤︎</i>`);
-const navButtons = size => TABS.map(([t, label, ic]) => `<button class="${ui.tab === t ? "on" : ""}" data-act="tab" data-t="${t}">${icon(ic, size)}<span>${label}</span></button>`).join("");
+const navButtons = size => TABS.map(([t, label, ic]) => `<button class="${(pageOf(ui.tab)?.[1] || ui.tab) === t ? "on" : ""}" data-act="tab" data-t="${t}">${icon(ic, size)}<span>${label}</span></button>`).join("");
 
 function syncChip() {
   if (isLocal) return `<span class="sync">Chế độ xem thử</span>`;
@@ -55,12 +60,12 @@ function header() {
 
 function render() {
   $("#header").innerHTML = header();
-  $("#view").innerHTML = (TABS.find(t => t[0] === ui.tab) || TABS[0])[3]();
+  $("#view").innerHTML = (pageOf(ui.tab)?.[2] || (TABS.find(t => t[0] === ui.tab) || TABS[0])[3])();
   $("#tabbar").innerHTML = navButtons(22);
 }
 
 function go(tab) {
-  if (!TABS.some(t => t[0] === tab)) tab = "home";
+  if (!isRoute(tab)) tab = "home";
   ui.tab = tab;
   history.replaceState(null, "", `#${tab}`);
   render();
@@ -74,7 +79,7 @@ bus.render = render;
 bus.go = go;
 
 const actions = {
-  ...scheduleActions, ...lineupActions, ...playerActions, ...statsActions, ...eventActions, ...accountActions, ...avatarActions,
+  ...scheduleActions, ...lineupActions, ...playerActions, ...badgeActions, ...statsActions, ...eventActions, ...accountActions, ...avatarActions,
   tab({ t }) { closeSheet(); go(t); },
   theme() { toggleTheme(); },   // không render lại: xem chú thích trong js/theme.js
   closeSheet() { closeSheet(); },
@@ -147,10 +152,10 @@ setInterval(() => { if (!document.hidden && !sheetOpen() && ["home", "schedule"]
 
 window.addEventListener("hashchange", () => {
   const t = location.hash.slice(1);
-  if (t !== ui.tab && TABS.some(x => x[0] === t)) { closeSheet(); go(t); }
+  if (t !== ui.tab && isRoute(t)) { closeSheet(); go(t); }
 });
 
-ui.tab = TABS.some(t => t[0] === location.hash.slice(1)) ? location.hash.slice(1) : "home";
+ui.tab = isRoute(location.hash.slice(1)) ? location.hash.slice(1) : "home";
 render();
 load();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).catch(() => {});
