@@ -1,4 +1,4 @@
-import { TEAM, SCHEDULE } from "./config.js";
+import { TEAM } from "./config.js";
 import { state, subscribe, load, flush, pendingCount, isLocal, isSupabase, configured, localWritesLive } from "./db.js";
 import { user } from "./auth.js";
 import { ui, bus, icon, avatar, adminAvatar, pname, closeSheet, backSheet, sheetOpen, toast, toastFallback, hideToast } from "./ui.js";
@@ -51,7 +51,7 @@ function header() {
     ? `<button class="btn sm primary" data-act="login">${icon("user", 16)}<span class="hide-xs">Đăng nhập</span></button>`
     : `<button class="user-btn" data-act="openMenu">${u.role === "admin" ? adminAvatar(30) : avatar(u.id, 30)}<span class="un">${u.role === "admin" ? "Manager" : pname(u.id)}</span></button>`;
   return `<div class="wrap hdr-inner">
-    <button class="brand" data-act="tab" data-t="home"><img class="logo" src="logo.png" alt="" width="38" height="38"><div class="brand-t"><b>${esc(TEAM.name)}</b><span>${esc(SCHEDULE.venue)}</span></div></button>
+    <button class="brand" data-act="tab" data-t="home"><img class="logo" src="logo.png" alt="" width="38" height="38"><div class="brand-t"><b>${esc(TEAM.name)}</b><span>${esc(TEAM.slogan)}</span></div></button>
     <nav class="topnav">${navButtons(18)}</nav>
     <div class="hdr-right">${themeBtn()}${syncChip()}${userBtn}</div>
   </div>`;
