@@ -32,9 +32,14 @@ ngược lại     -> gửi cardOf(k, pid, ctx)
 Câu báo huỷ:
 
 ```
-⚠️ <b>Trận gần nhất (<ngày>) đã bị huỷ.</b>
+⚠️ <b>Trận gần nhất (${fmtDate(k)}) đã bị huỷ.</b>
 Liên hệ HLV Trưởng để biết thêm.
 ```
+
+`fmtDate(k)` cho ra `"Thứ ba, 29/12/2026"` — cùng định dạng với tiêu đề thẻ, nên không phải
+nghĩ ngày nào. Không chèn tên HLV: tên nằm ở `ADMIN_NAME` trong `js/config.js`, mà Edge
+Function không đọc được file đó, và thêm bản sao thứ năm của một hằng số là cái giá quá đắt
+cho một chữ.
 
 Chưa liên kết tài khoản → câu hướng dẫn mở app, y như 4 lệnh kia, **trước** mọi truy vấn.
 
