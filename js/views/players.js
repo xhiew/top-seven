@@ -7,7 +7,7 @@ import { esc, uid, fmtShort, fromKey } from "../utils.js";
 import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId } from "../domain.js";
 import { cachedShades, loadShades, shadesOfHex } from "../avatar-color.js";
 import { openCard, floatVars } from "./cards.js";
-import { skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
+import { STATS, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
 
 export function renderPlayers() {
   if (!state.loaded) return skeleton();
@@ -28,14 +28,6 @@ export function renderPlayers() {
     </button>`).join("") || empty("Chưa có cầu thủ.")}</div>`;
 }
 
-// Mỗi chỉ số một icon + màu, dùng chung cho ô tổng hợp và từng trận gần đây
-const STATS = {
-  gp: { ic: "pitch", label: "Trận đấu" },
-  g: { ic: "ball", label: "Bàn thắng" },
-  a: { ic: "boot", label: "Kiến tạo" },
-  mvp: { ic: "star", label: "MVP" },
-  og: { ic: "ball", label: "Phản lưới" },
-};
 const times = n => `<i>×</i>${n}`;
 const statTile = (k, ic, label, val, off) => `<div class="tile st-${k} ${off ? "zero" : ""}"><span class="st-ic">${icon(ic, 22)}</span><b>${val}</b><span>${label}</span></div>`;
 const statChips = x => {
@@ -46,7 +38,7 @@ const statChips = x => {
 // Nền banner và thẻ cầu thủ ăn theo avatar. Ảnh phải tải về mới biết màu: lần đầu hiện xanh nhạt mặc định rồi
 // chuyển dần sang màu ảnh, các lần sau đã có sẵn trong cache.
 const bannerVars = c => c ? `--bn-a:${c[0]};--bn-b:${c[1]};--bn-ink:${c[2]}` : "";
-function bannerStyle(id) {
+export function bannerStyle(id) {
   const url = avatarUrl(id);
   if (!url) return bannerVars(shadesOfHex(avatarTint(id)));
   const hit = cachedShades(url);

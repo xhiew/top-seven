@@ -1,53 +1,89 @@
 // Sơ đồ đội hình sân 7, xuất ảnh, chia đội tập
-import { SCHEDULE, TEAM, FORMATIONS, POSITIONS } from "../config.js";
+import { SCHEDULE, TEAM, FORMATIONS, POSITIONS, REGISTRATION } from "../config.js";
 import { state, setFormation as dbSetFormation, assignSlot as dbAssignSlot, setLineup as dbSetLineup, clearLineup as dbClearLineup } from "../db.js";
 import { isAdmin } from "../auth.js";
 import { ui, renderSwap, icon, avatar, avatarUrl, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
-import { esc, fmtDate, dayParts } from "../utils.js";
-import { nextDate, upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId } from "../domain.js";
-import { skeleton } from "./shared.js";
+import { esc, fmtDate, fmtShort, dayParts } from "../utils.js";
+import { nextDate, upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId, hasScore, result, mvpOf } from "../domain.js";
+import { STATS, crest, skeleton } from "./shared.js";
 
 const COLORS = ["#2563eb", "#e11d48", "#16a34a", "#ea580c"];
 const placedOf = e => Object.entries(e.lu?.s || {}).filter(([, id]) => state.data.players[id]);
+
+// Sơ đồ thu nhỏ của một đội hình, dùng cho nút chọn
+const mini = f => `<svg viewBox="0 0 44 54" aria-hidden="true"><rect x="1" y="1" width="42" height="52" rx="5"/><path d="M1 27h42M14 53v-6h16v6M14 1v6h16V1"/>${
+  // slots() bám theo ảnh sân nên chỉ nằm ở nửa dưới; kéo giãn lại cho kín khung nhỏ
+  slots(f).map(s => `<circle cx="${(s.x * .4 + 2).toFixed(1)}" cy="${((s.y - 40) * .76 + 8).toFixed(1)}" r="3.1"/>`).join("")}</svg>`;
+
+function dateChip(d, on) {
+  const e = evt(d), dp = dayParts(d), res = result(e);
+  const note = e.cancelled ? "Huỷ" : res ? `${e.us}-${e.them}` : `${regLists(d).confirmed.length}/${REGISTRATION.maxPlayers}`;
+  return `<button class="dchip ${on ? "on" : ""}" data-act="lineupDate" data-k="${d}" aria-pressed="${on}"><span>${dp.wd}</span><b>${dp.day}/${dp.mm}</b><i class="${res ? `res-${res}` : ""}">${note}</i></button>`;
+}
+
+function slotBtn(k, e, s, i, admin, mvps) {
+  const pid = e.lu?.s?.[i], p = pid && state.data.players[pid], x = (p && e.pl?.[pid]) || {};
+  // Trận đã đá: gắn luôn bàn, kiến tạo, MVP của người đó lên sân
+  const marks = ["g", "a"].filter(t => +x[t] > 0).map(t => `<i class="st-${t}">${icon(STATS[t].ic, 11)}${+x[t]}</i>`).join("");
+  const tok = p
+    ? `<span class="tok ${avatarUrl(pid) ? "has-img" : ""}">${avatarUrl(pid) ? `<img src="${esc(avatarUrl(pid))}" alt="">` : esc(p.no || "?")}${avatarUrl(pid) && p.no ? `<i class="no">${esc(p.no)}</i>` : ""}${mvps.includes(pid) ? `<i class="mvp">${icon("star", 12)}</i>` : ""}</span>`
+    : `<span class="tok">${admin ? icon("plus", 18) : ""}</span>`;
+  return `<button class="slot r-${s.role} ${p ? "" : "empty"} ${admin ? "editable" : p ? "view" : ""}" style="left:${s.x}%;top:${s.y}%;--i:${i}" data-slot="${i}" ${admin ? `data-act="pickSlot" data-k="${k}" data-i="${i}"` : p ? `data-act="openPlayer" data-id="${pid}"` : `tabindex="-1"`}>
+    ${tok}<span class="nm">${p ? esc(p.name) : s.role}</span>${marks ? `<span class="marks">${marks}</span>` : ""}</button>`;
+}
 
 export function renderLineup() {
   if (!state.loaded) return skeleton();
   const k = ui.lineupDate || nextDate();
   const dates = [...new Set([...pastDates().slice(0, 4), ...upcomingDates(3), k])].sort();
-  const e = evt(k), f = formationOf(e), ss = slots(f), admin = isAdmin();
-  const placed = new Set(placedOf(e).map(([, id]) => id));
-  const bench = regLists(k).confirmed.map(x => x.id).filter(id => !placed.has(id));
+  const e = evt(k), f = formationOf(e), ss = slots(f), admin = isAdmin(), mvps = mvpOf(e);
+  const placed = new Set(placedOf(e).map(([, id]) => id)), conf = regLists(k).confirmed.map(x => x.id);
+  const bench = conf.filter(id => !placed.has(id)), n = ss.filter((_, i) => state.data.players[e.lu?.s?.[i]]).length;
+  const pos = id => state.data.players[id]?.pos;
 
   return `<div class="page-head"><div><h1>Đội hình</h1><p>${fmtDate(k)} · vs ${esc(SCHEDULE.opponent)}</p></div></div>
-  <div class="date-chips">${dates.map(d => { const dp = dayParts(d); return `<button class="dchip ${d === k ? "on" : ""}" data-act="lineupDate" data-k="${d}"><span>${dp.wd}</span><b>${dp.day}/${dp.mm}</b></button>`; }).join("")}</div>
+  <div class="date-chips">${dates.map(d => dateChip(d, d === k)).join("")}</div>
   <div class="lineup-layout">
-    <div>
-      <div class="seg formation">${Object.keys(FORMATIONS).map(x => `<button class="${x === f ? "on" : ""}" ${admin ? `data-act="setFormation" data-k="${k}" data-f="${x}"` : "disabled"}>${x}</button>`).join("")}</div>
-      <div class="pitch">
-        ${ss.map((s, i) => {
-          const pid = e.lu?.s?.[i], p = pid && state.data.players[pid], url = p && avatarUrl(pid);
-          // Có ảnh: ảnh phủ kín token, số áo thu thành huy hiệu nhỏ ở góc
-          const tok = url ? `<span class="tok has-img"><img src="${esc(url)}" alt="">${p.no ? `<i class="no">${esc(p.no)}</i>` : ""}</span>`
-            : `<span class="tok">${p ? esc(p.no || "?") : admin ? icon("plus", 18) : ""}</span>`;
-          return `<button class="slot ${s.role === "GK" ? "gk" : ""} ${p ? "" : "empty"} ${admin ? "editable" : ""}" style="left:${s.x}%;top:${s.y}%" ${admin ? `data-act="pickSlot" data-k="${k}" data-i="${i}"` : `tabindex="-1"`}>
-            ${tok}<span class="nm">${p ? esc(p.name) : s.role}</span></button>`;
-        }).join("")}
+    <div class="pitch">
+      <div class="p-hud">
+        <div class="ph-side">${crest("us")}<span>Sơ đồ<b>${f}</b></span></div>
+        <div class="ph-mid">${hasScore(e) ? `<b>${e.us} - ${e.them}</b><span>Kết quả</span>` : `<b>${SCHEDULE.time}</b><span>${fmtShort(k)}</span>`}</div>
+        <div class="ph-side r"><span>Đã xếp<b>${n}/${ss.length}</b></span>${crest("them")}</div>
       </div>
+      ${ss.map((s, i) => slotBtn(k, e, s, i, admin, mvps)).join("")}
     </div>
-    <aside class="stack-lg">
-      <div class="card">
-        <div class="row between"><h3>Dự bị</h3><span class="mute sm">${bench.length} người</span></div>
-        ${bench.length ? `<div class="pills" style="margin-top:12px">${bench.map(id => `<span class="pill">${avatar(id, 24)}${pname(id)}</span>`).join("")}</div>`
-          : `<p class="mute sm">Người đã chốt đăng ký nhưng chưa được xếp vào sân sẽ hiện ở đây.</p>`}
-      </div>
-      <div class="card stack">
-        ${admin ? `<div class="two"><button class="btn" data-act="autoLineup" data-k="${k}">${icon("wand", 18)} Tự xếp</button>
-          <button class="btn" data-act="clearLineup" data-k="${k}">${icon("trash", 18)} Xoá hết</button></div>` : ""}
-        <button class="btn primary" data-act="exportLineup" data-k="${k}">${icon("share", 18)} Xuất ảnh đội hình</button>
+    <aside class="lu-side">
+      ${admin ? `<section class="card lu-form"><h3>Sơ đồ chiến thuật</h3>
+        <div class="forms">${Object.keys(FORMATIONS).map(x => `<button class="${x === f ? "on" : ""}" data-act="setFormation" data-k="${k}" data-f="${x}" aria-pressed="${x === f}">${mini(x)}<b>${x}</b></button>`).join("")}</div>
+        <div class="two"><button class="btn" data-act="autoLineup" data-k="${k}">${icon("wand", 18)} Tự xếp</button>
+          <button class="btn danger-ghost" data-act="clearLineup" data-k="${k}">${icon("trash", 18)} Xoá hết</button></div></section>` : ""}
+      <section class="card">
+        <div class="row between"><h3>Lực lượng</h3><span class="mute sm">${conf.length}/${REGISTRATION.maxPlayers} đã chốt</span></div>
+        <div class="force">${Object.keys(POSITIONS).map(r => { const c = conf.filter(id => pos(id) === r).length; return `<div class="r-${r} ${c ? "" : "zero"}"><b>${c}</b><span>${POSITIONS[r]}</span></div>`; }).join("")}</div>
+        <div class="row between lu-bench"><h4>Dự bị</h4><span class="mute sm">${bench.length} người</span></div>
+        ${bench.length ? `<div class="bench">${bench.map(id => `<button class="r-${pos(id)}" title="${POSITIONS[pos(id)] || "Chưa chọn vị trí"}" data-act="openPlayer" data-id="${id}">${avatar(id, 32)}<span class="ellipsis">${pname(id)}</span></button>`).join("")}</div>`
+          : `<p class="mute sm">${conf.length ? "Tất cả người đã chốt đều đã được xếp vào sân." : "Người đã chốt đăng ký nhưng chưa được xếp vào sân sẽ hiện ở đây."}</p>`}
+      </section>
+      <div class="two lu-act">
+        <button class="btn primary" data-act="exportLineup" data-k="${k}">${icon("share", 18)} Xuất ảnh</button>
         <button class="btn" data-act="splitTeams" data-k="${k}">${icon("shuffle", 18)} Chia đội tập</button>
       </div>
     </aside>
   </div>`;
+}
+
+// Đổi sơ đồ / tự xếp: từng vị trí trượt từ chỗ cũ sang chỗ mới. So theo % trên sân nên
+// không phụ thuộc trang đang cuộn tới đâu. Phải xong trong 700ms, trước khi lượt ghi vẽ lại trang.
+function glide(change) {
+  const spots = () => new Map([...document.querySelectorAll(".slot")].map(el => [el.dataset.slot, { el, x: el.offsetLeft, y: el.offsetTop }]));
+  const old = spots(), ok = change();
+  if (!ok || matchMedia("(prefers-reduced-motion: reduce)").matches) return ok;
+  for (const [i, { el, x, y }] of spots()) {
+    const was = old.get(i);
+    // Dùng "translate" vì "transform" đã giữ việc canh tâm của .slot
+    if (was && (was.x !== x || was.y !== y)) el.animate([{ translate: `${was.x - x}px ${was.y - y}px` }, { translate: "0 0" }], { duration: 520, easing: "cubic-bezier(.3, 1.1, .4, 1)" });
+  }
+  return ok;
 }
 
 function slotSheet(k, i) {
@@ -190,7 +226,7 @@ export const actions = {
   lineupDate({ k }) { ui.lineupDate = k; renderSwap(".lineup-layout", ".dchip.on"); },
   setFormation({ k, f }) {
     if (!isAdmin() || formationOf(evt(k)) === f) return;
-    write(dbSetFormation(k, f, `Đổi sơ đồ ${f} cho ${k}`));
+    glide(() => write(dbSetFormation(k, f, `Đổi sơ đồ ${f} cho ${k}`)));
   },
   pickSlot({ k, i }) { if (isAdmin()) openSheet(slotSheet(k, +i)); },
   assignSlot({ k, i, pid }) {

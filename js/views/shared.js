@@ -1,10 +1,19 @@
-import { SCHEDULE, REGISTRATION, TEAM } from "../config.js";
+import { SCHEDULE, TEAM } from "../config.js";
 import { user } from "../auth.js";
 import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
 import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
-import { $, esc, dayParts, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES } from "../utils.js";
+import { $, esc, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES } from "../utils.js";
 import { cropAvatar } from "../cropper.js";
-import { evt, status, result, hasScore, regOpen, regNotYet, regLists, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
+import { evt, status, result, regOpen, regNotYet, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
+
+// Mỗi chỉ số một icon + màu, dùng chung cho mọi màn hình
+export const STATS = {
+  gp: { ic: "pitch", label: "Trận đấu" },
+  g: { ic: "ball", label: "Bàn thắng" },
+  a: { ic: "boot", label: "Kiến tạo" },
+  mvp: { ic: "star", label: "MVP" },
+  og: { ic: "ball", label: "Phản lưới" },
+};
 
 // Chiều của cột đang xếp, cho aria-sort và mũi tên. asc = cột mặc định xếp ít hơn lên trên
 export const sortDir = (asc, rev) => asc !== rev ? "ascending" : "descending";
@@ -67,22 +76,6 @@ export const skeleton = () => `<div class="page-head"><div class="sk" style="hei
   <div class="sk" style="height:320px;border-radius:22px"></div><div class="sk" style="height:140px;margin-top:16px"></div>`;
 
 export const empty = text => `<div class="card empty">${text}</div>`;
-
-export function matchRow(k) {
-  const e = evt(k), dp = dayParts(k), st = status(k), l = regLists(k);
-  const sub = st === "upcoming" ? `${l.confirmed.length}/${REGISTRATION.maxPlayers} đã chốt`
-    : st === "cancelled" ? "Trận đấu bị huỷ"
-    : `${Object.keys(e.pl || {}).length} cầu thủ ra sân`;
-  const right = hasScore(e) ? `<span class="score-pill res-${result(e)}">${e.us}<i>-</i>${e.them}</span>` : statusChip(k);
-  return `<button class="match-row ${st}" data-act="openEvent" data-k="${k}">
-    <div class="date-block"><span>${dp.wd}</span><b>${dp.day}</b><span>${dp.month}</span></div>
-    <div class="mr-body">
-      <div class="mr-title">${esc(TEAM.short)} <span class="vs">vs</span> ${esc(SCHEDULE.opponent)}</div>
-      <div class="mr-sub">${icon("clock", 14)} ${SCHEDULE.time} · ${sub}</div>
-    </div>
-    <div class="mr-right">${right}</div>
-  </button>`;
-}
 
 // Nút đăng ký đi/nghỉ theo vai trò người đang đăng nhập
 export function regActions(k) {

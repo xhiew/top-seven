@@ -42,33 +42,36 @@ const faces = ids => ids.length ? `<span class="fx-faces">${ids.slice(0, MAX_FAC
 // Mỗi vạch là một suất chính thức
 const slotBar = n => `<span class="fx-slots" aria-hidden="true">${Array.from({ length: REGISTRATION.maxPlayers }, (_, i) => `<i class="${i < n ? "on" : ""}" style="--i:${i}"></i>`).join("")}</span>`;
 
-function hero(k) {
+// extra = nút đăng ký (Tổng quan). Có nút lồng bên trong thì khung ngoài phải là <section>
+export function hero(k, extra = "") {
+  const tag = extra ? "section" : "button";
   const e = evt(k), st = status(k), l = regLists(k), n = l.confirmed.length;
   const mid = hasScore(e) ? `<span class="fxh-score">${e.us}<i>:</i>${e.them}</span>`
     : st === "live" ? `<span class="fxh-score live" data-live="${k}">${minute(k)}'</span>`
     : `<span class="fxh-vs">VS</span>`;
   // Độ trễ âm theo đồng hồ chung: render lại thì đèn quét tiếp, không giật về đầu
-  return `<button class="fx-hero" data-act="openEvent" data-k="${k}" style="--ft:-${(performance.now() / 1000 % 14).toFixed(2)}s">
+  return `<${tag} class="fx-hero" data-act="openEvent" data-k="${k}" style="--ft:-${(performance.now() / 1000 % 14).toFixed(2)}s">
     <span class="fxh-bg" aria-hidden="true"><i class="beam l"></i><i class="beam r"></i><i class="turf"></i></span>
     <span class="fxh-top"><span class="eyebrow">${st === "live" ? "Đang thi đấu" : "Trận kế tiếp"}</span>${statusChip(k)}</span>
     <span class="fxh-teams">
       <span class="team us">${crest("us")}<b>${esc(TEAM.short)}</b></span>${mid}
       <span class="team them">${crest("them")}<b>${esc(SCHEDULE.opponent)}</b></span>
     </span>
-    <span class="fxh-when">${fmtDate(k)} · ${SCHEDULE.time}</span>
+    <span class="fxh-when">${fmtDate(k)} · ${SCHEDULE.time}<small>${icon("pin", 13)} ${esc(SCHEDULE.venue)}</small></span>
     ${st === "upcoming" ? `<span class="fx-cd" data-cd="${k}" role="timer" aria-label="${daysLeft(k)}">${parts(kickoff(k) - Date.now()).map((v, i) => `<span><b>${v}</b><i>${["ngày", "giờ", "phút", "giây"][i]}</i></span>`).join("")}</span>` : ""}
-    <span class="fxh-reg">
+    ${st === "cancelled" ? "" : `<span class="fxh-reg">
       <span class="row between"><span>${n}/${REGISTRATION.maxPlayers} đã chốt${l.waitlist.length ? ` · ${l.waitlist.length} chờ` : ""}</span>${faces(l.confirmed.map(x => x.id))}</span>
       ${slotBar(n)}
       ${st === "upcoming" ? `<span class="fxh-note">${icon("clock", 14)} ${regNotYet(k) ? `Mở đăng ký từ ${fmtRegOpen(k)}` : `Hạn chót ${fmtDeadline(k)}`}</span>` : ""}
-    </span>
-  </button>`;
+    </span>`}
+    ${extra ? `<div class="fxh-act">${extra}</div>` : ""}
+  </${tag}>`;
 }
 
 const scorers = e => Object.entries(e.pl || {}).filter(([id, x]) => +x.g > 0 && state.data.players[id]).sort((a, b) => b[1].g - a[1].g)
   .map(([id, x]) => `${pname(id)}${x.g > 1 ? ` ×${+x.g}` : ""}`).join(", ");
 
-function ticket(k, i) {
+export function ticket(k, i = 0) {
   const e = evt(k), dp = dayParts(k), st = status(k), res = result(e), l = regLists(k);
   const side = (s, name, score) => `<span class="fx-side ${res === (s === "us" ? "L" : "W") ? "lose" : ""}">${s === "us" ? `<img class="mini-crest us" src="logo.png" alt="">` : `<span class="mini-crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</span>`}<b class="ellipsis">${esc(name)}</b>${hasScore(e) ? `<span class="sc">${score}</span>` : ""}</span>`;
   const mvps = mvpOf(e).filter(id => state.data.players[id]), goals = scorers(e);

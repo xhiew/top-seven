@@ -173,9 +173,10 @@ export const formationOf = e => FORMATIONS[e.lu?.f] ? e.lu.f : DEFAULT_FORMATION
 export function slots(f) {
   const rows = FORMATIONS[f] || FORMATIONS[DEFAULT_FORMATION];
   // y từng tuyến (DF, MF, FW) bám theo mặt cỏ trong ảnh nền .pitch — cỏ bắt đầu ~32%
-  // vì phía trên là khán đài. Khoảng cách không đều: GK cách DF 15%.
-  const ys = [75, 58, 45];
-  const out = [{ x: 50, y: 89, role: "GK" }];
+  // vì phía trên là khán đài. Các tuyến cách nhau ít nhất 16% để tên người trên không
+  // đè lên người dưới ở màn hình điện thoại.
+  const ys = [74, 57, 40];
+  const out = [{ x: 50, y: 90, role: "GK" }];
   rows.forEach((n, ri) => {
     const y = rows.length === 1 ? 60 : (ys[ri] ?? ys[ys.length - 1]);
     const role = ri === 0 ? "DF" : ri === rows.length - 1 ? "FW" : "MF";

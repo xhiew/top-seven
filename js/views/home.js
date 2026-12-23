@@ -1,72 +1,62 @@
-import { SCHEDULE, REGISTRATION, TEAM, ACCOUNTS, MATCH_POINTS } from "../config.js";
+import { TEAM, ACCOUNTS, MATCH_POINTS } from "../config.js";
 import { state, hasToken, isLocal } from "../db.js";
 import { user, isAdmin } from "../auth.js";
-import { icon, avatar, pname } from "../ui.js";
-import { esc, fmtCountdown, fmtShort } from "../utils.js";
-import { nextDate, status, regLists, kickoff, record, playerRows, hasScore, evt, pastDates, regNotYet } from "../domain.js";
-import { statusChip, regActions, crest, formDots, matchRow, fmtDeadline, fmtRegOpen, skeleton, empty, standings } from "./shared.js";
+import { ui, icon, avatar, adminAvatar, pname } from "../ui.js";
+import { esc } from "../utils.js";
+import { nextDate, record, playerRows, byRank, hasScore, evt, pastDates, regNotYet } from "../domain.js";
+import { STATS, regActions, formDots, skeleton, empty, standings } from "./shared.js";
+import { hero, ticket } from "./schedule.js";
+import { bannerStyle } from "./players.js";
 
 const LEADERS = [
-  ["g", "Vua phá lưới", "ball", "#e11d48", "bàn"],
-  ["a", "Vua kiến tạo", "target", "#2563eb", "kiến tạo"],
-  ["mvp", "Nhiều MVP nhất", "star", "#eab308", "lần"],
-  ["played", "Chuyên cần", "flame", "#ea580c", "trận"],
+  ["g", "g", "Vua phá lưới", "bàn"],
+  ["a", "a", "Vua kiến tạo", "kiến tạo"],
+  ["mvp", "mvp", "Nhiều MVP nhất", "lần"],
+  ["played", "gp", "Chuyên cần", "trận"],
 ];
+
+// Thẻ dẫn đầu: cùng icon + màu chỉ số với hồ sơ, nền ăn theo avatar như thẻ cầu thủ
+function leader([key, k, label, unit], rows) {
+  const p = rows.reduce((m, x) => (x[key] || 0) > (m?.[key] || 0) ? x : m, null), ic = STATS[k].ic;
+  const head = `<span class="ld-h st-${k}"><span class="ld-ic">${icon(ic, 17)}</span>${label}</span>`;
+  if (!p) return `<div class="leader none">${head}<span class="mute sm">Chưa có ai</span></div>`;
+  return `<button class="leader" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)}">
+    ${head}<span class="ld-b">${avatar(p.id, 46)}<span class="ld-v"><b>${p[key]}</b>${unit}</span></span>
+    <b class="ld-n ellipsis">${esc(p.name)}</b><span class="ld-bg" aria-hidden="true">${icon(ic, 92)}</span>
+  </button>`;
+}
 
 export function renderHome() {
   if (!state.loaded) return skeleton();
-  const k = nextDate(), st = status(k), l = regLists(k), max = REGISTRATION.maxPlayers;
-  const rec = record(), rows = playerRows(), u = user();
-  const best = key => rows.reduce((m, p) => (p[key] || 0) > (m?.[key] || 0) ? p : m, null);
+  // Bằng nhau thì người hạng cao hơn đứng, khớp với trang Thống kê
+  const k = nextDate(), rec = record(), rows = playerRows().sort(byRank), u = user();
+  // Cầu thủ chưa tới ngày đăng ký thì chưa có nút nào, banner đã ghi sẵn ngày mở
+  const waiting = u?.role === "player" && regNotYet(k);
   const lastDone = pastDates().find(d => hasScore(evt(d)));
   const hello = u ? `Xin chào, ${u.role === "admin" ? esc(ACCOUNTS.admin.name) : pname(u.id)}` : "Xin chào";
   const today = new Date().toLocaleDateString("vi-VN", { weekday: "long", day: "numeric", month: "long" });
-  const when = st === "upcoming" ? `Còn ${fmtCountdown(kickoff(k) - Date.now())}` : st === "live" ? "Đang diễn ra" : st === "cancelled" ? "Trận đấu này đã huỷ" : "Chờ kết quả";
 
   return `
   ${isAdmin() && !isLocal && !hasToken() ? `<div class="banner">${icon("alert")}<span>Chưa cài token đồng bộ, thay đổi sẽ không được lưu.</span><button class="btn sm" data-act="openSettings">Cài đặt</button></div>` : ""}
-  <div class="page-head"><div><h1>${hello}</h1><p class="cap">${today}</p></div></div>
+  <div class="page-head"><div class="hello">${u ? (u.role === "admin" ? adminAvatar(46) : avatar(u.id, 46)) : ""}<div><h1>${hello}</h1><p class="cap">${today}</p></div></div></div>
 
   <div class="home-grid">
-    <div class="stack-lg">
-      <section class="match-hero" data-act="openEvent" data-k="${k}">
-        <div class="mh-top"><span class="eyebrow">Trận tiếp theo</span>${statusChip(k)}</div>
-        <div class="mh-teams">
-          <div class="team">${crest("us")}<b>${esc(TEAM.short)}</b></div>
-          <div class="mh-vs"><span class="t">${SCHEDULE.time}</span><span>${fmtShort(k)}</span></div>
-          <div class="team">${crest("them")}<b>${esc(SCHEDULE.opponent)}</b></div>
-        </div>
-        <div class="mh-meta"><span>${icon("pin", 15)} ${esc(SCHEDULE.venue)}</span><span>${icon("clock", 15)} ${when}</span></div>
-        ${st === "cancelled" ? "" : `<div class="mh-reg">
-          <div class="progress"><i style="width:${Math.min(100, l.confirmed.length / max * 100)}%"></i></div>
-          <div class="row between mh-count"><span><b>${l.confirmed.length}</b>/${max} đã chốt${l.waitlist.length ? ` · ${l.waitlist.length} chờ` : ""}</span><span>${regNotYet(k) ? `Mở đăng ký từ ${fmtRegOpen(k)}` : `Hạn chót ${fmtDeadline(k)}`}</span></div>
-          ${regActions(k)}
-        </div>`}
-      </section>
-
-      <section>
-        <div class="section-title"><h2>Kết quả gần nhất</h2><button class="link" data-act="tab" data-t="schedule">Lịch đấu ${icon("chevronRight", 16)}</button></div>
-        ${lastDone ? matchRow(lastDone) : empty("Chưa có trận nào có kết quả.")}
-      </section>
-    </div>
-
+    <div class="fx-list">${hero(k, waiting ? "" : regActions(k))}</div>
     <div class="stack-lg">
       <section>
         <div class="section-title"><h2>Dẫn đầu</h2><button class="link" data-act="tab" data-t="stats">Thống kê ${icon("chevronRight", 16)}</button></div>
-        <div class="leaders">${LEADERS.map(([key, label, ic, color, unit]) => {
-          const b = best(key);
-          return `<button class="leader" ${b ? `data-act="openPlayer" data-id="${b.id}"` : "disabled"}>
-            <div class="lh"><span>${label}</span><span class="lic" style="color:${color};background:${color}1a">${icon(ic, 16)}</span></div>
-            <div class="lv">${b ? avatar(b.id, 36) : ""}<div style="min-width:0"><b>${b ? esc(b.name) : "Chưa có"}</b><span class="mute sm">${b ? `${b[key]} ${unit}` : "—"}</span></div></div>
-          </button>`;
-        }).join("")}</div>
+        <div class="leaders">${LEADERS.map(x => leader(x, rows)).join("")}</div>
+      </section>
+      <section>
+        <div class="section-title"><h2>Kết quả gần nhất</h2><button class="link" data-act="tab" data-t="schedule">Lịch đấu ${icon("chevronRight", 16)}</button></div>
+        ${lastDone ? `<div class="fx-list">${ticket(lastDone)}</div>` : empty("Chưa có trận nào có kết quả.")}
       </section>
     </div>
   </div>
 
-  <section class="card home-standings">
-    <div class="row between"><h3>Bảng điểm đối đầu</h3><span class="mute sm">Thắng +${MATCH_POINTS.W}đ · Hoà +${MATCH_POINTS.D}đ · Thua +${MATCH_POINTS.L}đ</span></div>
-    <div class="standings-wrap">${standings(rec)}</div>
-    <div class="kv"><span class="mute">Phong độ 5 trận</span><div class="row" style="gap:4px">${formDots(rec.form)}</div></div>
+  <section class="home-standings">
+    <div class="section-title"><h2>Bảng điểm đối đầu</h2><span class="mute sm">Thắng +${MATCH_POINTS.W}đ · Hoà +${MATCH_POINTS.D}đ · Thua +${MATCH_POINTS.L}đ</span></div>
+    <div class="card table-card st-tables">${standings(rec, ui.teamSort, ui.teamRev)}
+      <div class="hs-form"><span class="mute">Phong độ của ${esc(TEAM.short)}</span><div class="row" style="gap:4px">${formDots(rec.form)}</div></div></div>
   </section>`;
 }

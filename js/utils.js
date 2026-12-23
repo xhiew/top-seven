@@ -31,11 +31,6 @@ export const dayParts = k => { const d = fromKey(k); return { day: pad2(d.getDat
 export const monthLabel = m => `Tháng ${+m.slice(5)}/${m.slice(0, 4)}`;
 export const fmtClock = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 export const fmtTime = ts => { const d = new Date(ts); return `${fmtClock(d)} ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`; };
-export const fmtCountdown = ms => {
-  if (ms <= 0) return "Đã bắt đầu";
-  const m = Math.floor(ms / 60000), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60), mi = m % 60;
-  return d ? `${d} ngày ${h} giờ` : h ? `${h} giờ ${mi} phút` : `${mi} phút`;
-};
 
 /* ===== Ảnh đại diện =====
    Kiểm tra rồi chuẩn hoá ảnh người dùng chọn thành JPEG vuông nhỏ gọn, bằng canvas
