@@ -119,6 +119,11 @@ export function statsFor(pid, month = "") {
 }
 export const heldCount = (month = "") => activeEvents().filter(([k, e]) => (!month || k.startsWith(month)) && isHeld(e)).length;
 export const playerRows = (month = "") => Object.entries(D().players).map(([id, p]) => ({ id, ...p, ...statsFor(id, month) }));
+// Bằng nhau thì xét lần lượt: điểm → MVP → bàn → kiến tạo → số trận → tên
+const RANK = ["pts", "mvp", "g", "a", "gp"];
+export const byRank = (a, b) => RANK.reduce((d, k) => d || b[k] - a[k], 0) || byName(a, b);
+// Người đứng đầu BXH; cả đội bằng điểm nhau (chưa đá trận nào) thì chưa có ai
+export const leaderId = rows => rows.some(p => p.pts !== rows[0].pts) ? [...rows].sort(byRank)[0].id : null;
 export const months = () => [...new Set(activeEvents().filter(([, e]) => isHeld(e)).map(([k]) => k.slice(0, 7)))].sort().reverse();
 
 // Thành tích đối đầu; pts/oppPts = điểm của đội mình / đối thủ (thắng 3, hoà 1, thua 0)

@@ -45,6 +45,8 @@ const P = {
   refresh: '<path d="M23 4v6h-6"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>',
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   ball: '<circle cx="12" cy="12" r="10"/><path d="m12 7 4.5 3.3-1.7 5.2H9.2l-1.7-5.2Z"/><path d="M12 2v5M21.5 9.3l-5 1M18 20l-3.2-4.5M6 20l3.2-4.5M2.5 9.3l5 1"/>',
+  boot: '<path d="M3 5v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1c0-2.5-1.5-3.6-4-4.2-2.4-.6-4-2-5-4.8H8.5C7 7 5.5 6.5 5 5Z"/><path d="M6 17v3M11.5 17v3M17 17v3M10.5 11l2.2-1.5M13 13.3l2-1.9"/>',
+  trophy: '<path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v1a4 4 0 0 0 4 4M17 5h4v1a4 4 0 0 1-4 4M12 14v4M8 21h8M9.5 21a2.5 3 0 0 1 5 0"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
@@ -61,14 +63,18 @@ const PALETTE = ["#2563eb", "#7c3aed", "#db2777", "#ea580c", "#0891b2", "#059669
 export const avatarUrl = key => state.data.avatars?.[key] || "";
 const avImg = (url, size) => `<span class="av has-img" style="--s:${size}px"><img src="${esc(url)}" alt=""></span>`;
 
+// Màu nền của avatar chữ/số khi chưa có ảnh, cố định theo id
+export function avatarTint(id) {
+  let h = 0;
+  for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return PALETTE[h % PALETTE.length];
+}
 export function avatar(id, size = 40) {
   const url = avatarUrl(id);
   if (url) return avImg(url, size);
   const p = state.data.players[id] || {};
-  let h = 0;
-  for (const c of String(id)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const label = String(p.no || "").trim() || (String(p.name || "").trim().split(/\s+/).pop()[0] || "?").toUpperCase();
-  return `<span class="av" style="--s:${size}px;--c:${PALETTE[h % PALETTE.length]}">${esc(label)}</span>`;
+  return `<span class="av" style="--s:${size}px;--c:${avatarTint(id)}">${esc(label)}</span>`;
 }
 export const adminAvatar = (size = 40) => {
   const url = avatarUrl("admin");

@@ -2,23 +2,55 @@
 import { SCHEDULE, POSITIONS, PIN_LEN } from "../config.js";
 import { state, upsertPlayer, deletePlayer as dbDeletePlayer } from "../db.js";
 import { isAdmin, myPid, canEditPlayer, hasAccount, defaultPinFor, canResetPin, pinStatus, myPinHint, changePin as authChangePin, adminSetPin } from "../auth.js";
-import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, busyBtn } from "../ui.js";
+import { icon, avatar, avatarUrl, avatarTint, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, busyBtn } from "../ui.js";
 import { esc, uid, fmtShort, fromKey } from "../utils.js";
-import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName } from "../domain.js";
+import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId } from "../domain.js";
+import { cachedShades, loadShades, shadesOfHex } from "../avatar-color.js";
 import { skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
 
 export function renderPlayers() {
   if (!state.loaded) return skeleton();
   const me = myPid();
   const rows = playerRows().sort((a, b) => (parseInt(a.no) || 999) - (parseInt(b.no) || 999) || byName(a, b));
+  const top = leaderId(rows);
   return `<div class="page-head"><div><h1>Cầu thủ</h1><p>${rows.length} thành viên</p></div>
     ${isAdmin() ? `<button class="btn primary" data-act="addPlayer">${icon("plus", 18)} Thêm cầu thủ</button>` : ""}</div>
-  <div class="pgrid">${rows.map(p => `<button class="pcard ${p.id === me ? "is-me" : ""}" data-act="openPlayer" data-id="${p.id}">
+  <div class="pgrid">${rows.map(p => `<button class="pcard ${p.id === me ? "is-me" : ""} ${p.id === top ? "is-top" : ""}" data-act="openPlayer" data-id="${p.id}">
       <div class="row between" style="width:100%">${avatar(p.id, 46)}${posBadge(p.pos)}</div>
       <div class="nm">${esc(p.name)}</div>
-      ${p.id === me ? `<span class="me-tag">Bạn</span>` : ""}
-      <div class="pst"><div><b>${p.played}</b>trận</div><div><b>${p.g}</b>bàn</div><div><b>${p.a}</b>KT</div><div><b>${p.mvp}</b>MVP</div></div>
+      ${p.id === me || p.id === top ? `<div class="row">${p.id === top ? `<span class="top-tag">${icon("trophy", 12)} Top 1</span>` : ""}${p.id === me ? `<span class="me-tag">Bạn</span>` : ""}</div>` : ""}
+      <div class="pst">${[["gp", p.played], ["g", p.g], ["a", p.a], ["mvp", p.mvp]].map(([k, v]) =>
+        `<div class="st-${k} ${v ? "" : "zero"}" role="img" title="${STATS[k].label}" aria-label="${STATS[k].label}: ${v}">${icon(STATS[k].ic, 17)}<b>${v}</b></div>`).join("")}</div>
     </button>`).join("") || empty("Chưa có cầu thủ.")}</div>`;
+}
+
+// Mỗi chỉ số một icon + màu, dùng chung cho ô tổng hợp và từng trận gần đây
+const STATS = {
+  gp: { ic: "pitch", label: "Trận đấu" },
+  g: { ic: "ball", label: "Bàn thắng" },
+  a: { ic: "boot", label: "Kiến tạo" },
+  mvp: { ic: "star", label: "MVP" },
+  og: { ic: "ball", label: "Phản lưới" },
+};
+const times = n => `<i>×</i>${n}`;
+const statTile = (k, ic, label, val, off) => `<div class="tile st-${k} ${off ? "zero" : ""}"><span class="st-ic">${icon(ic, 22)}</span><b>${val}</b><span>${label}</span></div>`;
+const statChips = x => {
+  const on = ["g", "a", "og", "mvp"].filter(k => x[k]);
+  return on.length ? `<span class="st-chips">${on.map(k => `<span class="st-chip st-${k}" title="${STATS[k].label}" aria-label="${STATS[k].label} ${x[k]}">${icon(STATS[k].ic, 14)}${k === "mvp" ? "MVP" : `<b>${times(x[k])}</b>`}</span>`).join("")}</span>` : `<span class="mute sm">Ra sân</span>`;
+};
+
+// Nền banner ăn theo avatar. Ảnh phải tải về mới biết màu: lần đầu hiện xanh nhạt mặc định rồi
+// chuyển dần sang màu ảnh, các lần sau đã có sẵn trong cache.
+const bannerVars = c => c ? `--bn-a:${c[0]};--bn-b:${c[1]};--bn-ink:${c[2]}` : "";
+function bannerStyle(id) {
+  const url = avatarUrl(id);
+  if (!url) return bannerVars(shadesOfHex(avatarTint(id)));
+  const hit = cachedShades(url);
+  if (!hit) loadShades(url).then(c => {
+    const el = document.querySelector("#sheetBody .profile-head");
+    if (c && el?.dataset.id === id && avatarUrl(id) === url) el.style.cssText = bannerVars(c);
+  });
+  return bannerVars(hit);
 }
 
 function profileSheet(id) {
@@ -31,21 +63,22 @@ function profileSheet(id) {
     for (const [k, e] of evs) { const m = k.slice(0, 7); byM[m] = (byM[m] || 0) + (+e.pl[id].g || 0) + (+e.pl[id].a || 0); }
     const ms = Object.keys(byM).sort().slice(-6), maxV = Math.max(1, ...ms.map(m => byM[m]));
     const hist = pastDates().filter(k => !evt(k).cancelled).slice(0, 16).reverse();
-    const contrib = x => [x.g && `${x.g} bàn`, x.a && `${x.a} KT`, x.og && `${x.og} phản lưới`].filter(Boolean).join(" · ") || "Ra sân";
-    const tiles = [["Trận", s.gp], ["Bàn thắng", s.g], ["Kiến tạo", s.a], ["MVP", s.mvp], ["Phản lưới", s.og], ["Tỉ lệ ra sân", held ? `${Math.round(s.played / held * 100)}%` : "—"]];
     return `${sheetHead(esc(p.name), POSITIONS[p.pos] || "Cầu thủ")}
-    <div class="profile-head">${id === myPid() ? avatarEditor(id, 64, "left", true) : previewableAvatar(id, 64)}
-      <div class="grow"><div class="row">${posBadge(p.pos)}<span class="mute sm">Số áo ${esc(p.no) || "—"}</span></div>
-        ${id === myPid() ? `<span class="me-tag" style="margin-top:6px">Tài khoản của bạn</span>` : ""}</div>
-      ${canEditPlayer(id) ? `<button class="btn sm" data-act="editPlayer" data-id="${id}">${icon("edit", 16)} Sửa</button>` : ""}
+    <div class="profile-head" data-id="${id}" style="${bannerStyle(id)}">${id === myPid() ? avatarEditor(id, 64, "left", true) : previewableAvatar(id, 64)}
+      <div class="grow"><div class="row">${posBadge(p.pos)}<span class="pts"><b>${s.pts}</b> điểm</span></div>
+        ${id === myPid() || canEditPlayer(id) ? `<div class="row ph-act">
+          ${canEditPlayer(id) ? `<button class="btn sm" data-act="editPlayer" data-id="${id}">${icon("edit", 16)} Sửa</button>` : ""}
+          ${id === myPid() ? `<span class="me-tag">Bạn</span>` : ""}</div>` : ""}</div>
+      ${p.no ? `<span class="shirt-no" aria-label="Số áo ${esc(p.no)}">${esc(p.no)}</span>` : ""}
     </div>
-    <div class="tiles">${tiles.map(([l, v]) => `<div class="tile"><b>${v}</b><span>${l}</span></div>`).join("")}</div>
+    <div class="tiles">${Object.entries(STATS).map(([k, { ic, label }]) => statTile(k, ic, label, times(s[k]), !s[k])).join("")}
+      ${statTile("rate", "calendar", "Tỉ lệ ra sân", held ? `${Math.round(s.played / held * 100)}%` : "—", !s.played)}</div>
     ${ms.length ? `<div class="sheet-section"><h4>Bàn thắng + kiến tạo theo tháng</h4><div class="card"><div class="bars">
       ${ms.map(m => `<div class="b"><span>${byM[m]}</span><i style="height:${byM[m] / maxV * 100}%"></i><span>T${+m.slice(5)}</span></div>`).join("")}
     </div></div></div>` : ""}
     <div class="sheet-section"><h4>Các trận gần đây</h4>
       ${evs.length ? `<div class="list">${evs.slice(0, 8).map(([k, e]) => `<button class="li" data-act="openEvent" data-k="${k}">
-        <div class="grow"><b>${fmtShort(k)} · vs ${esc(SCHEDULE.opponent)}</b><span class="mute sm">${contrib(e.pl[id])}${mvpOf(e).includes(id) ? " · ⭐ MVP" : ""}</span></div>
+        <div class="grow"><b>${fmtShort(k)} · vs ${esc(SCHEDULE.opponent)}</b>${statChips({ ...e.pl[id], mvp: mvpOf(e).includes(id) })}</div>
         ${hasScore(e) ? `<span class="score-pill res-${result(e)}">${e.us}<i>-</i>${e.them}</span>` : ""}</button>`).join("")}</div>` : `<div class="card empty">Chưa ra sân trận nào.</div>`}
     </div>
     ${hist.length ? `<div class="sheet-section"><h4>Lịch sử ra sân</h4><div class="hist">
@@ -100,7 +133,12 @@ function editSheet(id) {
 }
 
 export const actions = {
-  openPlayer({ id }) { resetAvatarMenu(); openSheet(profileSheet(id)); },
+  openPlayer({ id }) {
+    resetAvatarMenu();
+    openSheet(profileSheet(id));
+    // Gắn sau render để banner chỉ cuộn mở khi popup hiện lên, không chạy lại lúc refreshSheet()
+    document.querySelector("#sheetBody .profile-head")?.classList.add("unroll");
+  },
   editPlayer({ id }) { if (canEditPlayer(id)) openSheet(editSheet(id)); },
   addPlayer() { if (isAdmin()) openSheet(editSheet(null)); },
   changePin() { if (myPid()) openSheet(changePinSheet); },

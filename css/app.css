@@ -338,13 +338,68 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .pcard:hover { border-color: color-mix(in srgb, var(--brand) 40%, var(--line)); }
 .pcard.is-me { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
 .pcard .nm { font-weight: 700; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.pst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; font-size: 11px; color: var(--mute); width: 100%; padding-top: 10px; border-top: 1px solid var(--line); }
-.pst b { display: block; font-size: 16px; color: var(--text); }
-.profile-head { display: flex; align-items: center; gap: 14px; margin-bottom: 16px; }
+.pst { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; width: 100%; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.pst > div { display: grid; justify-items: center; gap: 3px; }
+.pst .ic { color: var(--k); }
+.pst b { font-size: 15px; }
+.pst .zero { opacity: .35; }
+/* Người đứng đầu BXH: cùng bộ vàng + vệt sáng + sao lấp lánh với hàng hạng nhất ở Thống kê */
+.pcard.is-top { position: relative; border-color: #eab308; background: linear-gradient(160deg, #facc1540, transparent 65%), var(--surface); box-shadow: 0 0 0 3px #facc1533, 0 6px 20px -6px #eab30880; }
+.pcard.is-top::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: linear-gradient(105deg, transparent 42%, var(--shine) 50%, transparent 58%) 120% 0 / 300% 100% no-repeat; animation: goldSweep 3.6s ease-in-out infinite; }
+.pcard.is-top::before { content: "✦"; position: absolute; z-index: 1; left: 50px; top: 8px; font-size: 16px; line-height: 1; color: #facc15; text-shadow: 0 0 6px #fde047, 0 0 2px #a16207; pointer-events: none; animation: twinkle 1.8s ease-in-out infinite; }
+.pcard.is-top .av { box-shadow: 0 0 0 2px #facc15, 0 0 12px 2px #facc1599; }
+.pcard.is-top .nm { color: var(--gold-a); }
+.top-tag { display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 8px; border-radius: 6px; background: linear-gradient(135deg, #fde047, #eab308); color: #713f12; font-size: 11px; font-weight: 800; }
+@media (prefers-reduced-motion: reduce) { .pcard.is-top::before, .pcard.is-top::after { animation: none; } }
+/* --bn-a/--bn-b lấy từ avatar (js/avatar-color.js); khai báo @property để màu chuyển dần được */
+@property --bn-a { syntax: "<color>"; inherits: true; initial-value: #d3dcf3; }
+@property --bn-b { syntax: "<color>"; inherits: true; initial-value: #a6b7e3; }
+.profile-head { --bn-a: #d3dcf3; --bn-b: #a6b7e3; --bn-ink: #17233f; transition: --bn-a .4s, --bn-b .4s; position: relative; display: flex; align-items: center; gap: 14px; margin-bottom: 12px; padding: 16px; border-radius: var(--r-lg); color: var(--bn-ink); background: linear-gradient(135deg, var(--bn-a), var(--bn-b)); }
+.profile-head .av { box-shadow: 0 0 0 3px #ffffffb3; }
+.profile-head .pos, .profile-head .me-tag { background: #ffffff8c; color: var(--bn-ink); }
+.profile-head .btn { background: #ffffff8c; border-color: #ffffffa6; color: var(--bn-ink); }
+.profile-head .pts { font-size: 13px; }
+.profile-head .pts b { font-size: 17px; }
+.profile-head .ph-act { margin-top: 8px; }
+.shirt-no { flex: none; font-size: 44px; font-weight: 900; line-height: 1; letter-spacing: -.04em; color: color-mix(in srgb, var(--bn-ink) 45%, transparent); }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .tile { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 8px; text-align: center; }
 .tile b { display: block; font-size: 22px; font-weight: 800; }
 .tile span { font-size: 12px; color: var(--mute); }
+/* Chỉ số cầu thủ: --k là màu riêng của từng loại, dùng cho cả ô lớn lẫn chip nhỏ */
+.st-gp { --k: var(--win); } .st-g { --k: var(--brand); } .st-a { --k: #0891b2; } .st-mvp { --k: #eab308; } .st-og { --k: var(--loss); } .st-rate { --k: var(--tab-stats); }
+.tile .st-ic { display: grid; place-items: center; width: 42px; height: 42px; margin: 0 auto 6px; border-radius: 50%; color: var(--k); background: color-mix(in srgb, var(--k) 14%, transparent); }
+.tile b i, .st-chip b i { font-style: normal; font-weight: 600; font-size: .75em; margin-right: 1px; opacity: .6; }
+.tile.zero .st-ic, .tile.zero b { opacity: .4; }
+.st-chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 4px; }
+.st-chip { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 7px; border-radius: 7px; font-size: 12px; font-weight: 700; color: var(--k); background: color-mix(in srgb, var(--k) 12%, transparent); }
+/* MVP: sao vàng đặc phát sáng, lấp lánh và có vệt sáng quét qua ô (chỉ khi đã có MVP) */
+.st-mvp .ic { fill: #facc15; }
+.st-chip.st-mvp { color: var(--gold-a); background: #facc1533; }
+.st-chip.st-mvp .ic { color: #eab308; }
+.tile.st-mvp:not(.zero) { position: relative; overflow: hidden; border-color: #eab30880; background: linear-gradient(180deg, #facc152e, transparent 75%), var(--surface); }
+.tile.st-mvp:not(.zero) b { color: var(--gold-a); }
+.tile.st-mvp:not(.zero)::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 42%, var(--shine) 50%, transparent 58%) 120% 0 / 300% 100% no-repeat; animation: goldSweep 3.6s ease-in-out infinite; }
+.tile.st-mvp:not(.zero) .st-ic { position: relative; background: #facc1533; animation: mvpGlow 2s ease-in-out infinite; }
+.tile.st-mvp:not(.zero) .st-ic .ic { animation: mvpStar 2s ease-in-out infinite; }
+.tile.st-mvp:not(.zero) .st-ic::before, .tile.st-mvp:not(.zero) .st-ic::after { content: "✦"; position: absolute; line-height: 1; color: #facc15; text-shadow: 0 0 6px #fde047, 0 0 2px #a16207; animation: twinkle 1.8s ease-in-out infinite; }
+.tile.st-mvp:not(.zero) .st-ic::before { right: -5px; top: -3px; font-size: 15px; }
+.tile.st-mvp:not(.zero) .st-ic::after { left: -5px; bottom: 0; font-size: 11px; animation-delay: .9s; }
+@keyframes mvpGlow { 0%, 100% { box-shadow: 0 0 0 0 #facc1500; } 50% { box-shadow: 0 0 16px 3px #facc1599; } }
+@keyframes mvpStar { 0%, 100% { transform: none; } 50% { transform: scale(1.18) rotate(12deg); } }
+
+/* Banner cuộn mở ngang như trải băng rôn: clip-path mở dần, ::after là "cuộn giấy" chạy
+   theo mép. Không giữ clip-path sau khi xong, nếu không menu đổi ảnh sẽ bị cắt. */
+.profile-head.unroll { animation: unroll .75s cubic-bezier(.45, 0, .2, 1) .12s backwards; }
+.profile-head.unroll::after { content: ""; position: absolute; top: 0; bottom: 0; left: 100%; width: 22px; transform: translateX(-100%); border-radius: 11px; opacity: 0; pointer-events: none; background: linear-gradient(90deg, color-mix(in srgb, var(--bn-b) 80%, var(--bn-ink)), var(--bn-a) 45%, #fff 58%, var(--bn-b)); box-shadow: -4px 0 10px #0003; animation: unrollEdge .75s cubic-bezier(.45, 0, .2, 1) .12s backwards; }
+.profile-head.unroll > .shirt-no { animation: shirtIn .45s cubic-bezier(.34, 1.5, .5, 1) .7s backwards; }
+@keyframes unroll { from { clip-path: inset(0 100% 0 0 round 22px); } to { clip-path: inset(0 0 0 0 round 22px); } }
+@keyframes unrollEdge { 0% { left: 0; opacity: 1; } 85% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+@keyframes shirtIn { from { opacity: 0; transform: translateX(14px) scale(.6); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .tile.st-mvp::after, .tile.st-mvp .st-ic, .tile.st-mvp .st-ic *, .tile.st-mvp .st-ic::before, .tile.st-mvp .st-ic::after,
+  .profile-head.unroll, .profile-head.unroll::after, .profile-head.unroll > .shirt-no { animation: none !important; }
+}
 .bars { display: flex; align-items: flex-end; gap: 10px; height: 130px; }
 .bars .b { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; height: 100%; font-size: 11px; color: var(--mute); }
 .bars .b i { display: block; width: 100%; max-width: 30px; min-height: 3px; border-radius: 6px 6px 2px 2px; background: linear-gradient(180deg, var(--brand), var(--brand-2)); }

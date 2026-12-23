@@ -2,7 +2,7 @@ import { MVP_POINTS, MATCH_POINTS, TEAM, SCHEDULE } from "../config.js";
 import { state } from "../db.js";
 import { ui, bus, avatar, icon, renderSwap, toast } from "../ui.js";
 import { $, esc, monthLabel, dayParts, fmtDate } from "../utils.js";
-import { playerRows, heldCount, months, byName, record, playerSeries, teamSeries } from "../domain.js";
+import { playerRows, heldCount, months, byName, byRank, record, playerSeries, teamSeries } from "../domain.js";
 import { skeleton, standings } from "./shared.js";
 import { lineChart } from "./chart.js";
 
@@ -43,7 +43,7 @@ function teamChart(m) {
     ${lineChart("team", { ...axis(t.dates), series, areas: 2, label: `Điểm cộng dồn của ${TEAM.short} và ${SCHEDULE.opponent} qua từng trận` })}`;
 }
 
-const byPts = rows => [...rows].sort((a, b) => b.pts - a.pts || byName(a, b));
+const byPts = rows => [...rows].sort(byRank);
 // Vị trí trong mảng = màu. Bỏ chọn thì để lại ô trống (null) để người còn lại không đổi màu.
 const picks = rows => ui.chartPick || byPts(rows).slice(0, EDGE).map(p => p.id);
 
@@ -63,7 +63,7 @@ export function renderStats() {
   const m = ui.month, held = heldCount(m), key = ui.sortKey;
   const rows = playerRows(m).map(p => ({ ...p, rate: held ? p.played / held : 0 }));
   // phản lưới: ít hơn xếp trên
-  rows.sort((a, b) => key === "name" ? byName(a, b) : (key === "og" ? a.og - b.og : b[key] - a[key]) || b.pts - a.pts || byName(a, b));
+  rows.sort((a, b) => key === "name" ? byName(a, b) : (key === "og" ? a.og - b.og : b[key] - a[key]) || byRank(a, b));
   const cell = (p, k) => k === "rate" ? (held ? `${Math.round(p.rate * 100)}%` : "—") : p[k] || 0;
   return `<div class="page-head"><div><h1>Thống kê</h1><p>${held} trận đã đá${m ? ` trong ${monthLabel(m).toLowerCase()}` : ""}</p></div>
     <select class="auto" data-change="month"><option value="">Toàn bộ</option>
