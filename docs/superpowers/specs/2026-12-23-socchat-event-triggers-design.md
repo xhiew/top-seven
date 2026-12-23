@@ -110,53 +110,66 @@ sinh một tin riêng. Nếu một lệnh UPDATE đổi cả `cancelled` lẫn t
 | `reg_*`, `cancel`, `uncancel` | `new.date >= (now() at time zone 'Asia/Ho_Chi_Minh')::date` | Không báo thay đổi của trận đã qua |
 | `score` | `new.date >= (now() at time zone 'Asia/Ho_Chi_Minh')::date - 7` | Cho phép nhập bù kết quả muộn, nhưng một lần nhập bù hàng loạt kết quả cũ không bắn hàng chục tin |
 
-### Thân hàm (mẫu cho `registrations`)
+### Thân hàm: ba lớp (mẫu cho `registrations`)
+
+Ba hàm xếp chồng: nhánh thoát dùng chung, hàm gửi dùng chung, rồi hàm trigger riêng từng bảng.
+
+**1. `socchat_skip()` — nhánh thoát chung**
 
 ```sql
-create or replace function public.socchat_notify_reg() returns trigger
+create or replace function public.socchat_skip() returns boolean
+language sql stable security definer set search_path = public, pg_temp as $$
+  select auth.uid() is null or coalesce(auth.role(), '') = 'service_role'
+$$;
+```
+
+**2. `socchat_post(payload jsonb)` — đọc Vault, gửi, nuốt lỗi**
+
+```sql
+create or replace function public.socchat_post(payload jsonb) returns void
 language plpgsql security definer set search_path = public, pg_temp as $$
 declare k text;
 begin
-  if auth.uid() is null or coalesce(auth.role(), '') = 'service_role' then
-    return null;
-  end if;
-  if new.date < (now() at time zone 'Asia/Ho_Chi_Minh')::date then
-    return null;
-  end if;
-
   select decrypted_secret into k
     from vault.decrypted_secrets where name = 'socchat_sr_key';
-  if k is null then return null; end if;
+  if k is null then return; end if;
 
   perform net.http_post(
     url     := 'https://wrdljdygxktqvhkglhsk.supabase.co/functions/v1/socchat',
     headers := jsonb_build_object('Content-Type', 'application/json',
                                   'Authorization', 'Bearer ' || k),
-    body    := jsonb_build_object(
-      'op',   'event',
-      'kind', case when new.status = 'yes' then 'reg_yes' else 'reg_no' end,
-      'date', new.date,
-      'pid',  new.pid,
-      'byAdmin', public.is_admin()
-                 and new.pid is distinct from public.current_pid()),
+    body    := payload || jsonb_build_object('op', 'event'),
     timeout_milliseconds := 5000);
-  return null;
+exception when others then
+  raise warning 'socchat_post thất bại: %', sqlerrm;
+  return;
 end $$;
 ```
 
 `security definer` là **bắt buộc**: `vault.decrypted_secrets` không cấp cho
 `authenticated`. Hàm chỉ chứa **tên** secret, không chứa giá trị.
 
-**`socchat_post(jsonb)` phải có khối bắt lỗi** (mẫu ở trên là dạng rút gọn):
+**Khối `exception` là bắt buộc.** AFTER trigger mà ném lỗi sẽ **cuốn ngược lệnh ghi của
+cầu thủ**: tin chat hỏng không được làm việc đăng ký thất bại. Vì vậy chỉ `raise warning`
+vào log Postgres, không `raise exception`.
+
+**3. `socchat_notify_reg()` — hàm trigger**
 
 ```sql
-exception when others then
-  raise warning 'socchat_post thất bại: %', sqlerrm;
-  return;
-```
+create or replace function public.socchat_notify_reg() returns trigger
+language plpgsql security definer set search_path = public, pg_temp as $$
+begin
+  if public.socchat_skip() then return null; end if;
+  if new.date < (now() at time zone 'Asia/Ho_Chi_Minh')::date then return null; end if;
 
-AFTER trigger mà ném lỗi sẽ **cuốn ngược lệnh ghi của cầu thủ**: tin chat hỏng không được
-làm việc đăng ký thất bại.
+  perform public.socchat_post(jsonb_build_object(
+    'kind',    case when new.status = 'yes' then 'reg_yes' else 'reg_no' end,
+    'date',    new.date,
+    'pid',     new.pid,
+    'byAdmin', public.is_admin() and new.pid is distinct from public.current_pid()));
+  return null;
+end $$;
+```
 
 `return null` vì đây là trigger AFTER — giá trị trả về bị bỏ qua.
 
