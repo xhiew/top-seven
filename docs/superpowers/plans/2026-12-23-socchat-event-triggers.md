@@ -232,10 +232,10 @@ echo "-- 5 drop trigger if exists:";       grep -c '^drop trigger if exists t_so
 echo "-- không dùng <> trong WHEN:";       grep -n 'when (.*<>' $F || echo "   sạch"
 echo "-- không có khoá thật:";             grep -nE 'eyJ|sb_secret_|sb_publishable_' $F || echo "   sạch"
 echo "-- không có URL Socchat:";           grep -n 'webhook-socchat' $F || echo "   sạch"
-echo "-- security definer trên cả 5 hàm:"; grep -c 'security definer' $F
+echo "-- security definer (2 trợ giúp + 4 trigger = 6):"; grep -c 'security definer' $F
 ```
 
-Mong đợi: `1`, `5`, `5`, `sạch`, `sạch`, `sạch`, `5`.
+Mong đợi: `1`, `5`, `5`, `sạch`, `sạch`, `sạch`, `6`.
 
 - [ ] **Step 3: Chạy thật trên Postgres nếu có Docker (CÓ ĐIỀU KIỆN)**
 
@@ -354,7 +354,7 @@ const EVENT_KINDS: readonly EventKind[] = ["reg_yes", "reg_no", "reg_del", "canc
 const fmtShort = (k: string) => { const [, m, d] = parts(k); return `${WEEKDAYS[dowOf(k)]} ${pad2(d)}/${pad2(m)}`; };
 ```
 
-> **CẢNH BÁO — MÃ NHÁP, BẢN CHUẨN LÀ FILE TRÊN ĐĨA.** Bản chuẩn là `supabase/functions/socchat/index.ts` (`supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Sau các đợt sửa, bản chuẩn khác bản nháp ban đầu ở: (1) `EventKind`/`EVENT_KINDS` có thêm `reg_del`; (2) `regLine` nhận `kind` thay cho boolean `yes`: `reg_yes` = `✅ … đăng ký`, `reg_no` = `❌ … báo nghỉ` (từ của app, không phải "huỷ đăng ký"), `reg_del` = `❌ HLV bỏ <tên> khỏi danh sách` (không `byAdmin`: `<tên> rời danh sách`); (3) handler trả `{ result }` hoặc `{ skipped: true }`, không phải `{ ok, result }`.
+> **CẢNH BÁO — MÃ NHÁP, BẢN CHUẨN LÀ FILE TRÊN ĐĨA.** Bản chuẩn là `supabase/functions/socchat/index.ts` (`supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Sau các đợt sửa, bản chuẩn khác bản nháp ban đầu ở: (1) `EventKind`/`EVENT_KINDS` có thêm `reg_del`; (2) `regLine` nhận `kind` thay cho boolean `yes`: `reg_yes` = `✅ … đăng ký`, `reg_no` = `❌ … báo nghỉ` (từ của app, **không** phải "huỷ đăng ký" — xem `js/views/event.js:150`), `reg_del` = `❌ HLV bỏ <tên> khỏi danh sách` (không `byAdmin`: `<tên> rời danh sách`).
 
 - [ ] **Step 3: Thêm hàm dựng tin, giữa `boardOf` và khối chú thích của `postSocchat`**
 
@@ -494,7 +494,7 @@ const smallint = (v: unknown) =>
   typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 99 ? v : null;
 ```
 
-> **CẢNH BÁO — MÃ NHÁP, BẢN CHUẨN LÀ FILE TRÊN ĐĨA.** Bản chuẩn là `supabase/functions/socchat/index.ts` (`supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Sau các đợt sửa, bản chuẩn khác bản nháp ban đầu ở: (1) `EventKind`/`EVENT_KINDS` có thêm `reg_del`; (2) `regLine` nhận `kind` thay cho boolean `yes`: `reg_yes` = `✅ … đăng ký`, `reg_no` = `❌ … báo nghỉ` (từ của app, không phải "huỷ đăng ký"), `reg_del` = `❌ HLV bỏ <tên> khỏi danh sách` (không `byAdmin`: `<tên> rời danh sách`); (3) handler trả `{ result }` hoặc `{ skipped: true }`, không phải `{ ok, result }`.
+> **CẢNH BÁO — MÃ NHÁP, BẢN CHUẨN LÀ FILE TRÊN ĐĨA.** Bản chuẩn là `supabase/functions/socchat/index.ts` (`supabase/` nằm trong `.gitignore` nên git không giữ bản nào). Sau các đợt sửa, bản chuẩn khác bản nháp ban đầu ở: (1) handler trả `{ result }` hoặc `{ skipped: true }`, **không** phải `{ ok, result }`; (2) `body.byAdmin` phải ép kiểu `(body.byAdmin as unknown) === true` — `body` được khai báo `Record<string,string>` ở `index.ts:454`, viết thẳng `=== true` thì `deno check` báo **TS2367**; (3) `EVENT_KINDS` mà nhánh này đối chiếu nay gồm cả `reg_del`.
 
 - [ ] **Step 2: Thêm nhánh `op=event`, NGAY TRƯỚC `if (body.op === "cron")` (`index.ts:450`)**
 
@@ -524,7 +524,7 @@ const smallint = (v: unknown) =>
     const content = eventContent(
       kind, k, ctx,
       body.pid === undefined || body.pid === null ? null : oneLine(body.pid),
-      body.byAdmin === true,
+      (body.byAdmin as unknown) === true, // body gõ Record<string,string>, JSON thật có boolean
       smallint(body.us), smallint(body.them),
     );
     if (content === null) return json({ skipped: true });
