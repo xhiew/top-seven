@@ -4,7 +4,7 @@ import { state, isSupabase } from "./db.js";
 import { isAdmin } from "./auth.js";
 import { esc, $ } from "./utils.js";
 
-export const ui = { tab: "home", schedTab: "upcoming", month: "", sortKey: "pts", lineupDate: null, charts: {}, chartPick: null };
+export const ui = { tab: "home", schedTab: "upcoming", month: "", sortKey: "pts", sortRev: false, teamSort: "pts", teamRev: false, lineupDate: null, charts: {}, chartPick: null };
 export const bus = { render() {}, go() {} };
 
 // Render lại rồi đánh dấu khối vừa thay để keyframe chạy. Không dùng transition
@@ -47,6 +47,8 @@ const P = {
   ball: '<circle cx="12" cy="12" r="10"/><path d="m12 7 4.5 3.3-1.7 5.2H9.2l-1.7-5.2Z"/><path d="M12 2v5M21.5 9.3l-5 1M18 20l-3.2-4.5M6 20l3.2-4.5M2.5 9.3l5 1"/>',
   boot: '<path d="M3 5v11a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1c0-2.5-1.5-3.6-4-4.2-2.4-.6-4-2-5-4.8H8.5C7 7 5.5 6.5 5 5Z"/><path d="M6 17v3M11.5 17v3M17 17v3M10.5 11l2.2-1.5M13 13.3l2-1.9"/>',
   trophy: '<path d="M7 3h10v6a5 5 0 0 1-10 0ZM7 5H3v1a4 4 0 0 0 4 4M17 5h4v1a4 4 0 0 1-4 4M12 14v4M8 21h8M9.5 21a2.5 3 0 0 1 5 0"/>',
+  equal: '<path d="M5 9h14M5 15h14"/>',
+  diff: '<path d="M12 3v10M7 8h10M7 19h10"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   flame: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
   alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',

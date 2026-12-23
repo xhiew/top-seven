@@ -66,7 +66,8 @@ function go(tab) {
   render();
   // Phải gắn SAU render: nút cũ vừa bị thay, keyframe chỉ chạy trên element mới
   document.querySelectorAll(".tabbar button.on, .topnav button.on").forEach(b => b.classList.add("just"));
-  document.querySelector(".fx-list")?.classList.add("swap");   // Lịch đấu: các vé lần lượt trượt vào
+  // Lịch đấu, Thống kê: các vé / các hàng lần lượt hiện ra khi vào trang
+  document.querySelectorAll(".fx-list, .st-tables").forEach(el => el.classList.add("swap"));
   scrollTo(0, 0);
 }
 bus.render = render;

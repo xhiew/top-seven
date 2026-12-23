@@ -640,6 +640,62 @@ svg.cf-stat { color: var(--k); }
 
 @media (max-width: 370px) { .players-tbl .who b { overflow-wrap: anywhere; } }
 
+/* Bảng ở trang Thống kê: tiêu đề có icon, cột đang xếp có dải nền, huy chương cho top 3 */
+.st-pts, .tk-pts { --k: var(--brand); }
+.tk-p, .tk-w { --k: var(--win); } .tk-d { --k: var(--draw); } .tk-l { --k: var(--loss); } .tk-gf { --k: var(--brand); } .tk-gd { --k: var(--tab-stats); }
+.st-tables { border-radius: 18px; }
+.st-tables .tbl thead th { background: var(--surface-2); padding-block: 11px 9px; border-bottom: 0; }
+.sort-tbl th > span { position: relative; display: grid; justify-items: center; gap: 4px; }
+.sort-tbl th.l > span { display: inline-block; }
+/* Mũi tên chiều sắp xếp, nằm cạnh icon nên không làm cột rộng ra */
+.sort-tbl th.on > span::after { content: ""; position: absolute; top: 6px; left: calc(50% + 12px); border: 4px solid transparent; border-bottom: 0; border-top: 5px solid var(--k, var(--brand)); }
+.sort-tbl th.on:last-child > span::after { left: auto; right: calc(50% + 12px); }   /* cột cuối sát mép, đặt bên phải là tràn bảng */
+.sort-tbl th.on.l > span::after { top: 5px; left: calc(100% + 5px); }
+.sort-tbl th[aria-sort="ascending"] > span::after { transform: rotate(180deg); }
+.sort-tbl th .ic { color: var(--k); opacity: .75; }
+.sort-tbl th.st-mvp .ic { fill: none; }
+.sort-tbl th:not(.l):first-child, .sort-tbl th.l { vertical-align: bottom; }
+.sort-tbl th.on { color: var(--text); box-shadow: inset 0 -3px var(--k, var(--brand)); }
+.sort-tbl th.on .ic { opacity: 1; }
+.sort-tbl th.on.st-mvp .ic { fill: #facc15; }
+.sort-tbl td.nil { color: color-mix(in srgb, var(--mute) 60%, transparent); }
+.sort-tbl td.hl { background-image: linear-gradient(color-mix(in srgb, var(--brand) 7%, transparent) 0 100%); color: var(--text); }
+.sort-tbl td.hl.nil { color: var(--mute); }
+.sort-tbl td.pts { font-size: 1.12em; font-weight: 800; color: var(--brand); }
+.sort-tbl td.pts.nil { color: var(--mute); }
+.rate { display: block; width: 34px; height: 4px; margin: 4px auto 0; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--mute) 25%, transparent); }
+.rate i { display: block; height: 100%; border-radius: inherit; background: var(--tab-stats); }
+.players-tbl .rank > span { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; }
+.players-tbl .top1 .rank > span { color: #5c3a08; background: linear-gradient(145deg, #fef08a, #eab308); box-shadow: 0 2px 6px #eab30866; }
+.players-tbl .top2 .rank > span { color: #1e293b; background: linear-gradient(145deg, #f8fafc, #94a3b8); box-shadow: 0 2px 6px #94a3b866; }
+.players-tbl .top3 .rank > span { color: #4a2508; background: linear-gradient(145deg, #fbd9b5, #c2783a); box-shadow: 0 2px 6px #c2783a66; }
+@media (max-width: 560px) {
+  .players-tbl .rank > span { width: 19px; height: 19px; font-size: 11.5px; }
+  .players-tbl .rank { padding-left: 6px; }
+  .players-tbl th .ic { width: 15px; height: 15px; }
+  .players-tbl th.on:not(.l) > span::after { border-width: 4px 3px 0; left: calc(50% + 8px); }
+  .players-tbl th.on:last-child > span::after { left: auto; right: calc(50% + 8px); }
+  .players-tbl td:has(.rate) { font-size: 11.5px; }
+  .rate { width: 28px; }
+}
+@media (max-width: 370px) {
+  .players-tbl th { font-size: 9px; }
+  .players-tbl th, .players-tbl td { padding-inline: 2px; }
+  .players-tbl .who { gap: 4px; }
+  .players-tbl .who b { font-size: 12px; letter-spacing: -.01em; }
+}
+.st-tables .standings td { padding-block: 13px; }
+.st-tables .standings .mini-crest { width: 32px; height: 32px; border-radius: 10px; }
+.st-tables .standings td.hl { font-size: inherit; }
+.st-tables .standings td.pts { font-size: 20px; }
+.st-tables .standings .us td:first-child { box-shadow: inset 4px 0 var(--brand); }
+.st-tables.swap { animation: none; }
+.st-tables.swap tbody tr { animation: rowIn .4s cubic-bezier(.2, .8, .3, 1) calc(var(--i, 0) * 28ms) backwards; }
+.st-tables.swap .rate i { animation: growW .7s cubic-bezier(.2, .8, .3, 1) .35s backwards; }
+@keyframes rowIn { from { opacity: 0; transform: translateY(12px); } }
+@keyframes growW { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) { .st-tables.swap :is(tbody tr, .rate i) { animation: none; } }
+
 /* ===== Biểu đồ điểm ===== */
 .chart-wrap { margin: 10px 0 22px; }
 .chart-card { margin-top: 10px; padding: 16px; scroll-margin: 80px 0 calc(96px + env(safe-area-inset-bottom)); }

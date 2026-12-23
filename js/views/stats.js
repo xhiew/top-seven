@@ -1,12 +1,12 @@
 import { MVP_POINTS, MATCH_POINTS, TEAM, SCHEDULE } from "../config.js";
 import { state } from "../db.js";
 import { ui, bus, avatar, icon, renderSwap, toast } from "../ui.js";
-import { $, esc, monthLabel, dayParts, fmtDate } from "../utils.js";
+import { $, $$, esc, monthLabel, dayParts, fmtDate } from "../utils.js";
 import { playerRows, heldCount, months, byName, byRank, record, playerSeries, teamSeries } from "../domain.js";
-import { skeleton, standings } from "./shared.js";
+import { skeleton, standings, sortDir } from "./shared.js";
 import { lineChart } from "./chart.js";
 
-const COLS = [["rate", "Ra sân"], ["gp", "Trận"], ["g", "Bàn"], ["a", "KT"], ["og", "PL"], ["mvp", "MVP"], ["pts", "Điểm"]];
+const COLS = [["rate", "Ra sân", "calendar"], ["gp", "Trận", "pitch"], ["g", "Bàn", "ball"], ["a", "KT", "boot"], ["og", "PL", "ball"], ["mvp", "MVP", "star"], ["pts", "Điểm", "chart"]];
 const EDGE = 5;       // số người được tô ở đầu và cuối bảng
 const MAX_LINES = 8;  // bằng số màu --s1…--s8 trong app.css
 
@@ -60,33 +60,53 @@ function playerChart(rows, m) {
 
 export function renderStats() {
   if (!state.loaded) return skeleton();
-  const m = ui.month, held = heldCount(m), key = ui.sortKey;
+  const m = ui.month, held = heldCount(m), key = ui.sortKey, rev = ui.sortRev;
   const rows = playerRows(m).map(p => ({ ...p, rate: held ? p.played / held : 0 }));
   // phản lưới: ít hơn xếp trên
   rows.sort((a, b) => key === "name" ? byName(a, b) : (key === "og" ? a.og - b.og : b[key] - a[key]) || byRank(a, b));
-  const cell = (p, k) => k === "rate" ? (held ? `${Math.round(p.rate * 100)}%` : "—") : p[k] || 0;
+  // Hạng và màu tính theo thứ tự chuẩn rồi mới đảo: xếp ngược thì hạng nhất nằm cuối bảng
+  // nhưng vẫn là hạng 1 màu vàng
+  const view = rows.map((p, i) => ({ p, rank: i + 1, edge: edgeClass(rows, i, key) }));
+  if (rev) view.reverse();
+  const cell = (p, k) => k === "rate" ? (held ? `${Math.round(p.rate * 100)}%<i class="rate"><i style="width:${p.rate * 100}%"></i></i>` : "—") : p[k] || 0;
+  // Số 0 in mờ để mắt chỉ bắt vào những ô có thành tích
+  const cls = (p, k) => `${key === k ? "hl" : ""} ${k === "pts" ? "pts" : ""} ${p[k] ? "" : "nil"}`;
   return `<div class="page-head"><div><h1>Thống kê</h1><p>${held} trận đã đá${m ? ` trong ${monthLabel(m).toLowerCase()}` : ""}</p></div>
     <select class="auto" data-change="month"><option value="">Toàn bộ</option>
       ${months().map(x => `<option value="${x}" ${x === m ? "selected" : ""}>${monthLabel(x)}</option>`).join("")}</select></div>
   <div class="section-title"><h2>Bảng điểm đối đầu</h2><span class="mute sm">Thắng +${MATCH_POINTS.W}đ · Hoà +${MATCH_POINTS.D}đ · Thua +${MATCH_POINTS.L}đ</span></div>
-  <div class="card table-card">${standings(record(m))}</div>
+  <div class="card table-card st-tables">${standings(record(m), ui.teamSort, ui.teamRev)}</div>
   ${chartPanel("team", "biểu đồ 2 đội", () => teamChart(m))}
-  <div class="section-title"><h2>Cầu thủ</h2></div>
-  <div class="card table-card"><div class="tbl-wrap players-wrap"><table class="tbl players-tbl">
-    <thead><tr><th>#</th><th class="l ${key === "name" ? "on" : ""}" data-act="sort" data-key="name">Cầu thủ</th>
-      ${COLS.map(([k, l]) => `<th class="${key === k ? "on" : ""}" data-act="sort" data-key="${k}">${l}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map((p, i) => `<tr data-act="openPlayer" data-id="${p.id}" class="${edgeClass(rows, i, key)}">
-      <td class="rank">${i + 1}</td>
+  <div class="section-title"><h2>Cầu thủ</h2><span class="mute sm">Bấm tiêu đề để xếp, bấm lại để đảo</span></div>
+  <div class="card table-card st-tables"><div class="tbl-wrap players-wrap"><table class="tbl players-tbl sort-tbl">
+    <thead><tr><th>#</th><th class="l ${key === "name" ? "on" : ""}" data-act="sort" data-key="name" aria-sort="${key === "name" ? sortDir(true, rev) : "none"}"><span>Cầu thủ</span></th>
+      ${COLS.map(([k, l, ic]) => `<th class="st-${k} ${key === k ? "on" : ""}" data-act="sort" data-key="${k}" aria-sort="${key === k ? sortDir(k === "og", rev) : "none"}"><span>${icon(ic, 17)}${l}</span></th>`).join("")}</tr></thead>
+    <tbody>${view.map(({ p, rank, edge }, i) => `<tr data-act="openPlayer" data-id="${p.id}" class="${edge}" style="--i:${i}">
+      <td class="rank"><span>${rank}</span></td>
       <td class="l"><div class="who">${avatar(p.id, 30)}<b>${esc(p.name).replace(/[._]/g, "$&<wbr>")}</b></div></td>
-      ${COLS.map(([k]) => `<td class="${key === k ? "hl" : ""}">${cell(p, k)}</td>`).join("")}</tr>`).join("")}</tbody>
+      ${COLS.map(([k]) => `<td class="${cls(p, k)}">${cell(p, k)}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div></div>
   ${chartPanel("player", "biểu đồ điểm cầu thủ", () => playerChart(rows, m))}
   <p class="mute sm" style="margin-top:10px">Điểm = bàn ×${MVP_POINTS.g} + kiến tạo ×${MVP_POINTS.a} + phản lưới ×${MVP_POINTS.og}. MVP mỗi trận là người có điểm cao nhất trận đó.
-    Bấm tiêu đề cột để sắp xếp. Số liệu "Toàn bộ" đã gồm phần điều chỉnh tay.</p>`;
+    Số liệu "Toàn bộ" đã gồm phần điều chỉnh tay.</p>`;
+}
+
+// Đổi cột sắp xếp: từng hàng trượt từ chỗ cũ sang chỗ mới, dễ thấy ai lên ai xuống
+function reorder(table, change) {
+  const tops = () => new Map($$(`${table} tbody tr`).map(tr => [tr.dataset.id, { tr, y: tr.getBoundingClientRect().top }]));
+  const old = tops();
+  change();
+  bus.render();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  for (const [id, { tr, y }] of tops()) {
+    const dy = (old.get(id)?.y ?? y) - y;
+    if (dy) tr.animate([{ transform: `translateY(${dy}px)` }, { transform: "none" }], { duration: 460, easing: "cubic-bezier(.3, .9, .3, 1)" });
+  }
 }
 
 export const actions = {
-  sort({ key }) { ui.sortKey = key; bus.render(); },
+  sort({ key }) { reorder(".players-tbl", () => { ui.sortRev = ui.sortKey === key && !ui.sortRev; ui.sortKey = key; }); },
+  sortTeam({ key }) { reorder(".standings", () => { ui.teamRev = ui.teamSort === key && !ui.teamRev; ui.teamSort = key; }); },
   toggleChart({ id }) {
     ui.charts[id] = !ui.charts[id];
     const card = `#chart-${id} .chart-card`;

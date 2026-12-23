@@ -6,6 +6,9 @@ import { $, esc, dayParts, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_
 import { cropAvatar } from "../cropper.js";
 import { evt, status, result, hasScore, regOpen, regNotYet, regLists, regPosition, regOf, deadline, regOpenAt } from "../domain.js";
 
+// Chiều của cột đang xếp, cho aria-sort và mũi tên. asc = cột mặc định xếp ít hơn lên trên
+export const sortDir = (asc, rev) => asc !== rev ? "ascending" : "descending";
+
 export const RES_TEXT = { W: "Thắng", D: "Hoà", L: "Thua" };
 export const RES_LETTER = { W: "T", D: "H", L: "B" };
 
@@ -25,18 +28,31 @@ export const formDots = form => form.length
   ? form.map(f => `<span class="fd res-${f.res}" title="${fmtShort(f.k)}">${RES_LETTER[f.res]}</span>`).join("")
   : `<span class="mute sm">Chưa có trận</span>`;
 
-// Bảng điểm 2 đội: đội nhiều điểm hơn đứng trên
-export function standings(r) {
+const signed = x => (x > 0 ? `+${x}` : x);
+// [khoá, nhãn, icon, tên đầy đủ, class]
+const TEAM_COLS = [["p", "Tr", "pitch", "Số trận", ""], ["w", "T", "trophy", "Thắng", ""], ["d", "H", "equal", "Hoà", ""], ["l", "B", "x", "Bại", ""],
+  ["gf", "BT-BB", "ball", "Bàn thắng - bàn bại", "hide-sm"], ["gd", "HS", "diff", "Hiệu số", ""], ["pts", "Điểm", "chart", "Điểm", ""]];
+
+// Bảng điểm 2 đội, mặc định đội nhiều điểm hơn đứng trên. Có sortKey (trang Thống kê) thì
+// tiêu đề có icon và bấm để xếp theo cột đó; trang Tổng quan không truyền nên là bảng tĩnh.
+export function standings(r, sortKey = "", rev = false) {
+  const key = sortKey || "pts", live = !!sortKey;
   const rows = [
-    { side: "us", name: TEAM.short, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, pts: r.pts },
-    { side: "them", name: SCHEDULE.opponent, w: r.l, d: r.d, l: r.w, gf: r.ga, ga: r.gf, pts: r.oppPts },
-  ].sort((a, b) => b.pts - a.pts || (b.gf - b.ga) - (a.gf - a.ga));
-  const gd = x => (x > 0 ? `+${x}` : x);
-  return `<div class="tbl-wrap standings-box"><table class="tbl standings">
-    <thead><tr><th>#</th><th class="l">Đội</th><th>Tr</th><th>T</th><th>H</th><th>B</th><th class="hide-sm">BT-BB</th><th>HS</th><th>Điểm</th></tr></thead>
-    <tbody>${rows.map((x, i) => `<tr class="${x.side}"><td class="rank">${i + 1}</td>
+    { side: "us", name: TEAM.short, p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, gd: r.gf - r.ga, pts: r.pts },
+    { side: "them", name: SCHEDULE.opponent, p: r.p, w: r.l, d: r.d, l: r.w, gf: r.ga, ga: r.gf, gd: r.ga - r.gf, pts: r.oppPts },
+  ].sort((a, b) => (key === "name" ? a.name.localeCompare(b.name, "vi") : key === "l" ? a.l - b.l : b[key] - a[key])   // bại: ít hơn xếp trên
+    || b.pts - a.pts || b.gd - a.gd).map((x, i) => ({ ...x, rank: i + 1 }));
+  if (rev) rows.reverse();   // đảo sau khi đánh hạng: số hạng vẫn là hạng thật
+  const val = (x, k) => k === "gf" ? `${x.gf}-${x.ga}` : k === "gd" ? signed(x.gd) : x[k];
+  const th = ([k, l, ic, full, c]) => live
+    ? `<th class="tk-${k} ${c} ${key === k ? "on" : ""}" title="${full}" data-act="sortTeam" data-key="${k}" aria-sort="${key === k ? sortDir(k === "l", rev) : "none"}"><span>${icon(ic, 17)}${l}</span></th>`
+    : `<th class="${c}">${l}</th>`;
+  const td = (x, [k, , , , c]) => `<td class="${c} ${live ? `${key === k ? "hl" : ""} ${k === "pts" ? "pts" : ""} ${x[k] || k === "gf" ? "" : "nil"}` : k === "pts" ? "hl" : ""}">${val(x, k)}</td>`;
+  return `<div class="tbl-wrap standings-box"><table class="tbl standings ${live ? "sort-tbl" : ""}">
+    <thead><tr><th>#</th><th class="l ${live && key === "name" ? "on" : ""}" ${live ? `data-act="sortTeam" data-key="name" aria-sort="${key === "name" ? sortDir(true, rev) : "none"}"` : ""}><span>Đội</span></th>${TEAM_COLS.map(th).join("")}</tr></thead>
+    <tbody>${rows.map((x, i) => `<tr class="${x.side}" data-id="${x.side}" style="--i:${i}"><td class="rank">${x.rank}</td>
       <td class="l"><div class="who">${x.side === "us" ? `<img class="mini-crest us" src="logo.png" alt="">` : `<span class="mini-crest them">${esc(SCHEDULE.opponent.trim()[0] || "?")}</span>`}<b class="ellipsis">${esc(x.name)}</b></div></td>
-      <td>${r.p}</td><td>${x.w}</td><td>${x.d}</td><td>${x.l}</td><td class="hide-sm">${x.gf}-${x.ga}</td><td>${gd(x.gf - x.ga)}</td><td class="hl">${x.pts}</td></tr>`).join("")}</tbody>
+      ${TEAM_COLS.map(c => td(x, c)).join("")}</tr>`).join("")}</tbody>
   </table></div>`;
 }
 
