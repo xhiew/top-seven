@@ -1,9 +1,9 @@
 import { MATCH_POINTS, TEAM, SCHEDULE } from "../config.js";
 import { state } from "../db.js";
 import { ui, bus, avatar, icon, renderSwap, toast } from "../ui.js";
-import { $, $$, esc, dayParts, fmtDate } from "../utils.js";
-import { playerRows, heldCount, years, byName, byRank, lastHeld, record, prevRecord, teamFeats, playerSeries, teamSeries } from "../domain.js";
-import { STATS, statTile, pointsRule, skeleton, standings, sortDir, trendTag } from "./shared.js";
+import { $, $$, esc, dayParts, fmtDate, monthLabel } from "../utils.js";
+import { playerRows, heldCount, years, byName, byRank, lastHeld, record, prevRecord, teamFeats, playerSeries, teamSeries, potmHistory, potmMost, pnameRaw, potyRace, potyClosed, potyHistory, thisYear } from "../domain.js";
+import { monthMedal, yearMedal, STATS, statTile, pointsRule, skeleton, empty, standings, sortDir, trendTag } from "./shared.js";
 import { lineChart } from "./chart.js";
 
 const COLS = [["rate", "Ra sân", "calendar"], ["gp", "Trận", "pitch"], ["g", "Bàn", "ball"], ["a", "KT", "boot"], ["og", "PL", "ball"], ["mvp", "MVP", "star"], ["pts", "Điểm", "chart"]];
@@ -83,6 +83,29 @@ function rankMoves(year, key) {
   return Object.fromEntries(ranked(year, k).map((p, i) => [p.id, old.indexOf(p.id) - i]));
 }
 
+// Player of the Year: các năm đã trao + cuộc đua của năm chưa chốt (xem "Toàn bộ" thì là năm nay)
+function potyPanel(year) {
+  const y = year || thisYear(), won = potyHistory().filter(x => !year || x.year === year);
+  const race = potyClosed(y) ? [] : potyRace(y).slice(0, 3);
+  const row = (p, lead, note, tail = "") => `<button class="li" data-act="openPlayer" data-id="${p.id}">${lead}${avatar(p.id, 34)}
+    <span class="grow"><b>${esc(p.name)}</b><span class="mute sm">${note}</span></span><span class="potm-pts"><b>${p.potm} giải tháng</b><small>${p.pts}đ</small></span>${tail}</button>`;
+  const rows = [...won.flatMap(x => x.winners.map(p => row(p, "", `Năm ${x.year}${x.winners.length > 1 ? " · đồng giải" : ""}`, yearMedal(x.year, 44)))),
+    ...race.map(p => row(p, `<span class="idx">${p.place}</span>`, `Cuộc đua ${y}`))];
+  return `<div class="section-title"><h2>Player of the Year</h2></div>
+  <div class="potm-list ${rows.length ? "list" : ""}">${rows.join("") || empty("Chốt giải tháng đầu tiên là cuộc đua năm bắt đầu.")}</div>`;
+}
+
+// Các tháng đã trao giải; đồng giải thì mỗi người một dòng
+function potmList(year) {
+  const rows = potmHistory(year).flatMap(({ month, winners }) => winners.map(p => `<button class="li" data-act="openPlayer" data-id="${p.id}">
+    ${avatar(p.id, 34)}<span class="grow"><b>${esc(p.name)}</b><span class="mute sm">${monthLabel(month)}${winners.length > 1 ? " · đồng giải" : ""}</span></span>
+    <span class="potm-pts"><b>${p.pts}đ</b><small>${p.g} bàn · ${p.a} KT</small></span>${monthMedal(month, 38)}</button>`));
+  const most = potmMost(year);
+  return `<div class="section-title"><h2>Player of the Month</h2></div>
+  ${most ? `<p class="potm-most">${icon("rkCrown", 16)}<span>Thắng nhiều nhất: <b>${most.ids.map(id => esc(pnameRaw(id))).join(", ")}</b> ×${most.n}</span></p>` : ""}
+  ${rows.length ? `<div class="list potm-list">${rows.join("")}</div>` : `<div class="potm-list">${empty("Chưa trao giải tháng nào, hết tháng sẽ chốt.")}</div>`}`;
+}
+
 // Năm đang xem, "" = Toàn bộ. Chưa chọn (null) thì lấy năm hiện tại; đầu năm chưa đá trận nào thì xem Toàn bộ
 function viewYear() {
   if (ui.year !== null) return ui.year;
@@ -119,6 +142,8 @@ export function renderStats() {
       ${COLS.map(([k]) => `<td class="${cls(p, k)}">${cell(p, k)}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div></div>
   ${chartPanel("player", "biểu đồ điểm cầu thủ", () => playerChart(rows, m))}
+  ${potyPanel(m)}
+  ${potmList(m)}
   <div class="section-title"><h2>Cách tính điểm</h2><span class="mute sm">TM: thủ môn · HV: hậu vệ</span></div>
   <div class="card">${pointsRule()}</div>
   <p class="mute sm" style="margin-top:10px">Số liệu "Toàn bộ" đã gồm phần điều chỉnh tay. Mũi tên cạnh tên: số bậc lên/xuống hạng so với trước trận gần nhất.</p>`;

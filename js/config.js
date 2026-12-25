@@ -27,6 +27,10 @@ export const BACK_LINE = ["GK", "DF"];
 export const MAX_MATCH_POINTS = 10;   // trần điểm 1 người trong 1 trận
 export const HATTRICK = 3;            // số bàn trong 1 trận để tính 1 hattrick
 
+// Player of the Month: phải đá ít nhất minRate số trận của tháng. Hết tháng mà còn trận chưa nhập
+// kết quả thì chờ thêm tối đa graceDays ngày rồi mới chốt
+export const POTM = { minRate: .5, graceDays: 7 };
+
 export const POSITIONS = { GK: "Thủ môn", DF: "Hậu vệ", MF: "Tiền vệ", FW: "Tiền đạo" };
 
 // Sân 7: 1 thủ môn + 6 cầu thủ, liệt kê số người từ hàng thủ lên hàng công

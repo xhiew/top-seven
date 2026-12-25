@@ -4,7 +4,7 @@ import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvat
 import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
 import { $, esc, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES } from "../utils.js";
 import { cropAvatar } from "../cropper.js";
-import { evt, status, result, regOpen, regNotYet, regPosition, streakOf, regOf, deadline, regOpenAt } from "../domain.js";
+import { potmMedals, potyMedals, evt, status, result, regOpen, regNotYet, regPosition, streakOf, regOf, deadline, regOpenAt } from "../domain.js";
 
 // Mỗi chỉ số một icon + màu, dùng chung cho mọi màn hình
 export const STATS = {
@@ -17,6 +17,34 @@ export const STATS = {
   cs: { ic: "shield", label: "Sạch lưới" },
 };
 export const statTile = (k, ic, label, val, off) => `<div class="tile st-${k} ${off ? "zero" : ""}"><span class="st-ic">${icon(ic, 22)}</span><b>${val}</b><span>${label}</span></div>`;
+
+/* Huy chương lục giác, dùng chung cho hồ sơ và trang Danh hiệu. b = 1 mục TITLES/BADGES kèm n (số lần đạt),
+   lead (đang dẫn đầu đội), locked (chưa đạt). Viền lên đời theo số lần: đồng → bạc → vàng. */
+export const RIM = { silver: 3, gold: 5 };
+const metal = b => b.lead || b.num || b.n >= RIM.gold ? "gold" : b.n >= RIM.silver ? "silver" : "bronze";
+// POTM khắc số tháng, Player of the Year khắc số năm (num) thay cho icon, chỉ chiếc đang giữ mới có tia sáng
+export const medal = (b, size = 64) => `<span class="medal st-${b.k} ${b.locked ? "locked" : metal(b)} ${b.lead || b.hold ? "rays" : ""}" style="--sz:${size}px">
+    <span class="md-rim"><span class="md-core">${b.num ? `<b class="md-num ${b.num > 12 ? "yr" : ""}">${b.num}</b>` : icon(b.ic, Math.round(size * .42))}</span></span>${b.locked ? (b.num ? "" : `<i>${icon("lock", 11)}</i>`) : b.n > 1 ? `<i>×${b.n}</i>` : ""}</span>`;
+// Huy chương của đúng một tháng "YYYY-MM", cho thẻ người thắng và danh sách ở Thống kê
+export const monthMedal = (month, size) => medal({ stat: "potm", k: "potm", num: +month.slice(5), n: 1 }, size);
+
+export const yearMedal = (year, size) => medal({ stat: "poty", k: "poty", num: +year, n: 1 }, size);
+
+// Tủ cúp Player of the Year, nằm trên tủ cúp tháng; chưa thắng năm nào thì không hiện
+export function potyCase(pid) {
+  const won = potyMedals(pid);
+  if (!won.length) return "";
+  return `<div class="cup-case year"><div class="cup-h"><b>Player of the Year</b><span>${won.some(m => m.hold) ? `${icon("rkCrown", 13)} Đang giữ giải` : `${won.length} lần`}</span></div>
+    <div class="cup-ms">${won.map((m, i) => `<span class="cup" style="--i:${i}">${medal(m, 76)}<span>${m.potm} giải tháng</span><span>${m.pts}đ cả năm</span></span>`).join("")}</div></div>`;
+}
+
+// Tủ cúp Player of the Month trong hồ sơ; chưa thắng lần nào thì không hiện
+export function potmCase(pid) {
+  const won = potmMedals(pid).filter(m => m.n);
+  if (!won.length) return "";
+  return `<div class="cup-case"><div class="cup-h"><b>Player of the Month</b><span>${won.some(m => m.hold) ? `${icon("rkCrown", 13)} Đang giữ giải` : `${won.reduce((t, m) => t + m.n, 0)} lần`}</span></div>
+    <div class="cup-ms">${won.map((m, i) => `<span class="cup" style="--i:${i}" title="Tháng ${m.num}">${medal(m, 62)}${m.wins.map(w => `<span>${w.month.slice(0, 4)} · ${w.pts}đ</span>`).join("")}</span>`).join("")}</div></div>`;
+}
 
 const signed = x => (x > 0 ? `+${x}` : x);
 // Bảng quy tắc tính điểm: mỗi mục một ô icon + điểm. [class màu, icon, điểm, nhãn, chỉ TM/HV]

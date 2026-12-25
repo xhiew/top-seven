@@ -4,25 +4,31 @@ import { state, upsertPlayer, deletePlayer as dbDeletePlayer } from "../db.js";
 import { isAdmin, myPid, canEditPlayer, hasAccount, defaultPinFor, canResetPin, pinStatus, myPinHint, changePin as authChangePin, adminSetPin } from "../auth.js";
 import { icon, avatar, avatarUrl, avatarTint, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, busyBtn } from "../ui.js";
 import { esc, uid, fmtShort, fromKey } from "../utils.js";
-import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId, titlesOf, badgesOf } from "../domain.js";
+import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId, titlesOf, badgesOf, potmHolders, potyHolders } from "../domain.js";
 import { cachedShades, loadShades, shadesOfHex } from "../avatar-color.js";
 import { openCard, floatVars } from "./cards.js";
 import { canOpenBadges } from "./badges.js";
-import { STATS, statTile, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
+import { STATS, statTile, medal, potmCase, potyCase, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
 
 export function renderPlayers() {
   if (!state.loaded) return skeleton();
   const me = myPid();
   const rows = playerRows().sort((a, b) => (parseInt(a.no) || 999) - (parseInt(b.no) || 999) || byName(a, b));
-  const top = leaderId(rows);
+  const top = leaderId(rows), potm = potmHolders(), poty = potyHolders();
+  // Nhãn giải đang giữ dưới avatar; giữ cả hai thì chung một nhãn
+  const award = id => {
+    const on = [poty.includes(id) && ["POTY", "Player of the Year"], potm.includes(id) && ["POTM", "Player of the Month"]].filter(Boolean);
+    const full = on.map(x => x[1]).join(", ");
+    return on.length ? `<span class="potm-tag ${poty.includes(id) ? "year" : ""}" title="${full}" aria-label="${full}">${icon(poty.includes(id) ? "rkCrown" : "rkMedal", 12)} ${on.map(x => x[0]).join(" · ")}</span>` : "";
+  };
   return `<div class="page-head"><div><h1>Cầu thủ</h1><p>${rows.length} thành viên</p></div>
     <div class="row">${me ? `<button class="btn" data-act="openBadges" data-id="${me}">${icon("trophy", 18)} Danh hiệu của tôi</button>` : ""}
       ${isAdmin() ? `<button class="btn primary" data-act="addPlayer">${icon("plus", 18)} Thêm cầu thủ</button>` : ""}</div></div>
-  <div class="pgrid">${rows.map((p, i) => `<button class="pcard ${p.id === me ? "is-me" : ""} ${p.id === top ? "is-top" : ""}" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)};${floatVars(i)}">
+  <div class="pgrid">${rows.map((p, i) => `<button class="pcard ${p.id === me ? "is-me" : ""} ${p.id === top ? "is-top" : ""} ${potm.includes(p.id) || poty.includes(p.id) ? "is-potm" : ""}" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)};${floatVars(i)}">
       <span class="pc-float"><span class="pc-in">
         ${p.no ? `<span class="pc-no" aria-hidden="true">${esc(p.no)}</span>` : ""}
         <span class="pc-top">${posBadge(p.pos)}${p.id === me ? `<span class="me-tag">Bạn</span>` : ""}${p.id === top ? `<span class="top-tag">${icon("trophy", 12)} Top 1</span>` : ""}${p.streak > 1 ? `<span class="streak-tag" title="Chuỗi ra sân" aria-label="Chuỗi ra sân ${p.streak} trận">${icon("flame", 12)}${p.streak}</span>` : ""}</span>
-        <span class="pc-av">${avatar(p.id, 76)}</span>
+        <span class="pc-av">${avatar(p.id, 76)}${award(p.id)}</span>
         <span class="nm">${esc(p.name)}</span>
         <span class="pst">${[["gp", p.played], ["g", p.g], ["a", p.a], ["mvp", p.mvp]].map(([k, v]) =>
         `<span class="st-${k} ${v ? "" : "zero"}" role="img" title="${STATS[k].label}" aria-label="${STATS[k].label}: ${v}">${icon(STATS[k].ic, 17)}<b>${v}</b></span>`).join("")}</span>
@@ -54,12 +60,14 @@ export function bannerStyle(id) {
 
 // Chuỗi ra sân + danh hiệu đã có, chỉ ghi gọn; chi tiết nằm ở trang Danh hiệu của người đó
 function honours(id, s) {
-  const chips = [...titlesOf(id).map(t => ({ ...t, cls: "lead" })), ...badgesOf(s).filter(b => b.n)];
+  const chips = [...titlesOf(id).map(t => ({ ...t, lead: true })), ...badgesOf(s).filter(b => b.n)];
   return `<div class="streak-card ${s.streak ? "" : "zero"}"><span class="sk-ic">${icon("flame", 26)}</span>
       <div class="grow"><b>${s.streak} trận</b><span>Chuỗi ra sân</span></div>
       <div class="sk-best"><b>${s.bestStreak}</b><span>Kỷ lục</span></div></div>
+    ${potyCase(id)}
+    ${potmCase(id)}
     <div class="sheet-section"><h4><span>Danh hiệu</span>${canOpenBadges(id) ? `<button class="link" data-act="openBadges" data-id="${id}">Xem tất cả ${icon("chevronRight", 16)}</button>` : ""}</h4>
-      ${chips.length ? `<div class="titles">${chips.map(c => `<span class="title-chip st-${c.k} ${c.cls || ""}">${icon(c.ic, 14)}${c.name}${c.n > 1 ? ` <b>×${c.n}</b>` : ""}</span>`).join("")}</div>` : `<div class="card empty">Chưa có danh hiệu nào.</div>`}</div>`;
+      ${chips.length ? `<div class="titles">${chips.map((c, i) => `<span class="title-md" style="--i:${i}">${medal(c, 54)}<span>${c.name}</span></span>`).join("")}</div>` : `<div class="card empty">Chưa có danh hiệu nào.</div>`}</div>`;
 }
 
 function profileSheet(id) {
@@ -149,6 +157,7 @@ export const actions = {
       openSheet(profileSheet(id));
       // Gắn sau render để banner chỉ cuộn mở khi popup hiện lên, không chạy lại lúc refreshSheet()
       document.querySelector("#sheetBody .profile-head")?.classList.add("unroll");
+      document.querySelectorAll("#sheetBody :is(.titles, .cup-ms)").forEach(el => el.classList.add("swap"));
     };
     if (el?.matches(".pcard")) openCard(el, open); else open();
   },
