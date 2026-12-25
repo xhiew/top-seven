@@ -520,12 +520,41 @@ html[data-theme="dark"] .pcard.is-top .nm { color: var(--gold-a); }
 .podium.swap .pd.r1 { animation-delay: .32s; }
 @keyframes podiumUp { from { opacity: 0; transform: translateY(70px); } }
 @media (prefers-reduced-motion: reduce) { .pd-crown, .podium.swap .pd { animation: none; } }
-.potm-pts { flex: none; text-align: right; }
-.potm-pts b { display: block; }
-.potm-pts small { font-size: 12px; color: var(--mute); }
-.potm-list { margin-bottom: 22px; }
-.potm-most { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; font-size: 14px; background: #facc1526; }
-.potm-most .ic { color: #ca8a04; }
+/* Tủ vinh danh Player of the Month ở Thống kê, cùng tông đen vàng với bục ở trang chủ */
+.hof, .hof-empty { margin-bottom: 22px; }
+.hof { overflow: hidden; border: 1.5px solid #eab308; border-radius: 20px; color: #fef3c7; background: radial-gradient(circle at 18% 0, #facc1547, transparent 46%), linear-gradient(160deg, #2b2212, #110f0c); }
+.hof strong { display: block; max-width: 100%; color: #fff; }
+.hof small { font-size: 12px; font-weight: 600; color: #fde68a; }
+.hof button { border: 0; color: inherit; font: inherit; background: none; cursor: pointer; }
+.hof-top { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; width: 100%; padding: 16px; text-align: left; }
+.hof-top + .hof-top { border-top: 1px solid #facc1533; }
+.hof-top::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(105deg, transparent 42%, #fff3 50%, transparent 58%); transform: translateX(-100%); animation: hofShine 6s ease-in-out infinite; }
+@keyframes hofShine { 0%, 60% { transform: translateX(-100%); } 85%, 100% { transform: translateX(100%); } }
+.hof-top strong { margin: 1px 0 8px; font-size: 20px; font-weight: 800; }
+.hof-av { position: relative; display: grid; justify-items: center; flex: none; }
+.hof-av .av { box-shadow: 0 0 0 3px #facc15, 0 6px 18px #000a; }
+.hof-av .pd-crown { margin-bottom: 4px; }
+.hof-st { display: flex; flex-wrap: wrap; gap: 4px; }
+.hof-st > span { display: inline-flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #ffffff1a; }
+.hof-st > span:first-child { color: #422006; background: #fde047; }
+.hof-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; padding: 0 12px 14px; }
+.hof-it { display: flex; flex-direction: column; align-items: center; min-width: 0; padding: 14px 6px 10px; border-radius: 14px; text-align: center; background: #ffffff12 !important; }
+.hof-it strong { margin-top: 10px; font-size: 13px; font-weight: 700; }
+.hof-it .av { box-shadow: 0 0 0 2px #facc15; }
+.hof-it:not(.wait) .medal { position: absolute; right: -15px; bottom: -8px; }
+.hof-it.wait { background: none !important; box-shadow: inset 0 0 0 1.5px #facc1566; }
+.hof-it.wait strong { color: #fde047; }
+.hof-most { display: flex; align-items: center; gap: 12px; padding: 10px 16px; background: #facc151f; }
+.hof-most strong { font-size: 14px; line-height: 1.3; }
+.hof-most em { font-size: 24px; font-weight: 900; font-style: normal; color: #fde047; }
+.hof-faces { display: flex; }
+.hof-faces .av { box-shadow: 0 0 0 2px #2b2212; }
+.hof-faces .av + .av { margin-left: -9px; }
+.hof-top.first strong { margin-bottom: 3px; }
+.hof-top.first .grow > span { font-size: 13.5px; line-height: 1.4; opacity: .85; }
+.hof.swap .hof-it { animation: podiumUp .5s cubic-bezier(.3, 1.3, .5, 1) backwards; }
+.hof.swap .hof-it:nth-child(3n + 2) { animation-delay: .08s; } .hof.swap .hof-it:nth-child(3n) { animation-delay: .16s; }
+@media (prefers-reduced-motion: reduce) { .hof-top::after, .hof.swap .hof-it { animation: none; } }
 
 /* Mở thẻ (js/views/cards.js): bản sao bay ra giữa, lật một vòng thấy mặt lưng rồi mới hiện popup */
 .card-fly { position: fixed; inset: 0; z-index: 45; perspective: 1100px; overflow: hidden; }

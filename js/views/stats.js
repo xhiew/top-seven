@@ -2,8 +2,8 @@ import { MATCH_POINTS, TEAM, SCHEDULE } from "../config.js";
 import { state } from "../db.js";
 import { ui, bus, avatar, icon, renderSwap, toast } from "../ui.js";
 import { $, $$, esc, dayParts, fmtDate, monthLabel } from "../utils.js";
-import { playerRows, heldCount, years, byName, byRank, lastHeld, record, prevRecord, teamFeats, playerSeries, teamSeries, potmHistory, potmMost, pnameRaw } from "../domain.js";
-import { monthMedal, STATS, statTile, pointsRule, skeleton, empty, standings, sortDir, trendTag } from "./shared.js";
+import { playerRows, heldCount, years, byName, byRank, lastHeld, record, prevRecord, teamFeats, playerSeries, teamSeries, potmHistory, potmMost, potmRace, potmClosed, thisMonth, prevMonth, pnameRaw } from "../domain.js";
+import { medal, monthMedal, STATS, statTile, pointsRule, skeleton, empty, standings, sortDir, trendTag } from "./shared.js";
 import { lineChart } from "./chart.js";
 
 const COLS = [["rate", "Ra sân", "calendar"], ["gp", "Trận", "pitch"], ["g", "Bàn", "ball"], ["a", "KT", "boot"], ["og", "PL", "ball"], ["mvp", "MVP", "star"], ["pts", "Điểm", "chart"]];
@@ -83,15 +83,28 @@ function rankMoves(year, key) {
   return Object.fromEntries(ranked(year, k).map((p, i) => [p.id, old.indexOf(p.id) - i]));
 }
 
-// Các tháng đã trao giải; đồng giải thì mỗi người một dòng
-function potmList(year) {
-  const rows = potmHistory(year).flatMap(({ month, winners }) => winners.map(p => `<button class="li" data-act="openPlayer" data-id="${p.id}">
-    ${avatar(p.id, 34)}<span class="grow"><b>${esc(p.name)}</b><span class="mute sm">${monthLabel(month)}${winners.length > 1 ? " · đồng giải" : ""}</span></span>
-    <span class="potm-pts"><b>${p.pts}đ</b><small>${p.g} bàn · ${p.a} KT</small></span>${monthMedal(month, 38)}</button>`));
-  const most = potmMost(year);
+// Tủ vinh danh: người thắng tháng gần nhất nổi bật phía trên, các tháng trước là từng ô, tháng chưa chốt là ô chờ.
+// Đồng giải thì mỗi người một thẻ / một ô
+function potmHall(year) {
+  const [last, ...older] = potmHistory(year), most = potmMost(year), now = thisMonth();
+  const open = [now, prevMonth(now)].filter(m => m.startsWith(year) && !potmClosed(m) && potmRace(m).length);
+  const label = m => year ? `Tháng ${+m.slice(5)}` : `${+m.slice(5)}/${m.slice(0, 4)}`;
+  const star = ({ month, winners }) => p => `<button class="hof-top" data-act="openPlayer" data-id="${p.id}">
+    <span class="hof-av"><span class="pd-crown">${icon("rkCrown", 24)}</span>${avatar(p.id, 76)}</span>
+    <span class="grow"><small>${monthLabel(month)}${winners.length > 1 ? " · đồng giải" : ""}</small><strong class="ellipsis">${esc(p.name)}</strong>
+      <span class="hof-st"><span>${icon("chart", 13)}${p.pts}đ</span><span>${icon("ball", 13)}${p.g}</span><span>${icon("boot", 13)}${p.a}</span></span></span>
+    ${medal({ stat: "potm", k: "potm", num: +month.slice(5), n: 1, hold: true }, 64)}</button>`;
+  const past = ({ month, winners }) => winners.map(p => `<button class="hof-it" data-act="openPlayer" data-id="${p.id}" aria-label="${monthLabel(month)}: ${esc(p.name)}, ${p.pts} điểm">
+    <span class="hof-av">${avatar(p.id, 52)}${monthMedal(month, 32)}</span><strong class="ellipsis">${esc(p.name)}</strong><small>${label(month)} · ${p.pts}đ</small></button>`).join("");
+  const wait = m => `<span class="hof-it wait"><span class="hof-av">${medal({ stat: "potm", k: "potm", num: +m.slice(5), locked: true }, 52)}</span><strong>${m === now ? "Đang đua" : "Chờ kết quả"}</strong><small>${label(m)}</small></span>`;
+  // Chưa ai thắng: tháng đang đua đứng ở chỗ nổi bật, không lặp lại thành ô
+  const first = m => `<div class="hof-top first">${medal({ stat: "potm", k: "potm", num: +m.slice(5), locked: true }, 76)}<span class="grow"><small>${monthLabel(m)} · ${m === now ? "đang đua" : "chờ kết quả"}</small><strong>Ai sẽ mở hàng?</strong><span>Chiếc huy chương đầu tiên đang chờ chủ nhân.</span></span></div>`;
+  const tiles = (last ? open : open.slice(1)).map(wait).join("") + older.map(past).join("");
   return `<div class="section-title"><h2>Player of the Month</h2></div>
-  ${most ? `<p class="potm-most">${icon("rkCrown", 16)}<span>Thắng nhiều nhất: <b>${most.ids.map(id => esc(pnameRaw(id))).join(", ")}</b> ×${most.n}</span></p>` : ""}
-  ${rows.length ? `<div class="list potm-list">${rows.join("")}</div>` : `<div class="potm-list">${empty("Chưa trao giải tháng nào, hết tháng sẽ chốt.")}</div>`}`;
+  ${last || open.length ? `<div class="hof">${last ? last.winners.map(star(last)).join("") : first(open[0])}
+    ${tiles ? `<div class="hof-grid">${tiles}</div>` : ""}
+    ${most ? `<div class="hof-most"><span class="hof-faces">${most.ids.slice(0, 3).map(id => avatar(id, 30)).join("")}</span><span class="grow"><small>Thắng nhiều nhất</small><strong>${most.ids.map(id => esc(pnameRaw(id))).join(", ")}</strong></span><em>×${most.n}</em></div>` : ""}</div>`
+    : `<div class="hof-empty">${empty("Chưa trao giải tháng nào, hết tháng sẽ chốt.")}</div>`}`;
 }
 
 // Năm đang xem, "" = Toàn bộ. Chưa chọn (null) thì lấy năm hiện tại; đầu năm chưa đá trận nào thì xem Toàn bộ
@@ -130,7 +143,7 @@ export function renderStats() {
       ${COLS.map(([k]) => `<td class="${cls(p, k)}">${cell(p, k)}</td>`).join("")}</tr>`).join("")}</tbody>
   </table></div></div>
   ${chartPanel("player", "biểu đồ điểm cầu thủ", () => playerChart(rows, m))}
-  ${potmList(m)}
+  ${potmHall(m)}
   <div class="section-title"><h2>Cách tính điểm</h2><span class="mute sm">TM: thủ môn · HV: hậu vệ</span></div>
   <div class="card">${pointsRule()}</div>
   <p class="mute sm" style="margin-top:10px">Số liệu "Toàn bộ" đã gồm phần điều chỉnh tay. Mũi tên cạnh tên: số bậc lên/xuống hạng so với trước trận gần nhất.</p>`;

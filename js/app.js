@@ -72,7 +72,7 @@ function go(tab) {
   // Phải gắn SAU render: nút cũ vừa bị thay, keyframe chỉ chạy trên element mới
   document.querySelectorAll(".tabbar button.on, .topnav button.on").forEach(b => b.classList.add("just"));
   // Các vé, hàng, vị trí trên sân lần lượt hiện ra khi vào trang
-  document.querySelectorAll(".fx-list, .st-tables, .lineup-layout, .badges, .potm-set, .podium").forEach(el => el.classList.add("swap"));
+  document.querySelectorAll(".fx-list, .st-tables, .lineup-layout, .badges, .potm-set, .podium, .hof").forEach(el => el.classList.add("swap"));
   scrollTo(0, 0);
 }
 bus.render = render;
