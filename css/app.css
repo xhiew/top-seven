@@ -571,8 +571,6 @@ svg.cf-stat { color: var(--k); }
 .rl-foot { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 10px; font-size: 12px; color: var(--text-2); }
 .rl-foot span { display: inline-flex; align-items: center; gap: 5px; }
 .pl-table ~ .rules { margin-top: 10px; }
-.gk-lb { display: inline-flex; align-items: center; gap: 6px; }
-.gk-lb .ic { color: #ca8a04; }
 
 /* MVP: sao vàng đặc phát sáng, lấp lánh và có vệt sáng quét qua ô (chỉ khi đã có MVP) */
 .st-mvp .ic, .ic.st-mvp { fill: #facc15; }
@@ -888,6 +886,10 @@ button.li:hover { background: var(--surface-2); }
 .pl-table .r { border-top: 1px solid var(--line); }
 .pl-table .r label { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; font-size: 14px; cursor: pointer; }
 .pl-table .r label span:last-child { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Tên trọn một dòng; ô vị trí và 3 ô số nằm dòng dưới */
+.pl-table .r label { grid-column: 1 / -1; }
+.pl-table .r select { max-width: 160px; height: 36px; padding: 0 8px; font-size: 14px; }
+@media (max-width: 350px) { .pl-table .r select { padding: 0 2px; font-size: 13px; } }
 .pl-table input.n { height: 36px; padding: 0; text-align: center; }
 
 /* Quản lý đăng ký */
