@@ -83,9 +83,16 @@ function rankMoves(year, key) {
   return Object.fromEntries(ranked(year, k).map((p, i) => [p.id, old.indexOf(p.id) - i]));
 }
 
+// Năm đang xem, "" = Toàn bộ. Chưa chọn (null) thì lấy năm hiện tại; đầu năm chưa đá trận nào thì xem Toàn bộ
+function viewYear() {
+  if (ui.year !== null) return ui.year;
+  const now = String(new Date().getFullYear());
+  return years().includes(now) ? now : "";
+}
+
 export function renderStats() {
   if (!state.loaded) return skeleton();
-  const m = ui.year, held = heldCount(m), key = ui.sortKey, rev = ui.sortRev;
+  const m = viewYear(), held = heldCount(m), key = ui.sortKey, rev = ui.sortRev;
   const rows = ranked(m, key), moves = rankMoves(m, key), feats = teamFeats(m);
   // Hạng và màu tính theo thứ tự chuẩn rồi mới đảo: xếp ngược thì hạng nhất nằm cuối bảng
   // nhưng vẫn là hạng 1 màu vàng
@@ -142,7 +149,7 @@ export const actions = {
     $(card)?.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
   },
   toggleLine({ id }) {
-    const pick = [...picks(playerRows(ui.year))], i = pick.indexOf(id), free = pick.indexOf(null);
+    const pick = [...picks(playerRows(viewYear()))], i = pick.indexOf(id), free = pick.indexOf(null);
     if (i >= 0) pick[i] = null;
     else if (free >= 0) pick[free] = id;
     else if (pick.length < MAX_LINES) pick.push(id);

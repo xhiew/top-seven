@@ -4,7 +4,7 @@ import { state, isSupabase } from "./db.js";
 import { isAdmin } from "./auth.js";
 import { esc, $ } from "./utils.js";
 
-export const ui = { tab: "home", schedTab: "upcoming", year: "", sortKey: "pts", sortRev: false, teamSort: "pts", teamRev: false, lineupDate: null, lineupEdit: null, charts: {}, chartPick: null };
+export const ui = { tab: "home", schedTab: "upcoming", year: null, sortKey: "pts", sortRev: false, teamSort: "pts", teamRev: false, lineupDate: null, lineupEdit: null, charts: {}, chartPick: null };
 export const bus = { render() {}, go() {} };
 
 // Render lại rồi đánh dấu khối vừa thay để keyframe chạy. Không dùng transition
