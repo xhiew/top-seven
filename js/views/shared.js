@@ -2,7 +2,7 @@ import { SCHEDULE, TEAM, PLAYER_POINTS as PP, MAX_MATCH_POINTS } from "../config
 import { user } from "../auth.js";
 import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
 import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
-import { $, esc, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES } from "../utils.js";
+import { $, esc, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES, dec } from "../utils.js";
 import { cropAvatar } from "../cropper.js";
 import { potmMedals, potyMedals, evt, status, result, regOpen, regNotYet, regPosition, streakOf, regOf, deadline, regOpenAt } from "../domain.js";
 
@@ -35,7 +35,7 @@ export function potyCase(pid) {
   const won = potyMedals(pid);
   if (!won.length) return "";
   return `<div class="cup-case year"><div class="cup-h"><b>Player of the Year</b><span>${won.some(m => m.hold) ? `${icon("rkCrown", 13)} Đang giữ giải` : `${won.length} lần`}</span></div>
-    <div class="cup-ms">${won.map((m, i) => `<span class="cup" style="--i:${i}">${medal(m, 76)}<span>${m.potm} giải tháng</span><span>${m.pts}đ cả năm</span></span>`).join("")}</div></div>`;
+    <div class="cup-ms">${won.map((m, i) => `<span class="cup" style="--i:${i}">${medal(m, 76)}<span>${dec(m.score)}/100 điểm</span><span>${m.potm} giải tháng</span></span>`).join("")}</div></div>`;
 }
 
 // Tủ cúp Player of the Month trong hồ sơ; chưa thắng lần nào thì không hiện

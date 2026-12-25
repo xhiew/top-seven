@@ -31,6 +31,20 @@ export const HATTRICK = 3;            // số bàn trong 1 trận để tính 1 
 // kết quả thì chờ thêm tối đa graceDays ngày rồi mới chốt
 export const POTM = { minRate: .5, graceDays: 7 };
 
+// Player of the Year: max = điểm tối đa của tiêu chí, cộng lại phải đủ 100. Lá chắn thấp hơn vì đội ít hậu vệ, dễ ăn trọn điểm. Chỉ xét người đá từ minRate số trận của năm; Recap xếp hạng top người.
+// maxAgainst = thủng lưới tối đa ngần này bàn thì trận đó tính cho Lá chắn. k khớp với các điểm thành phần ở potyRace()
+const WALL_MAX = 2;
+export const POTY = {
+  minRate: .5, maxAgainst: WALL_MAX, top: 5,
+  parts: [
+    { k: "potm", max: 22.5, ic: "trophy", name: "Giải tháng", desc: "Số lần Player of the Month" },
+    { k: "form", max: 22.5, ic: "flame", name: "Phong độ", desc: "Điểm trung bình mỗi trận" },
+    { k: "go", max: 22.5, ic: "calendar", name: "Chuyên cần", desc: "Tỉ lệ trận có mặt" },
+    { k: "team", max: 22.5, ic: "users", name: "Ảnh hưởng", desc: "Kết quả của đội khi có mặt" },
+    { k: "wall", max: 10, ic: "shield", name: "Lá chắn", desc: `Trận đá thủ môn, hậu vệ, thủng tối đa ${WALL_MAX} bàn` },
+  ],
+};
+
 // Recap cuối năm: đếm ngược trên trang chủ trong teaseDays ngày cuối năm, mở lúc openTime ngày 31/12, hiện tới hết ngày untilJan tháng 1. Hạng mục về tỉ lệ thắng / cặp đôi cần ít nhất minMatches trận;
 // giải theo thói quen đăng ký cần có mặt từ minRate số trận
 export const RECAP = { teaseDays: 5, openTime: "14:00", untilJan: 15, minMatches: 3, minRate: .5, maxFun: 2 };

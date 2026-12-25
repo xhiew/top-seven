@@ -3,7 +3,7 @@ import { TITLES } from "../badges.js";
 import { state, hasToken, isLocal } from "../db.js";
 import { user, isAdmin } from "../auth.js";
 import { ui, icon, avatar, adminAvatar, pname } from "../ui.js";
-import { esc, fmtDate, monthLabel } from "../utils.js";
+import { esc, fmtDate, monthLabel, dec } from "../utils.js";
 import { nextDate, record, prevRecord, playerRows, byRank, topOf, hasScore, evt, result, pastDates, upcomingDates, regNotYet, thisMonth, prevMonth, potmRace, potmClosed, potmOf, potyOf } from "../domain.js";
 import { monthMedal, yearMedal, RES_TEXT, crest, regActions, formDots, skeleton, empty, standings } from "./shared.js";
 import { hero } from "./schedule.js";
@@ -31,7 +31,7 @@ function potm() {
   // Tháng 1 vinh danh thêm Player of the Year của năm vừa rồi
   const y = last.slice(0, 4), champs = last.endsWith("-12") ? potyOf(y) : [];
   const champ = p => `<button class="potm-win year" data-act="openPlayer" data-id="${p.id}">${avatar(p.id, 60)}
-    <span class="grow"><small>${icon("rkCrown", 14)} Player of the Year</small><b class="ellipsis">${esc(p.name)}</b><span>${p.potm} giải tháng · ${p.pts} điểm</span></span>${yearMedal(y, 68)}</button>`;
+    <span class="grow"><small>${icon("rkCrown", 14)} Player of the Year</small><b class="ellipsis">${esc(p.name)}</b><span>${dec(p.score)}/100 điểm · ${p.potm} giải tháng</span></span>${yearMedal(y, 68)}</button>`;
   return `<section>
     <div class="section-title"><h2>Player of the Month</h2></div>
     <div class="stack">${champs.map(champ).join("")}${won.map(winner).join("")}
@@ -79,16 +79,18 @@ export function renderHome() {
 
   ${recapBanner()}
   <div class="home-grid">
-    <div class="fx-list">${hero(k, waiting ? "" : regActions(k))}</div>
+    <div class="stack-lg">
+      <div class="fx-list">${hero(k, waiting ? "" : regActions(k))}</div>
+      <section>
+        <div class="section-title"><h2>Kết quả gần nhất</h2><button class="link" data-act="tab" data-t="schedule">Lịch đấu ${icon("chevronRight", 16)}</button></div>
+        ${lastDone ? lastResult(lastDone) : empty("Chưa có trận nào có kết quả.")}
+      </section>
+    </div>
     <div class="stack-lg">
       ${potm()}
       <section>
         <div class="section-title"><h2>Dẫn đầu</h2><button class="link" data-act="tab" data-t="stats">Thống kê ${icon("chevronRight", 16)}</button></div>
         <div class="leaders">${TITLES.map(x => leader(x, rows)).join("")}</div>
-      </section>
-      <section>
-        <div class="section-title"><h2>Kết quả gần nhất</h2><button class="link" data-act="tab" data-t="schedule">Lịch đấu ${icon("chevronRight", 16)}</button></div>
-        ${lastDone ? lastResult(lastDone) : empty("Chưa có trận nào có kết quả.")}
       </section>
     </div>
   </div>

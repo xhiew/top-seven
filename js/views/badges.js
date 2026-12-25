@@ -1,12 +1,12 @@
 // Trang Danh hiệu của MỘT cầu thủ: đã có và đang chờ mở khoá. Cầu thủ chỉ xem được trang của
 // chính mình; HLV mở được của từng người từ hồ sơ (ui.badgePid).
-import { POTM } from "../config.js";
+import { POTM, POTY, RECAP } from "../config.js";
 import { TITLES } from "../badges.js";
 import { state } from "../db.js";
 import { isAdmin, myPid } from "../auth.js";
 import { ui, icon, avatar, bus, openSheet, closeSheet, sheetHead } from "../ui.js";
-import { esc } from "../utils.js";
-import { playerRows, byRank, topOf, badgesOf, potmMedals, potyMedals, potyRace, thisYear, thisMonth } from "../domain.js";
+import { esc, dec } from "../utils.js";
+import { playerRows, byRank, topOf, badgesOf, potmMedals, potyMedals, thisYear, thisMonth } from "../domain.js";
 import { skeleton, empty, medal, monthMedal, yearMedal, pointsRule, RIM } from "./shared.js";
 import { bannerStyle } from "./players.js";
 
@@ -27,9 +27,8 @@ export function renderBadges() {
     return { ...t, lead: true, got, foot: got || !top ? "" : bar(Math.max(0, p[t.stat]), top[t.stat], ` ${t.unit}`) };
   });
   const stacks = badgesOf(p).map(b => ({ ...b, got: b.n > 0, foot: b.goal > 1 ? bar(b.val, b.goal) : "" }));
-  // Năm nay chưa chốt nên luôn có thêm một chiếc xám khắc năm nay làm mục tiêu
-  const cups = potyMedals(pid), year = thisYear(), race = potyRace(year), mine = race.find(x => x.id === pid);
-  const yearNote = mine ? `Năm ${year}: ${mine.potm} giải tháng, đang hạng ${mine.place}` : `Năm ${year}: chưa có giải tháng nào`;
+  // Năm nay luôn là một chiếc xám bí mật, công bố ở trang cuối Recap
+  const cups = potyMedals(pid), year = thisYear();
   const months = potmMedals(pid), gotM = months.filter(m => m.n).length;
   const all = [...leads, ...stacks], got = all.filter(b => b.got), locked = all.filter(b => !b.got);
   const total = got.length + gotM + (cups.length ? 1 : 0), max = all.length + months.length + 1;
@@ -42,8 +41,8 @@ export function renderBadges() {
   return `${head(`<button class="icon-btn" data-act="awardRules" aria-label="Cách tính điểm và giải" title="Cách tính điểm và giải">${icon("info", 22)}</button>`)}
   <div class="bd-hero" data-tint="${pid}" style="${bannerStyle(pid)}">${avatar(pid, 60)}<div class="grow"><b class="ellipsis">${esc(p.name)}</b>
     <span>Đã có ${total}/${max} huy chương</span><span class="bd-prog"><i style="width:${total / max * 100}%"></i></span></div></div>
-  <div class="section-title bd-sec"><h2>Player of the Year${cups.length ? ` <span class="bd-c">×${cups.length}</span>` : ""}</h2><span class="mute sm">${yearNote}</span></div>
-  <div class="card potm-set year">${[{ stat: "poty", k: "poty", num: +year, locked: true, year }, ...cups].map((m, i) => `<span class="cup" style="--i:${i}">${medal(m, 72)}<span>${m.locked ? "Đang đua" : `${m.potm} giải tháng`}</span></span>`).join("")}</div>
+  <div class="section-title bd-sec"><h2>Player of the Year${cups.length ? ` <span class="bd-c">×${cups.length}</span>` : ""}</h2></div>
+  <div class="card potm-set year">${[...(cups.some(c => c.year === year) ? [] : [{ stat: "poty", k: "poty", num: +year, locked: true, year }]), ...cups].map((m, i) => `<span class="cup" style="--i:${i}">${medal(m, 72)}<span>${m.locked ? "Bí mật" : `${m.potm} giải tháng`}</span></span>`).join("")}</div>
   <div class="section-title bd-sec"><h2>Player of the Month <span class="bd-c">${gotM}/12</span></h2></div>
   <div class="card potm-set">${months.map((m, i) => `<span class="cup" style="--i:${i}">${medal(m, 58)}<span>${m.n ? m.wins.map(w => w.month.slice(0, 4)).join(", ") : `Tháng ${m.num}`}</span></span>`).join("")}</div>
   ${section("Đã có", got, "Chưa có danh hiệu nào, ra sân trận đầu là có ngay.")}
@@ -63,9 +62,11 @@ function rulesSheet() {
       ["Điều kiện", `Đá từ ${POTM.minRate * 100}% số trận của tháng`],
       ["Bằng điểm", chain("MVP", "Bàn", "Kiến tạo")],
       ["Trao giải", "Hết tháng, khi đủ kết quả các trận"]])}
-    ${award("year", yearMedal(thisYear(), 56), "Player of the Year", "Nhiều giải tháng nhất năm", [
-      ["Bằng giải", chain("Điểm", "MVP", "Bàn", "Kiến tạo")],
-      ["Trao giải", "Hết năm, sau giải tháng 12"]])}
+    ${award("year", yearMedal(thisYear(), 56), "Player of the Year", `${POTY.parts.length} tiêu chí, tổng 100 điểm`, [
+      ["Điều kiện", `Đá từ ${POTY.minRate * 100}% số trận của năm`],
+      ...POTY.parts.map(p => [p.name, `${p.desc} <span class="mute">· ${dec(p.max)}đ</span>`]),
+      ["Bằng điểm", chain("Giải tháng", "Phong độ", "Chuyên cần")],
+      ["Trao giải", `Trang cuối Recap, ${RECAP.openTime} ngày 31/12`]])}
   </div><p class="mute sm">Bằng nhau ở mọi chỉ số thì đồng giải.</p></div>
   <div class="sheet-section"><h4>Viền huy chương</h4><div class="card ar-rims">
     ${rim(1, "Đồng", "Lần đầu đạt")}${rim(RIM.silver, "Bạc", `Từ ${RIM.silver} lần`)}${rim(RIM.gold, "Vàng", `Từ ${RIM.gold} lần`)}</div>

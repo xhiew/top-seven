@@ -1,8 +1,7 @@
 // Nghiệp vụ Recap cuối năm: chỉ ĐỌC dữ liệu có sẵn, không lưu gì. Hạng mục nào chưa đủ số liệu thì trả null để view bỏ qua.
 import { RECAP } from "./config.js";
 import { state } from "./db.js";
-import { fromKey } from "./utils.js";
-import { heldCount, record, playerRows, statsFor, byRank, byNameId, topOf, hasScore, result, matchPoints, matchPos, mvpOf, regLists, regOpenAt, deadline, potmHistory, potyRace } from "./domain.js";
+import { heldCount, record, playerRows, statsFor, byRank, byNameId, topOf, hasScore, result, matchPoints, matchPos, mvpOf, regLists, regOpenAt, deadline, potmHistory, potyRace, potyChamps, potySettled, recapOpensAt } from "./domain.js";
 
 const roster = () => state.data.players;
 const squad = e => Object.keys(e.pl || {}).filter(id => roster()[id]);
@@ -22,7 +21,7 @@ export function recapStage(now = new Date()) {
   const m = now.getMonth(), d = now.getDate();
   const year = m === 11 && d > 31 - RECAP.teaseDays ? now.getFullYear() : m === 0 && d <= RECAP.untilJan ? now.getFullYear() - 1 : 0;
   if (!year || !heldCount(String(year))) return null;
-  const opensAt = fromKey(`${year}-12-31`, RECAP.openTime);
+  const opensAt = recapOpensAt(year);
   return { year: String(year), opensAt, open: now >= opensAt };
 }
 
@@ -34,6 +33,26 @@ function matchOfYear(evs) {
   if (!m) return null;
   const [k, e] = m;
   return { k, e, mvp: mvpOf(e), scorers: squad(e).filter(id => +e.pl[id].g > 0).sort((a, b) => e.pl[b].g - e.pl[a].g).map(id => ({ id, g: +e.pl[id].g })) };
+}
+
+// Đối đầu: mỗi dòng là [nhãn, số của mình, số của đối thủ, cách hiển thị]. Dòng nào hai bên cùng bằng 0 thì bỏ
+function versus(evs, rec) {
+  const done = evs.filter(([, e]) => hasScore(e)).map(([, e]) => e);
+  if (!done.length) return null;
+  const top = (list, f) => Math.max(0, ...list.map(f));
+  const run = res => { let cur = 0, max = 0; for (const e of done) { cur = result(e) === res ? cur + 1 : 0; max = Math.max(max, cur); } return max; };
+  const avg = v => Math.round(v / done.length * 10) / 10;
+  return {
+    pts: [rec.pts, rec.oppPts],
+    rows: [
+      ["Trận thắng", rec.w, rec.l],
+      ["Bàn thắng", rec.gf, rec.ga],
+      ["Bàn mỗi trận", avg(rec.gf), avg(rec.ga)],
+      ["Sạch lưới", done.filter(e => !e.them).length, done.filter(e => !e.us).length],
+      ["Thắng đậm nhất (cách biệt)", top(done, e => e.us - e.them), top(done, e => e.them - e.us)],
+      ["Chuỗi thắng dài nhất", run("W"), run("L")],
+    ].filter(([, a, b]) => a || b),
+  };
 }
 
 function pairs(evs) {
@@ -132,9 +151,9 @@ export function recapOf(year, pid = null) {
   const evs = matches(year), rows = playerRows(year).sort(byRank), rec = record(year);
   return {
     year, rec, held: evs.length, results: evs.filter(([, e]) => hasScore(e)).map(([, e]) => result(e)),
-    faces: rows.filter(p => p.played).length, match: matchOfYear(evs), fun: funAwards(year, evs, rows),
+    faces: rows.filter(p => p.played).length, match: matchOfYear(evs), vs: versus(evs, rec), fun: funAwards(year, evs, rows),
     // Tháng 12 chưa sang năm mới nhưng đã đá hết trận nên kết quả coi như cuối cùng
-    champs: potyRace(year, true).filter(p => p.place === 1), months: potmHistory(year, true),
+    champs: potyChamps(year), race: potyRace(year, true), settled: potySettled(year), months: potmHistory(year, true),
     tops: [["g", "ball", "Vua phá lưới", "bàn"], ["a", "boot", "Vua kiến tạo", "kiến tạo"], ["mvp", "star", "Nhiều MVP nhất", "lần"]]
       .map(([k, ic, name, unit]) => { const p = topOf(rows, k); return p && { k, ic, name, id: p.id, val: `${p[k]} ${unit}` }; }).filter(Boolean),
     me: pid && roster()[pid] ? mine(year, pid, evs, rows, rec) : null,

@@ -28,6 +28,8 @@ const WD_SHORT = ["CN", "T2", "T3", "T4", "T5", "T6", "T7"];
 export const fmtDate = k => { const d = fromKey(k); return `${WEEKDAYS[d.getDay()]}, ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`; };
 export const fmtShort = k => { const d = fromKey(k); return `${WD_SHORT[d.getDay()]} ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`; };
 export const dayParts = k => { const d = fromKey(k); return { day: pad2(d.getDate()), mm: pad2(d.getMonth() + 1), month: `Th${d.getMonth() + 1}`, wd: WD_SHORT[d.getDay()] }; };
+// 69.8 → 69,8
+export const dec = v => String(v).replace(".", ",");
 export const monthLabel = m => `Tháng ${+m.slice(5)}/${m.slice(0, 4)}`;
 export const fmtClock = d => `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 export const fmtTime = ts => { const d = new Date(ts); return `${fmtClock(d)} ${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`; };
