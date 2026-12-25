@@ -12,6 +12,7 @@ import { renderBadges, actions as badgeActions } from "./views/badges.js";
 import { renderStats, actions as statsActions, changes as statsChanges } from "./views/stats.js";
 import { actions as eventActions, forms as eventForms, changes as eventChanges } from "./views/event.js";
 import { actions as accountActions, forms as accountForms, handleKey } from "./views/account.js";
+import { actions as recapActions } from "./views/recap.js";
 import { avatarActions, avatarChanges } from "./views/shared.js";
 
 const TABS = [
@@ -78,7 +79,7 @@ bus.render = render;
 bus.go = go;
 
 const actions = {
-  ...scheduleActions, ...lineupActions, ...playerActions, ...badgeActions, ...statsActions, ...eventActions, ...accountActions, ...avatarActions,
+  ...scheduleActions, ...lineupActions, ...playerActions, ...badgeActions, ...recapActions, ...statsActions, ...eventActions, ...accountActions, ...avatarActions,
   tab({ t }) { closeSheet(); go(t); },
   theme() { toggleTheme(); },   // không render lại: xem chú thích trong js/theme.js
   closeSheet() { closeSheet(); },

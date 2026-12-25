@@ -65,3 +65,27 @@ export async function cropToJpeg(bmp, sx, sy, side) {
   if (!blob) throw new Error("Không xử lý được ảnh này");
   return blob;
 }
+
+/* ===== Vẽ và chia sẻ ảnh ===== */
+// crossOrigin để canvas không bị "taint" (toBlob sẽ lỗi). Lỗi tải / quá 5s → null.
+export const loadImg = url => new Promise(res => {
+  const img = new Image();
+  const t = setTimeout(() => res(null), 5000);
+  img.crossOrigin = "anonymous";
+  img.onload = () => { clearTimeout(t); res(img); };
+  img.onerror = () => { clearTimeout(t); res(null); };
+  img.src = url;
+});
+// Mở bảng chia sẻ của máy; không hỗ trợ thì tải ảnh về
+export async function shareCanvas(c, name, title) {
+  const blob = await new Promise(r => c.toBlob(r, "image/png"));
+  const file = new File([blob], name, { type: "image/png" });
+  if (navigator.canShare?.({ files: [file] })) {
+    try { await navigator.share({ files: [file], title }); return; } catch (err) { if (err.name === "AbortError") return; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+}

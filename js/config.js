@@ -31,6 +31,10 @@ export const HATTRICK = 3;            // số bàn trong 1 trận để tính 1 
 // kết quả thì chờ thêm tối đa graceDays ngày rồi mới chốt
 export const POTM = { minRate: .5, graceDays: 7 };
 
+// Recap cuối năm: đếm ngược trên trang chủ trong teaseDays ngày cuối năm, mở lúc openTime ngày 31/12, hiện tới hết ngày untilJan tháng 1. Hạng mục về tỉ lệ thắng / cặp đôi cần ít nhất minMatches trận;
+// giải theo thói quen đăng ký cần có mặt từ minRate số trận
+export const RECAP = { teaseDays: 5, openTime: "14:00", untilJan: 15, minMatches: 3, minRate: .5, maxFun: 2 };
+
 export const POSITIONS = { GK: "Thủ môn", DF: "Hậu vệ", MF: "Tiền vệ", FW: "Tiền đạo" };
 
 // Sân 7: 1 thủ môn + 6 cầu thủ, liệt kê số người từ hàng thủ lên hàng công

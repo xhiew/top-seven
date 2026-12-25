@@ -10,27 +10,28 @@ const MAX_FACES = 5;
 
 /* ===== Đếm ngược =====
    Đồng hồ tự sửa chữ tại chỗ mỗi giây, không render lại trang (render lại là mọi hiệu
-   ứng chạy lại từ đầu). Chỉ khi tới giờ bóng lăn mới render để đổi trạng thái. */
+   ứng chạy lại từ đầu). Chỉ khi hết giờ mới render để đổi trạng thái. Dùng cho trận kế tiếp và Recap. */
 const parts = ms => {
   const s = Math.max(0, Math.floor(ms / 1000));
   return [Math.floor(s / 86400), Math.floor(s % 86400 / 3600), Math.floor(s % 3600 / 60), s % 60].map(pad2);
 };
 const minute = k => Math.floor((Date.now() - kickoff(k)) / 60000) + 1;
 setInterval(() => {
-  const cd = document.querySelector("[data-cd]"), live = document.querySelector("[data-live]");
+  const cds = document.querySelectorAll("[data-cd]"), live = document.querySelector("[data-live]");
   if (document.hidden) return;
   if (live) live.textContent = `${minute(live.dataset.live)}'`;
-  if (!cd) return;
-  const left = kickoff(cd.dataset.cd) - Date.now();
-  if (left <= 0) return bus.render();
+  if (!cds.length) return;
+  if ([...cds].some(cd => cd.dataset.cd <= Date.now())) return bus.render();
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  parts(left).forEach((v, i) => {
+  for (const cd of cds) parts(cd.dataset.cd - Date.now()).forEach((v, i) => {
     const el = cd.children[i].firstElementChild;
     if (el.textContent === v) return;
     el.textContent = v;
     if (!calm) el.animate([{ transform: "translateY(-45%)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: "cubic-bezier(.2, .8, .3, 1)" });
   });
 }, 1000);
+
+export const countdown = (until, label) => `<span class="fx-cd" data-cd="${+until}" role="timer" aria-label="${label}">${parts(until - Date.now()).map((v, i) => `<span><b>${v}</b><i>${["ngày", "giờ", "phút", "giây"][i]}</i></span>`).join("")}</span>`;
 
 const daysLeft = k => {
   const d = Math.ceil((kickoff(k) - Date.now()) / 86400000);
@@ -58,7 +59,7 @@ export function hero(k, extra = "") {
       <span class="team them">${crest("them")}<b>${esc(SCHEDULE.opponent)}</b></span>
     </span>
     <span class="fxh-when">${fmtDate(k)} · ${SCHEDULE.time}<small>${icon("pin", 13)} ${esc(SCHEDULE.venue)}</small></span>
-    ${st === "upcoming" ? `<span class="fx-cd" data-cd="${k}" role="timer" aria-label="${daysLeft(k)}">${parts(kickoff(k) - Date.now()).map((v, i) => `<span><b>${v}</b><i>${["ngày", "giờ", "phút", "giây"][i]}</i></span>`).join("")}</span>` : ""}
+    ${st === "upcoming" ? countdown(kickoff(k), daysLeft(k)) : ""}
     ${st === "cancelled" ? "" : `<span class="fxh-reg">
       <span class="row between"><span>${n}/${REGISTRATION.maxPlayers} đã chốt${l.waitlist.length ? ` · ${l.waitlist.length} chờ` : ""}</span>${faces(l.confirmed.map(x => x.id))}</span>
       ${slotBar(n)}

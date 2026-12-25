@@ -8,6 +8,7 @@ import { nextDate, record, prevRecord, playerRows, byRank, topOf, hasScore, evt,
 import { monthMedal, yearMedal, RES_TEXT, crest, regActions, formDots, skeleton, empty, standings } from "./shared.js";
 import { hero } from "./schedule.js";
 import { bannerStyle } from "./players.js";
+import { recapBanner } from "./recap.js";
 
 // Thẻ dẫn đầu: cùng icon + màu chỉ số với hồ sơ, nền ăn theo avatar như thẻ cầu thủ
 function leader({ stat, k, ic, name, unit }, rows) {
@@ -76,6 +77,7 @@ export function renderHome() {
   ${isAdmin() && !isLocal && !hasToken() ? `<div class="banner">${icon("alert")}<span>Chưa cài token đồng bộ, thay đổi sẽ không được lưu.</span><button class="btn sm" data-act="openSettings">Cài đặt</button></div>` : ""}
   <div class="page-head"><div class="hello">${u ? (u.role === "admin" ? adminAvatar(46) : avatar(u.id, 46)) : ""}<div><h1>${hello}</h1><p class="cap">${today}</p></div></div></div>
 
+  ${recapBanner()}
   <div class="home-grid">
     <div class="fx-list">${hero(k, waiting ? "" : regActions(k))}</div>
     <div class="stack-lg">

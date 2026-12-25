@@ -261,9 +261,9 @@ export function potmClosed(month, now = new Date()) {
   return now >= addDays(end, POTM.graceDays) || !pastDates().some(k => k.startsWith(month) && status(k, now) === "pending");
 }
 export const potmOf = month => potmClosed(month) ? potmRace(month).filter(p => p.place === 1) : [];
-// Mọi tháng đã trao giải, mới nhất trước
-export const potmHistory = (year = "") => [...new Set(eventsAsc(year, hasRoll).map(([k]) => k.slice(0, 7)))].reverse()
-  .map(month => ({ month, winners: potmOf(month) })).filter(x => x.winners.length);
+// Mọi tháng đã trao giải, mới nhất trước. live = tính cả tháng chưa chốt (Recap)
+export const potmHistory = (year = "", live = false) => [...new Set(eventsAsc(year, hasRoll).map(([k]) => k.slice(0, 7)))].reverse()
+  .map(month => ({ month, winners: live ? potmRace(month).filter(p => p.place === 1) : potmOf(month) })).filter(x => x.winners.length);
 // Các tháng một người đã thắng, mới nhất trước: [{ month, pts }]
 export const potmWins = pid => potmHistory().flatMap(({ month, winners }) => winners.filter(p => p.id === pid).map(p => ({ month, pts: p.pts })));
 // Bộ huy chương 12 tháng: mỗi tháng 1–12 một chiếc, năm sau thắng lại đúng tháng đó thì thành ×2, ×3…
@@ -288,9 +288,9 @@ export const potmHolders = () => potmOf(prevMonth(thisMonth())).map(p => p.id);
 /* ===== Player of the Year =====
    Nhiều Player of the Month nhất năm; bằng nhau thì xét tổng cả năm: điểm → MVP → bàn → kiến tạo. */
 export const thisYear = () => thisMonth().slice(0, 4);
-export function potyRace(year) {
+export function potyRace(year, live = false) {
   const n = {};
-  for (const { winners } of potmHistory(year)) for (const p of winners) n[p.id] = (n[p.id] || 0) + 1;
+  for (const { winners } of potmHistory(year, live)) for (const p of winners) n[p.id] = (n[p.id] || 0) + 1;
   const rows = playerRows(year).filter(p => n[p.id]).map(p => ({ ...p, potm: n[p.id] })).sort((a, b) => b.potm - a.potm || byRank(a, b));
   return withPlace(rows, ["potm", ...POTM_KEYS]);
 }

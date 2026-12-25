@@ -3,7 +3,7 @@ import { SCHEDULE, TEAM, FORMATIONS, POSITIONS, REGISTRATION } from "../config.j
 import { state, setFormation as dbSetFormation, assignSlot as dbAssignSlot, setLineup as dbSetLineup, clearLineup as dbClearLineup } from "../db.js";
 import { isAdmin } from "../auth.js";
 import { ui, renderSwap, icon, avatar, avatarUrl, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
-import { esc, fmtDate, fmtShort, dayParts } from "../utils.js";
+import { esc, fmtDate, fmtShort, dayParts, loadImg, shareCanvas } from "../utils.js";
 import { upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId, hasScore, result, mvpOf } from "../domain.js";
 import { STATS, crest, skeleton } from "./shared.js";
 
@@ -152,15 +152,6 @@ function splitSheet() {
 }
 
 /* ===== Xuất ảnh đội hình ===== */
-// crossOrigin để canvas không bị "taint" (toBlob sẽ lỗi). Lỗi tải / quá 5s → null.
-const loadImg = url => new Promise(res => {
-  const img = new Image();
-  const t = setTimeout(() => res(null), 5000);
-  img.crossOrigin = "anonymous";
-  img.onload = () => { clearTimeout(t); res(img); };
-  img.onerror = () => { clearTimeout(t); res(null); };
-  img.src = url;
-});
 async function exportImage(k) {
   const e = evt(k), f = formationOf(e), ss = slots(f), players = state.data.players;
   const W = 1080, H = 1350, c = document.createElement("canvas");
@@ -236,16 +227,7 @@ async function exportImage(k) {
   }
   x.fillText(line, W / 2, y);
 
-  const blob = await new Promise(r => c.toBlob(r, "image/png"));
-  const file = new File([blob], `doi-hinh-${k}.png`, { type: "image/png" });
-  if (navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], title: "Đội hình" }); return; } catch (err) { if (err.name === "AbortError") return; }
-  }
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
-  a.download = file.name;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  await shareCanvas(c, `doi-hinh-${k}.png`, "Đội hình");
 }
 
 export const actions = {
