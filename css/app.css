@@ -626,7 +626,8 @@ svg.cf-stat { color: var(--k); }
 .tbl :is(.top1, .top2, .top3, .top4, .top5, .low) td { background-color: color-mix(in srgb, var(--hc) var(--ht, 13%), transparent); }
 .tbl :is(.top1, .top2, .top3, .top4, .top5, .low) td:first-child { box-shadow: inset 4px 0 var(--hc); }
 .tbl :is(.top1, .top2, .top3, .top4, .top5, .low) .rank { color: var(--hc); }
-.tbl :is(.low4, .low5) .rank { color: var(--text); }   /* đỏ trên nền đỏ đậm khó đọc */
+.tbl :is(.low4, .low5) .rank { color: #a81616; }   /* nền đỏ đậm: đỏ thường khó đọc nên đậm (theme tối: sáng) hơn một nấc */
+html[data-theme="dark"] .tbl :is(.low4, .low5) .rank { color: #ff8080; }
 /* Hạng nhất: vệt sáng quét liền một mạch cả hàng + tên ánh vàng + sao lấp lánh.
    Lớp quét neo ở ô đầu và rộng bằng khung bảng (100cqw), không neo vào <tr>. */
 .players-wrap { container-type: inline-size; }
@@ -725,6 +726,34 @@ svg.cf-stat { color: var(--k); }
   .players-tbl .who { gap: 4px; }
   .players-tbl .who b { font-size: 12px; letter-spacing: -.01em; }
 }
+/* Hạng nhất: mọi chỉ số màu vàng sáng; nền sáng dùng vàng đậm hơn một nấc để còn đọc được */
+.players-tbl tr.top1 td:not(.rank, .l) { color: #e0a000; font-weight: 800; }
+html[data-theme="dark"] .players-tbl tr.top1 td:not(.rank, .l) { color: #facc15; }
+.players-tbl .top1 .rate i { background: #eab308; }
+/* Trạng thái thứ hạng: nền đặc chữ trắng để đọc được trên cả hàng xanh, đỏ, vàng */
+.trend { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 1px; height: 11px; padding: 0 3px; border-radius: 99px; font-size: 8px; font-weight: 800; line-height: 1; color: #fff; }
+.trend .ic { stroke-width: 3.5; }
+.tr-up { background: #15803d; } .tr-down { background: #dc2626; }
+/* Danh hiệu dưới tên (TIERS ở stats.js) */
+.players-tbl .who b { display: block; }
+.tier { display: flex; align-items: center; gap: 3px; margin-top: 2px; font-size: 11px; font-weight: 700; line-height: 1.2; color: var(--tc); }
+.tier.t1 { --tc: var(--gold-a); } .tier.t2 { --tc: #7e22ce; } .tier.t3 { --tc: #be185d; } .tier.t4 { --tc: #1d4ed8; } .tier.t5 { --tc: #0f766e; }
+html[data-theme="dark"] .tier.t2 { --tc: #d8b4fe; } html[data-theme="dark"] .tier.t3 { --tc: #f9a8d4; } html[data-theme="dark"] .tier.t4 { --tc: #93c5fd; } html[data-theme="dark"] .tier.t5 { --tc: #5eead4; }
+.tier.t-gold { --tc: #a16207; } .tier.t-none { --tc: var(--text-2); font-weight: 600; }
+html[data-theme="dark"] .tier.t-gold { --tc: #eab308; }
+.tier .ic { fill: color-mix(in srgb, currentColor 25%, transparent); }
+@media (max-width: 560px) { .tier { font-size: 10px; } .tier .ic { width: 12px; height: 12px; } }
+@media (max-width: 400px) {
+  .players-tbl th, .players-tbl td { padding-inline: 2px; }
+  .players-tbl th.st-rate { white-space: normal; }
+  .players-tbl thead th { vertical-align: bottom; }
+  .players-tbl th { font-size: 9px; }
+  .players-tbl .who { gap: 4px; }
+  .players-tbl .who .av { --s: 20px !important; }
+  .players-tbl .tier { font-size: 9.5px; gap: 2px; }
+  .players-tbl .tier .ic { width: 10px; height: 10px; }
+}
+@media (max-width: 340px) { .players-tbl .who .av, .players-tbl .who::before, .players-tbl .who::after, .players-tbl .tier .ic { display: none; } .players-tbl th, .players-tbl td { padding-inline: 1px; } }
 .st-tables .standings td { padding-block: 13px; }
 .st-tables .standings .mini-crest { width: 32px; height: 32px; border-radius: 10px; }
 .st-tables .standings td.hl { font-size: inherit; }

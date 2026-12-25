@@ -53,15 +53,28 @@ export const formDots = form => form.length
 const TEAM_COLS = [["p", "Tr", "pitch", "Số trận", ""], ["w", "T", "trophy", "Thắng", ""], ["d", "H", "equal", "Hoà", ""], ["l", "B", "x", "Bại", ""],
   ["gf", "BT-BB", "ball", "Bàn thắng - bàn bại", "hide-sm"], ["gd", "HS", "diff", "Hiệu số", ""], ["pts", "Điểm", "chart", "Điểm", ""]];
 
+// Trạng thái thứ hạng: d = số bậc lên (dương) / xuống (âm) so với trước trận gần nhất, đứng yên thì không hiện gì
+export function trendTag(d) {
+  if (!d) return "";
+  const [dir, t] = d > 0 ? ["up", `Lên ${d} bậc`] : ["down", `Xuống ${-d} bậc`];
+  return `<span class="trend tr-${dir}" role="img" aria-label="${t}" title="${t} so với trước trận gần nhất">${icon(dir, 7)}${Math.abs(d)}</span>`;
+}
+
 // Bảng điểm 2 đội, mặc định đội nhiều điểm hơn đứng trên. Có sortKey (trang Thống kê) thì
 // tiêu đề có icon và bấm để xếp theo cột đó; trang Tổng quan không truyền nên là bảng tĩnh.
-export function standings(r, sortKey = "", rev = false) {
-  const key = sortKey || "pts", live = !!sortKey;
-  const rows = [
-    { side: "us", name: TEAM.short, p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, gd: r.gf - r.ga, pts: r.pts },
-    { side: "them", name: SCHEDULE.opponent, p: r.p, w: r.l, d: r.d, l: r.w, gf: r.ga, ga: r.gf, gd: r.ga - r.gf, pts: r.oppPts },
-  ].sort((a, b) => (key === "name" ? a.name.localeCompare(b.name, "vi") : key === "l" ? a.l - b.l : b[key] - a[key])   // bại: ít hơn xếp trên
-    || b.pts - a.pts || b.gd - a.gd).map((x, i) => ({ ...x, rank: i + 1 }));
+const teamRows = (r, key) => [
+
+  { side: "us", name: TEAM.short, p: r.p, w: r.w, d: r.d, l: r.l, gf: r.gf, ga: r.ga, gd: r.gf - r.ga, pts: r.pts },
+  { side: "them", name: SCHEDULE.opponent, p: r.p, w: r.l, d: r.d, l: r.w, gf: r.ga, ga: r.gf, gd: r.ga - r.gf, pts: r.oppPts },
+].sort((a, b) => (key === "name" ? a.name.localeCompare(b.name, "vi") : key === "l" ? a.l - b.l : b[key] - a[key])   // bại: ít hơn xếp trên
+  || b.pts - a.pts || b.gd - a.gd).map((x, i) => ({ ...x, rank: i + 1 }));
+
+// prev = thành tích trước trận gần nhất (prevRecord), null thì coi như giữ nguyên hạng
+export function standings(r, sortKey = "", rev = false, prev = null) {
+  const key = sortKey || "pts", live = !!sortKey, rows = teamRows(r, key);
+  // Xếp theo tên thì trạng thái vẫn tính theo điểm
+  const tk = key === "name" ? "pts" : key, now = teamRows(r, tk), old = prev ? teamRows(prev, tk) : now;
+  const rankIn = (list, side) => list.find(x => x.side === side).rank;
   if (rev) rows.reverse();   // đảo sau khi đánh hạng: số hạng vẫn là hạng thật
   const val = (x, k) => k === "gf" ? `${x.gf}-${x.ga}` : k === "gd" ? signed(x.gd) : x[k];
   const th = ([k, l, ic, full, c]) => live
@@ -71,7 +84,7 @@ export function standings(r, sortKey = "", rev = false) {
   return `<div class="tbl-wrap standings-box"><table class="tbl standings ${live ? "sort-tbl" : ""}">
     <thead><tr><th>#</th><th class="l ${live && key === "name" ? "on" : ""}" ${live ? `data-act="sortTeam" data-key="name" aria-sort="${key === "name" ? sortDir(true, rev) : "none"}"` : ""}><span>Đội</span></th>${TEAM_COLS.map(th).join("")}</tr></thead>
     <tbody>${rows.map((x, i) => `<tr class="${x.side}" data-id="${x.side}" style="--i:${i}"><td class="rank">${x.rank}</td>
-      <td class="l"><div class="who">${miniCrest(x.side)}<b class="ellipsis">${esc(x.name)}</b></div></td>
+      <td class="l"><div class="who">${miniCrest(x.side)}<b class="ellipsis">${esc(x.name)}</b>${trendTag(rankIn(old, x.side) - rankIn(now, x.side))}</div></td>
       ${TEAM_COLS.map(c => td(x, c)).join("")}</tr>`).join("")}</tbody>
   </table></div>`;
 }

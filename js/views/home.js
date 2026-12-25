@@ -4,7 +4,7 @@ import { state, hasToken, isLocal } from "../db.js";
 import { user, isAdmin } from "../auth.js";
 import { ui, icon, avatar, adminAvatar, pname } from "../ui.js";
 import { esc, fmtDate } from "../utils.js";
-import { nextDate, record, playerRows, byRank, topOf, hasScore, evt, result, pastDates, regNotYet } from "../domain.js";
+import { nextDate, record, prevRecord, playerRows, byRank, topOf, hasScore, evt, result, pastDates, regNotYet } from "../domain.js";
 import { RES_TEXT, crest, regActions, formDots, skeleton, empty, standings } from "./shared.js";
 import { hero } from "./schedule.js";
 import { bannerStyle } from "./players.js";
@@ -61,7 +61,7 @@ export function renderHome() {
 
   <section class="home-standings">
     <div class="section-title"><h2>Bảng điểm đối đầu</h2><span class="mute sm">Thắng +${MATCH_POINTS.W}đ · Hoà +${MATCH_POINTS.D}đ · Thua +${MATCH_POINTS.L}đ</span></div>
-    <div class="card table-card st-tables">${standings(rec, ui.teamSort, ui.teamRev)}
+    <div class="card table-card st-tables">${standings(rec, ui.teamSort, ui.teamRev, prevRecord())}
       <div class="hs-form"><span class="mute">Phong độ của ${esc(TEAM.short)}</span><div class="row" style="gap:4px">${formDots(rec.form)}</div></div></div>
   </section>`;
 }

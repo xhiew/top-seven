@@ -60,6 +60,16 @@ const P = {
   imageUp: '<path d="M21 13V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><circle cx="9" cy="9" r="2"/><path d="m3 16 4-4 4 4"/><path d="M18 22v-6M15 19l3-3 3 3"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+  up: '<path d="M12 20V4M5 11l7-7 7 7"/>',
+  down: '<path d="M12 4v16M5 13l7 7 7-7"/>',
+  // Danh hiệu trong bảng thống kê (TIERS ở stats.js)
+  rkCrown: '<path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 11H5z"/><path d="M5 21.5h14"/>',
+  rkSwords: '<path d="M4 3l13 13M20 3L7 16"/><path d="M13.5 19.5l6-6M4.5 13.5l6 6"/><path d="M17.5 17.5L21 21M6.5 17.5L3 21"/>',
+  rkFlame: '<path d="M12 2.5c.5 4 6 6 6 11.5a6 6 0 0 1-12 0c0-2.5 1.2-4 2.5-5.5.3 1.5 1 2.5 2 3C10.2 8 10.5 5 12 2.5z"/>',
+  rkGem: '<path d="M6.5 4h11L22 9.5 12 21 2 9.5z"/><path d="M2 9.5h20M8.5 9.5L12 21l3.5-11.5L12 4z"/>',
+  rkMedal: '<path d="M8 2.5l4 6 4-6"/><circle cx="12" cy="15" r="6.5"/>',
+  rkNone: '<circle cx="12" cy="12" r="9" stroke-dasharray="4 3.1"/><path d="M8.5 12h7"/>',
+  rkShield: '<path d="M12 2.5l8 3v6c0 5-3.5 8.5-8 10-4.5-1.5-8-5-8-10v-6z"/><path d="M8 11.5l4-3 4 3M8 15.5l4-3 4 3"/>',
 };
 export const icon = (n, s = 20) => `<svg class="ic" width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[n] || ""}</svg>`;
 

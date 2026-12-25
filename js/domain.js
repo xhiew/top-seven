@@ -155,10 +155,11 @@ export function streakOf(pid, year = "") {
 }
 
 // played = số trận ra sân thực tế; gp/g/a/og "Toàn bộ" cộng thêm phần điều chỉnh tay
-export function statsFor(pid, year = "") {
+// before = chỉ tính các trận trước ngày này (mặc định: mọi trận)
+export function statsFor(pid, year = "", before = "~") {
   const p = D().players[pid] || {}, o = { gp: 0, g: 0, a: 0, og: 0, mvp: 0, ht: 0, cs: 0, played: 0, pts: 0 };
   for (const [k, e] of activeEvents()) {
-    if (year && !k.startsWith(year)) continue;
+    if ((year && !k.startsWith(year)) || k >= before) continue;
     const x = e.pl?.[pid];
     if (x) {
       o.played++;
@@ -177,7 +178,7 @@ export function statsFor(pid, year = "") {
   ({ cur: o.streak, best: o.bestStreak, runs: o.runs } = streakOf(pid, year));
   return o;
 }
-export const heldCount = (year = "") => activeEvents().filter(([k, e]) => (!year || k.startsWith(year)) && isHeld(e)).length;
+export const heldCount = (year = "", before = "~") => activeEvents().filter(([k, e]) => (!year || k.startsWith(year)) && k < before && isHeld(e)).length;
 // Cả đội: tổng số hattrick của mọi cầu thủ và số trận không thủng lưới
 export function teamFeats(year = "") {
   const evs = activeEvents().filter(([k]) => !year || k.startsWith(year)).map(([, e]) => e);
@@ -186,7 +187,7 @@ export function teamFeats(year = "") {
     cs: evs.filter(cleanSheet).length,
   };
 }
-export const playerRows = (year = "") => Object.entries(D().players).map(([id, p]) => ({ id, ...p, ...statsFor(id, year) }));
+export const playerRows = (year = "", before = "~") => Object.entries(D().players).map(([id, p]) => ({ id, ...p, ...statsFor(id, year, before) }));
 // Bằng nhau thì xét lần lượt: điểm → MVP → bàn → kiến tạo → số trận → tên
 const RANK = ["pts", "mvp", "g", "a", "gp"];
 export const byRank = (a, b) => RANK.reduce((d, k) => d || b[k] - a[k], 0) || byName(a, b);
@@ -204,8 +205,8 @@ export const badgesOf = s => BADGES.map(b => {
 export const years = () => [...new Set(activeEvents().filter(([, e]) => isHeld(e)).map(([k]) => k.slice(0, 4)))].sort().reverse();
 
 // Thành tích đối đầu; pts/oppPts = điểm của đội mình / đối thủ (thắng 3, hoà 1, thua 0)
-export function record(year = "") {
-  const done = activeEvents().filter(([k, e]) => hasScore(e) && (!year || k.startsWith(year))).sort((a, b) => a[0].localeCompare(b[0]));
+export function record(year = "", before = "~") {
+  const done = activeEvents().filter(([k, e]) => hasScore(e) && (!year || k.startsWith(year)) && k < before).sort((a, b) => a[0].localeCompare(b[0]));
   const r = { p: done.length, w: 0, d: 0, l: 0, gf: 0, ga: 0 };
   for (const [, e] of done) {
     r[{ W: "w", D: "d", L: "l" }[result(e)]]++;
@@ -224,6 +225,15 @@ export function record(year = "") {
 const eventsAsc = (year, test) => activeEvents()
   .filter(([k, e]) => test(e) && (!year || k.startsWith(year))).sort((a, b) => a[0].localeCompare(b[0]));
 const cumulate = (start, gains) => gains.reduce((r, v) => [...r, r[r.length - 1] + v], [start]);
+
+/* ===== Trạng thái thứ hạng: so với ngay trước trận gần nhất =====
+   Cần ít nhất 2 trận: trước trận đầu tiên ai cũng 0 điểm nên chưa có thứ hạng để so. */
+const lastDate = (year, test) => { const evs = eventsAsc(year, test); return evs.length > 1 ? evs.at(-1)[0] : ""; };
+export const lastHeld = (year = "") => lastDate(year, isHeld);
+export function prevRecord(year = "") {
+  const k = lastDate(year, hasScore);
+  return k ? record(year, k) : null;
+}
 
 export function playerSeries(year = "") {
   const evs = eventsAsc(year, isHeld);
