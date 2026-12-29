@@ -475,6 +475,50 @@ html[data-theme="dark"] .pcard::after { background: radial-gradient(closest-side
 @keyframes cardFloat { 0%, 100% { transform: translateY(3px) rotateX(3deg) rotateY(-5deg); } 50% { transform: translateY(-8px) rotateX(-3deg) rotateY(5deg); } }
 @keyframes cardShadow { 0%, 100% { transform: none; opacity: 1; } 50% { transform: scale(.8); opacity: .5; } }
 
+/* Không gian 3D (js/views/space.js đặt transform và opacity cho từng thẻ mỗi khung hình) */
+.space { position: fixed; inset: 0; z-index: 1; overflow: hidden; overflow: clip; color: #fff; background: #03040b; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
+.space:active { cursor: grabbing; }
+:is(.space, .sp-sky) canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sp-neb { position: absolute; inset: -12%; background: radial-gradient(38% 30% at 24% 30%, #4c1d9566, transparent), radial-gradient(42% 34% at 78% 66%, #1e40af59, transparent), radial-gradient(26% 20% at 66% 22%, #0e749040, transparent), radial-gradient(16% 12% at 50% 50%, #93c5fd2e, transparent); }
+.sp-view { position: absolute; inset: calc(64px + env(safe-area-inset-top)) 0 calc(60px + env(safe-area-inset-bottom)); perspective: 760px; }
+.sp-world { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+.space .pcard { position: absolute; left: 0; top: 0; width: 164px; height: 240px; will-change: transform, opacity; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.space .pcard::after { display: none; }
+.space .pcard .nm { flex: none; }
+:is(.space, .sp-grid) .pcard:not(.is-top) .pc-in { box-shadow: 0 0 34px -4px color-mix(in srgb, var(--bn-b) 70%, transparent), 0 0 0 1px #ffffff26; }
+/* Lớp tối ở đỉnh để tiêu đề luôn đọc được khi có thẻ bay ngang phía sau */
+.space::after { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: calc(210px + env(safe-area-inset-top)); pointer-events: none; background: linear-gradient(#03040bf2 45%, #03040b99 75%, transparent); }
+.sp-hud { position: absolute; left: 0; right: 0; z-index: 2; pointer-events: none; }
+.sp-hud :is(button, .seg) { pointer-events: auto; }
+.sp-top { top: calc(64px + env(safe-area-inset-top)); max-width: 1060px; margin: 0 auto; padding: 0 16px 26px; }
+.sp-top .page-head { margin: 14px 0 0; }
+:is(.sp-top, .sp-grid) h1 { text-shadow: 0 2px 16px #000; }
+:is(.sp-top, .sp-grid) .page-head p { color: #b6c2e0; }
+:is(.sp-top, .sp-grid) .seg, .sp-nav { background: #0f1530b8; border: 1px solid #ffffff2b; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+:is(.sp-top, .sp-grid) .seg button { color: #b6c2e0; }
+:is(.sp-top, .sp-grid) .seg button.on { color: #0b1220; background: #fff; }
+:is(.sp-top, .sp-grid) .btn:not(.primary) { color: #fff; background: #0f1530b8; border-color: #ffffff2b; }
+.sp-bot { bottom: calc(76px + env(safe-area-inset-bottom)); display: grid; justify-items: center; gap: 10px; }
+.sp-bot p { margin: 0; font-size: 13px; font-weight: 600; color: #cbd5f5; text-shadow: 0 1px 8px #000; animation: pulse 2.4s ease-in-out infinite; transition: opacity .4s; }
+.space.used .sp-bot p { visibility: hidden; }
+.sp-nav { display: flex; align-items: center; border-radius: 99px; }
+.sp-nav b { width: 168px; font-size: 13.5px; text-align: center; }
+.sp-nav button { display: grid; place-items: center; width: 46px; height: 44px; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+/* Đang ở trong không gian thì thanh trên và thanh Menu cũng tối theo, ở cả giao diện sáng */
+body:has(.space) { overflow: hidden; }
+body:has(.space, .sp-sky) { background: #03040b; }
+/* Dạng lưới: cùng bầu trời, nằm cố định sau danh sách */
+.sp-sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: #03040b; }
+.sp-grid h1 { color: #fff; }
+.sp-grid .pcard::after { background: radial-gradient(closest-side, color-mix(in srgb, var(--bn-b) 45%, transparent), transparent) !important; }
+body:has(.space, .sp-sky) :is(.hdr, .tabbar) { --bg: #070a18; --surface: #070a18; --text: #eef1f6; --text-2: #b4bccb; --mute: #8f9bb8; --line: #ffffff1f; --surface-2: #1b2140; color: var(--text); }
+body:has(.space, .sp-sky) .tabbar { --brand: #60a5fa; --tab-schedule: #fb7185; --tab-lineup: #4ade80; --tab-players: #fbbf24; --tab-stats: #c084fc; }
+@media (min-width: 920px) {
+  .sp-view { bottom: 0; }
+  .sp-bot { bottom: 28px; }
+  .space .pcard { width: 190px; height: 246px; }
+}
+
 /* Người đứng đầu BXH: thẻ vàng, cùng vệt sáng + sao lấp lánh với hàng hạng nhất ở Thống kê */
 .pcard.is-top { --edge: #facc15 !important; --bn-a: #fef3b0 !important; --bn-b: #f5c93b !important; --bn-ink: #5c3a08 !important; }
 .pcard.is-top .pc-in { box-shadow: 0 0 22px 2px #facc1580, 0 10px 22px -10px #0f172a59; }

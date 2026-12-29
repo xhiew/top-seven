@@ -111,6 +111,7 @@ export async function openCard(card, done) {
   front.classList.remove("tilt");
   front.classList.add("cf-front");
   front.tabIndex = -1;
+  for (const p of ["transform", "opacity", "pointer-events"]) front.style.removeProperty(p);   // vị trí trong không gian 3D (space.js)
   body.append(front);
   body.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
   document.body.append(fly);

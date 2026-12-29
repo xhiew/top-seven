@@ -2,11 +2,12 @@
 import { SCHEDULE, POSITIONS, PIN_LEN } from "../config.js";
 import { state, upsertPlayer, deletePlayer as dbDeletePlayer } from "../db.js";
 import { isAdmin, myPid, canEditPlayer, hasAccount, defaultPinFor, canResetPin, pinStatus, myPinHint, changePin as authChangePin, adminSetPin } from "../auth.js";
-import { icon, avatar, avatarUrl, avatarTint, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, busyBtn } from "../ui.js";
+import { icon, avatar, avatarUrl, avatarTint, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, busyBtn, bus } from "../ui.js";
 import { esc, uid, fmtShort, fromKey } from "../utils.js";
 import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpOf, byName, leaderId, titlesOf, badgesOf, potmHolders, potyHolders } from "../domain.js";
 import { cachedShades, loadShades, shadesOfHex } from "../avatar-color.js";
 import { openCard, floatVars } from "./cards.js";
+import { approach, stepCard, startSpace, spaceOn, setSpace } from "./space.js";
 import { canOpenBadges } from "./badges.js";
 import { STATS, statTile, medal, potmCase, potyCase, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu, nightBg, posChips } from "./shared.js";
 
@@ -21,10 +22,12 @@ export function renderPlayers() {
     const full = on.map(x => x[1]).join(", ");
     return on.length ? `<span class="potm-tag ${poty.includes(id) ? "year" : ""}" title="${full}" aria-label="${full}">${icon(poty.includes(id) ? "rkCrown" : "rkMedal", 12)} ${on.map(x => x[0]).join(" · ")}</span>` : "";
   };
-  return `<div class="page-head"><div><h1>Cầu thủ</h1><p>${rows.length} thành viên</p></div>
-    <div class="row">${me ? `<button class="btn" data-act="openBadges" data-id="${me}">${icon("trophy", 18)} Danh hiệu của tôi</button>` : ""}
-      ${isAdmin() ? `<button class="btn primary" data-act="addPlayer">${icon("plus", 18)} Thêm cầu thủ</button>` : ""}</div></div>
-  <div class="pgrid">${rows.map((p, i) => `<button class="pcard ${p.id === me ? "is-me" : ""} ${p.id === top ? "is-top" : ""} ${potm.includes(p.id) || poty.includes(p.id) ? "is-potm" : ""}" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)};${floatVars(i)}">
+  const space = spaceOn() && rows.length > 0;
+  const head = `<div class="page-head"><div><h1>Cầu thủ</h1><p>${rows.length} thành viên</p></div>
+    <div class="row"><div class="seg pv">${[["space", "3D"], ["grid", "Lưới"]].map(([v, t]) => `<button class="${(v === "space") === space ? "on" : ""}" data-act="playersView" data-v="${v}" aria-pressed="${(v === "space") === space}">${t}</button>`).join("")}</div>
+      ${me ? `<button class="btn" data-act="openBadges" data-id="${me}">${icon("trophy", 18)} Danh hiệu của tôi</button>` : ""}
+      ${isAdmin() ? `<button class="btn primary" data-act="addPlayer">${icon("plus", 18)} Thêm cầu thủ</button>` : ""}</div></div>`;
+  const cards = rows.map((p, i) => `<button class="pcard ${p.id === me ? "is-me" : ""} ${p.id === top ? "is-top" : ""} ${potm.includes(p.id) || poty.includes(p.id) ? "is-potm" : ""}" data-act="openPlayer" data-id="${p.id}" data-tint="${p.id}" style="${bannerStyle(p.id)};${floatVars(i)}">
       <span class="pc-float"><span class="pc-in">
         ${p.no ? `<span class="pc-no" aria-hidden="true">${esc(p.no)}</span>` : ""}
         <span class="pc-top">${posBadge(p.pos)}${p.id === me ? `<span class="me-tag">Bạn</span>` : ""}${p.id === top ? `<span class="top-tag">${icon("trophy", 12)} Top 1</span>` : ""}${p.streak > 1 ? `<span class="streak-tag" title="Chuỗi ra sân" aria-label="Chuỗi ra sân ${p.streak} trận">${icon("flame", 12)}${p.streak}</span>` : ""}</span>
@@ -33,7 +36,16 @@ export function renderPlayers() {
         <span class="pst">${[["gp", p.played], ["g", p.g], ["a", p.a], ["mvp", p.mvp]].map(([k, v]) =>
         `<span class="st-${k} ${v ? "" : "zero"}" role="img" title="${STATS[k].label}" aria-label="${STATS[k].label}: ${v}">${icon(STATS[k].ic, 17)}<b>${v}</b></span>`).join("")}</span>
       </span></span>
-    </button>`).join("") || empty("Chưa có cầu thủ.")}</div>`;
+    </button>`).join("");
+  startSpace();
+  if (!space) return `<div class="sp-grid"><div class="sp-sky" aria-hidden="true"><div class="sp-neb"></div><canvas></canvas></div>${head}<div class="pgrid">${cards || empty("Chưa có cầu thủ.")}</div></div>`;
+  return `<div class="space">
+    <div class="sp-neb" aria-hidden="true"></div><canvas aria-hidden="true"></canvas>
+    <div class="sp-view"><div class="sp-world">${cards}</div></div>
+    <div class="sp-hud sp-top">${head}</div>
+    <div class="sp-hud sp-bot"><p>Vuốt hoặc cuộn để bay sâu vào trong</p>
+      <div class="sp-nav"><button data-act="spaceStep" data-n="-1" aria-label="Thẻ trước">${icon("chevronLeft")}</button><b class="sp-now ellipsis"></b><button data-act="spaceStep" data-n="1" aria-label="Thẻ sau">${icon("chevronRight")}</button></div></div>
+  </div>`;
 }
 
 const times = n => `<i>×</i>${n}`;
@@ -161,8 +173,11 @@ export const actions = {
       document.querySelector("#sheetBody .profile-head")?.classList.add("unroll");
       document.querySelectorAll("#sheetBody :is(.titles, .cup-ms)").forEach(el => el.classList.add("swap"));
     };
-    if (el?.matches(".pcard")) openCard(el, open); else open();
+    if (el?.closest(".space")) approach(el).then(c => c && openCard(c, open));
+    else if (el?.matches(".pcard")) openCard(el, open); else open();
   },
+  playersView({ v }) { setSpace(v === "space"); bus.render(); scrollTo(0, 0); },
+  spaceStep({ n }, el) { el.closest(".space").classList.add("used"); stepCard(+n); },
   editPlayer({ id }) { if (canEditPlayer(id)) openSheet(editSheet(id)); },
   addPlayer() { if (isAdmin()) openSheet(editSheet(null)); },
   changePin() { if (myPid()) openSheet(changePinSheet); },
