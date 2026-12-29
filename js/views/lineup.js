@@ -5,7 +5,7 @@ import { isAdmin } from "../auth.js";
 import { ui, renderSwap, icon, avatar, avatarUrl, pname, posBadge, openSheet, refreshSheet, closeSheet, sheetHead, confirmDialog, toast, write } from "../ui.js";
 import { esc, fmtDate, fmtShort, dayParts, loadImg, shareCanvas } from "../utils.js";
 import { upcomingDates, pastDates, evt, regLists, slots, formationOf, autoLineup, splitTeams, byNameId, hasScore, result, mvpOf } from "../domain.js";
-import { STATS, crest, skeleton } from "./shared.js";
+import { STATS, crest, skeleton, nightBg, squad } from "./shared.js";
 
 const COLORS = ["#2563eb", "#e11d48", "#16a34a", "#ea580c"];
 const placedOf = e => Object.entries(e.lu?.s || {}).filter(([, id]) => state.data.players[id]);
@@ -120,13 +120,15 @@ function slotSheet(k, i) {
     const preferRole = (a, b) => (pos(b) === role) - (pos(a) === role);
     const where = id => { const j = placedOf(e).find(([, x]) => x === id)?.[0]; return j !== undefined ? ss[j]?.role : null; };
     const others = Object.keys(state.data.players).filter(id => !conf.includes(id)).sort(byNameId);
-    const item = id => `<button class="li" data-act="assignSlot" data-k="${k}" data-i="${i}" data-pid="${id}">${avatar(id, 36)}
-      <div class="grow"><b>${pname(id)}</b><span class="mute sm">${POSITIONS[pos(id)] || "Chưa chọn vị trí"}${where(id) ? ` · đang đá ${where(id)}` : ""}</span></div>
-      ${id === cur ? `<span class="ok">${icon("check", 18)}</span>` : posBadge(pos(id))}</button>`;
-    return `${sheetHead(`Chọn ${POSITIONS[role].toLowerCase()}`, `Vị trí ${role}`)}
-      ${cur ? `<button class="btn block danger-ghost" data-act="assignSlot" data-k="${k}" data-i="${i}" data-pid="">Để trống vị trí này</button>` : ""}
-      <div class="sheet-section"><h4>Đã chốt đăng ký</h4>${conf.length ? `<div class="list">${conf.slice().sort(preferRole).map(item).join("")}</div>` : `<div class="card empty">Chưa có ai chốt đăng ký.</div>`}</div>
-      <div class="sheet-section"><h4>Cầu thủ khác</h4><div class="list">${others.map(item).join("")}</div></div>`;
+    const list = ids => squad(ids, { on: cur, act: id => `data-act="assignSlot" data-k="${k}" data-i="${i}" data-pid="${id}"`,
+      sub: id => where(id) && id !== cur ? `Đang đá ${where(id)}` : POSITIONS[pos(id)] || "Chưa chọn vị trí", tag: id => id === cur ? icon("check", 18) : "" });
+    return `${sheetHead(`Chọn ${POSITIONS[role].toLowerCase()}`, `Sơ đồ ${f}`)}
+      <div class="es-board sl-top rc-${role}">${nightBg}
+        ${state.data.players[cur] ? avatar(cur, 56) : `<span class="sl-none">${icon("plus", 24)}</span>`}
+        <div class="grow"><small>${POSITIONS[role]}</small><b class="ellipsis">${state.data.players[cur] ? pname(cur) : "Đang trống"}</b></div>
+        ${cur ? `<button class="btn sm" data-act="assignSlot" data-k="${k}" data-i="${i}" data-pid="">${icon("x", 16)} Bỏ ra</button>` : ""}</div>
+      <div class="sheet-section"><h4><span>Đã chốt đăng ký</span><span>${conf.length}</span></h4>${conf.length ? list(conf.slice().sort(preferRole)) : `<div class="card empty">Chưa có ai chốt đăng ký.</div>`}</div>
+      ${others.length ? `<div class="sheet-section"><h4><span>Cầu thủ khác</span><span>${others.length}</span></h4>${list(others)}</div>` : ""}`;
   };
 }
 
@@ -144,8 +146,8 @@ function splitSheet() {
     <button class="btn sm" data-act="splitAgain">${icon("shuffle", 16)} Chia lại</button>
   </div>
   ${split.teams.length ? `<div class="teams-grid">${split.teams.map((t, i) => `<div class="team-card" style="--c:${COLORS[i]}">
-      <div class="row between"><b style="color:${COLORS[i]}">Đội ${i + 1}</b><span class="mute sm">${t.length} người</span></div>
-      <div class="stack" style="gap:8px;margin-top:10px">${t.map(id => `<div class="row" style="gap:8px;flex-wrap:nowrap">${avatar(id, 26)}<span class="grow ellipsis">${pname(id)}</span>${posBadge(state.data.players[id]?.pos)}</div>`).join("")}</div>
+      <div class="tc-h"><b>Đội ${i + 1}</b><span>${t.length} người</span></div>
+      <div class="tc-b">${t.map(id => `<div>${avatar(id, 28)}<span class="grow ellipsis">${pname(id)}</span>${posBadge(state.data.players[id]?.pos)}</div>`).join("")}</div>
     </div>`).join("")}</div>`
     : `<div class="card empty" style="margin-top:14px">Cần ít nhất ${split.n} người đã chốt đăng ký (hoặc đã ra sân).</div>`}
   <p class="mute sm">Chia đều thủ môn và từng vị trí trước, người nhiều điểm (bàn, kiến tạo) được rải đều giữa các đội.</p>`;
@@ -266,7 +268,7 @@ export const actions = {
   },
   async clearLineup({ k }) {
     if (!isAdmin() || !placedOf(evt(k)).length) return;
-    if (!(await confirmDialog({ title: "Xoá toàn bộ đội hình?", ok: "Xoá", danger: true }))) return;
+    if (!(await confirmDialog({ title: "Xoá toàn bộ đội hình?", ok: "Xoá", danger: true, ic: "trash" }))) return;
     write(dbClearLineup(k, `Xoá đội hình ${k}`));
   },
   async exportLineup({ k }) {

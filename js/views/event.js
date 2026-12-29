@@ -2,13 +2,12 @@
 import { SCHEDULE, REGISTRATION, TEAM, POSITIONS } from "../config.js";
 import { state, setRegistration, setRegistrationAdmin, setCancelled, setEventResult, flush, pendingCount, tgNotify, zaloNotify } from "../db.js";
 import { isAdmin, myPid } from "../auth.js";
-import { icon, avatar, pname, posBadge, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus, busyBtn } from "../ui.js";
+import { icon, avatar, pname, openSheet, refreshSheet, backSheet, closeSheet, sheetHead, confirmDialog, toast, write, ui, bus, busyBtn } from "../ui.js";
 import { esc, fmtDate, fmtTime } from "../utils.js";
-import { evt, status, hasScore, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, matchPoints, keepersOf, matchPos, keptClean, byNameId, STAT_KEYS } from "../domain.js";
-import { pointsRule, statusChip, regActions, crest, fmtDeadline, fmtRegOpen } from "./shared.js";
+import { evt, status, hasScore, result, regPosition, regLists, regOf, regOpen, regNotYet, kickoff, mvpOf, matchPoints, keepersOf, matchPos, keptClean, byNameId, STAT_KEYS } from "../domain.js";
+import { pointsRule, statusChip, regActions, crest, nightBg, squad, posChips, slotBar, STATS, fmtDeadline, fmtRegOpen } from "./shared.js";
 import { openLogin } from "./account.js";
 
-const pos = id => state.data.players[id]?.pos;
 // Đã từng lưu kết quả hoặc điểm danh cho trận này
 const entered = e => hasScore(e) || Object.keys(e.pl || {}).length > 0;
 const pills = (arr, cls = "") => `<div class="pills">${arr.map(x => `<span class="pill ${cls}">${avatar(x.id, 24)}${pname(x.id)}</span>`).join("")}</div>`;
@@ -22,16 +21,16 @@ function eventSheet(k) {
       st !== "cancelled" ? `<button class="btn" data-act="gotoLineup" data-k="${k}">${icon("pitch", 18)} Đội hình</button>` : "",
       admin ? cancelBtn(k) : "",
     ].join("");
-    const score = hasScore(e)
-      ? `<div class="es-score"><b>${e.us}</b><span>:</span><b>${e.them}</b></div>`
-      : `<div class="es-score vs">${SCHEDULE.time}</div>`;
+    const score = hasScore(e) ? `<div class="es-score"><b>${e.us}</b><span>:</span><b>${e.them}</b></div>` : `<div class="es-score vs">${SCHEDULE.time}</div>`;
     return `${sheetHead("Chi tiết trận đấu", fmtDate(k))}
-    <div class="es-board">
-      <div class="team">${crest("us")}<b>${esc(TEAM.short)}</b></div>
-      ${score}
-      <div class="team">${crest("them")}<b>${esc(SCHEDULE.opponent)}</b></div>
+    <div class="es-board ${st} ${hasScore(e) ? `r-${result(e)}` : ""}">${nightBg}
+      <div class="es-teams">
+        <div class="team">${crest("us")}<b>${esc(TEAM.short)}</b></div>
+        ${score}
+        <div class="team">${crest("them")}<b>${esc(SCHEDULE.opponent)}</b></div>
+      </div>
+      <div class="es-meta">${statusChip(k)}<span>${icon("pin", 14)} ${esc(SCHEDULE.venue)}</span></div>
     </div>
-    <div class="es-meta">${statusChip(k)}<span>${icon("pin", 15)} ${esc(SCHEDULE.venue)}</span></div>
     ${e.note ? `<p class="note">${esc(e.note)}</p>` : ""}
     ${st === "upcoming" ? regSection(k) : st === "cancelled" ? cancelledDetail(k) : resultDetail(k)}
     ${acts ? `<div class="sheet-actions">${acts}</div>` : ""}`;
@@ -53,13 +52,13 @@ function cancelBtn(k) {
 
 function regSection(k) {
   const l = regLists(k), max = REGISTRATION.maxPlayers;
-  const row = (x, i) => `<div class="li"><span class="idx">${i + 1}</span>${avatar(x.id, 34)}
-    <div class="grow"><b>${pname(x.id)}${x.id === myPid() ? ` <span class="me-tag">Bạn</span>` : ""}</b><span class="mute sm">${x.t ? `Đăng ký lúc ${fmtTime(x.t)}` : ""}</span></div>${posBadge(pos(x.id))}</div>`;
+  const cards = arr => squad(arr.map(x => x.id), { me: myPid(), sub: (_, i) => arr[i].t ? fmtTime(arr[i].t) : "", tag: (_, i) => `<i class="sq-n">${i + 1}</i>` });
   return `<div class="sheet-section"><h4><span>Đăng ký</span><span>${regNotYet(k) ? `Mở từ ${fmtRegOpen(k)}` : `Hạn chót ${fmtDeadline(k)}`}</span></h4><div class="card">${regActions(k)}</div></div>
     <div class="sheet-section"><h4><span>Chính thức</span><span>${l.confirmed.length}/${max}</span></h4>
-      ${l.confirmed.length ? `<div class="list">${l.confirmed.map(row).join("")}</div>` : `<div class="card empty">Chưa có ai đăng ký.</div>`}</div>
+      <div class="es-slots">${slotBar(l.confirmed.length)}</div>
+      ${l.confirmed.length ? cards(l.confirmed) : `<div class="card empty">Chưa có ai đăng ký.</div>`}</div>
     ${l.waitlist.length ? `<div class="sheet-section"><h4><span>Danh sách chờ</span><span>${l.waitlist.length}</span></h4>
-      <div class="list">${l.waitlist.map(row).join("")}</div><p class="mute sm">Có người báo nghỉ sẽ tự động được đôn lên theo thứ tự.</p></div>` : ""}
+      ${cards(l.waitlist)}<p class="mute sm">Có người báo nghỉ sẽ tự động được đôn lên theo thứ tự.</p></div>` : ""}
     ${l.out.length ? `<div class="sheet-section"><h4><span>Báo nghỉ</span><span>${l.out.length}</span></h4>${pills(l.out)}</div>` : ""}
     ${l.none.length ? `<div class="sheet-section"><h4><span>Chưa báo</span><span>${l.none.length}</span></h4>${pills(l.none, "dim")}</div>` : ""}`;
 }
@@ -77,18 +76,24 @@ function cancelledDetail(k) {
 function resultDetail(k) {
   const e = evt(k), pl = Object.entries(e.pl || {}).filter(([id]) => state.data.players[id]);
   const mvps = mvpOf(e);
-  const list = s => pl.filter(([, x]) => +x[s] > 0).map(([id, x]) => `${pname(id)}${x[s] > 1 ? ` <span class="times">×${x[s]}</span>` : ""}`).join(", ");
-  const clean = pl.filter(([id]) => keptClean(e, id)).map(([id]) => pname(id)).join(", ");
-  const text = { cs: clean, gk: keepersOf(e).map(pname).join(", ") };
-  const items = [["hand", "Thủ môn", "gk", "#ca8a04"], ["ball", "Ghi bàn", "g", "#e11d48"], ["target", "Kiến tạo", "a", "#2563eb"], ["undo", "Phản lưới", "og", "#64748b"], ["shield", "Giữ sạch lưới", "cs", "#16a34a"]]
-    .map(([ic, t, s, c]) => { const v = text[s] ?? list(s); return v ? `<div class="li"><span class="lic" style="color:${c};background:${c}1a">${icon(ic, 16)}</span><div class="grow"><span class="mute sm">${t}</span><div>${v}</div></div></div>` : ""; })
-    .join("");
-  const mvpRow = mvps.length ? `<div class="li mvp-row"><span class="lic" style="color:#ca8a04;background:#eab3081f">${icon("star", 16)}</span>
-    <div class="grow"><span class="mute sm">MVP${mvps.length > 1 ? " (đồng hạng)" : ""} · ${matchPoints(e, mvps[0])} điểm</span><div><b>${mvps.map(pname).join(", ")}</b></div></div></div>` : "";
-  return `<div class="sheet-section"><h4>Diễn biến</h4>${mvpRow || items ? `<div class="list">${mvpRow}${items}</div>` : `<div class="card empty">Chưa nhập chi tiết.</div>`}</div>
-    <div class="sheet-section"><h4><span>Ra sân</span><span>${pl.length}</span></h4>
-      ${pl.length ? `<div class="pills">${pl.map(([id]) => `<span class="pill">${avatar(id, 24)}${pname(id)}</span>`).join("")}</div>` : `<div class="card empty">Chưa điểm danh.</div>`}</div>`;
+  const names = (ids, n = () => 0) => ids.length ? `<div class="pills">${ids.map(id => `<span class="pill">${avatar(id, 24)}${pname(id)}${n(id) > 1 ? ` <span class="times">×${n(id)}</span>` : ""}</span>`).join("")}</div>` : "";
+  const by = s => names(pl.filter(([, x]) => +x[s] > 0).sort((a, b) => b[1][s] - a[1][s]).map(([id]) => id), id => +e.pl[id][s]);
+  const items = [["g", "ball", "Ghi bàn", by("g")], ["a", "boot", "Kiến tạo", by("a")], ["og", "ball", "Phản lưới", by("og")],
+    ["potm", "hand", "Thủ môn", names(keepersOf(e))], ["cs", "shield", "Giữ sạch lưới", names(pl.map(([id]) => id).filter(id => keptClean(e, id)))]]
+    .map(([c, ic, t, v]) => v ? `<div class="ev st-${c}"><span class="ev-ic">${icon(ic, 17)}</span><div class="grow"><span>${t}</span>${v}</div></div>` : "").join("");
+  const mvp = mvps.length ? `<div class="es-mvp"><span class="es-faces">${mvps.map(id => avatar(id, 54)).join("")}</span>
+    <div class="grow"><small>${icon("star", 14)} MVP${mvps.length > 1 ? " · đồng hạng" : ""}</small><b>${mvps.map(pname).join(", ")}</b></div>
+    <span class="es-pts"><b>${matchPoints(e, mvps[0])}</b>điểm</span></div>` : "";
+  // Điểm cao đứng trước
+  const ids = pl.map(([id]) => id).sort((a, b) => matchPoints(e, b) - matchPoints(e, a) || byNameId(a, b));
+  return `<div class="sheet-section"><h4>Diễn biến</h4>${mvp}${items ? `<div class="evs">${items}</div>` : ""}${mvp || items ? "" : `<div class="card empty">Chưa nhập chi tiết.</div>`}</div>
+    <div class="sheet-section"><h4><span>Ra sân</span><span>${pl.length} người</span></h4>
+      ${pl.length ? squad(ids, { me: myPid(), pos: id => matchPos(e, id), sub: id => POSITIONS[matchPos(e, id)] || "", tag: id => `<b class="sq-pt">${matchPoints(e, id)}đ</b>` }) : `<div class="card empty">Chưa điểm danh.</div>`}</div>`;
 }
+
+// Ô số có nút trừ / cộng (action "step"), vẫn gõ tay được
+const stepper = (name, v, max, attrs = "") => `<span class="stp"><button type="button" data-act="step" data-d="-1" aria-label="Bớt">${icon("minus", 16)}</button>
+  <input class="n" name="${name}" type="number" inputmode="numeric" min="0" max="${max}" value="${v}" ${attrs}><button type="button" data-act="step" data-d="1" aria-label="Thêm">${icon("plus", 16)}</button></span>`;
 
 function resultSheet(k) {
   return () => {
@@ -96,26 +101,21 @@ function resultSheet(k) {
     const order = [...new Set([...conf, ...Object.keys(e.pl || {}).filter(id => state.data.players[id]), ...Object.keys(state.data.players).sort(byNameId)])];
     // Chưa nhập lần nào thì tick sẵn những người đã chốt đăng ký
     const played = id => entered(e) ? !!e.pl?.[id] : conf.includes(id);
-    // Trận đã lưu thì hiện vị trí đã chốt, chưa lưu thì điền sẵn theo hồ sơ
-    const posSel = id => { const v = matchPos(e, id); return `<select name="pos_${id}" data-change="pickPos" data-pid="${id}" aria-label="Vị trí của ${pname(id)}">
-      ${[["—", "Chưa chọn"], ...Object.entries(POSITIONS)].map(([p, t]) => `<option value="${p}" ${p === v ? "selected" : ""}>${t}</option>`).join("")}</select>`; };
-    const n = (name, v) => `<input class="n" name="${name}" type="number" inputmode="numeric" min="0" max="20" value="${v || 0}">`;
+    const num = (id, s, x) => `<div class="pr-s st-${s}"><span>${icon(STATS[s].ic, 14)}${STATS[s].label}</span>${stepper(`${s}_${id}`, x?.[s] || 0, 20, `aria-label="${STATS[s].label} của ${pname(id)}"`)}</div>`;
+    const side = (s, name, v) => `<div class="team">${crest(s)}<b>${esc(name)}</b>${stepper(s, hasScore(e) ? v : "", 99, `placeholder="–" aria-label="Bàn thắng của ${esc(name)}"`)}</div>`;
     return `<form data-form="saveResult" data-k="${k}">
     ${sheetHead("Kết quả trận", fmtDate(k))}
-    <div class="score-input">
-      <label>${esc(TEAM.short)}<input name="us" type="number" inputmode="numeric" min="0" max="99" value="${hasScore(e) ? e.us : ""}" placeholder="0"></label>
-      <span>:</span>
-      <label>${esc(SCHEDULE.opponent)}<input name="them" type="number" inputmode="numeric" min="0" max="99" value="${hasScore(e) ? e.them : ""}" placeholder="0"></label>
+    <div class="es-board edit">${nightBg}
+      <div class="es-teams">${side("us", TEAM.short, e.us)}<span class="es-colon">:</span>${side("them", SCHEDULE.opponent, e.them)}</div>
     </div>
     <div class="sheet-section">
-      <h4><span>Cầu thủ ra sân</span></h4>
-      <div class="list pl-table">
-        <div class="head"><span>Cầu thủ</span><span>Bàn</span><span>KT</span><span>PL</span></div>
-        ${order.map(id => { const x = e.pl?.[id]; return `<div class="r">
-          <label><input type="checkbox" name="pl_${id}" value="${id}" ${played(id) ? "checked" : ""}>${avatar(id, 28)}<span>${pname(id)}</span></label>${posSel(id)}
-          ${n(`g_${id}`, x?.g)}${n(`a_${id}`, x?.a)}${n(`og_${id}`, x?.og)}</div>`; }).join("")}
+      <h4><span>Cầu thủ ra sân</span><span>chạm tên để bật / tắt</span></h4>
+      <div class="pl-table">
+        ${order.map(id => { const x = e.pl?.[id], p = matchPos(e, id); return `<div class="r rc-${p}">
+          <div class="pr-h"><label><input type="checkbox" name="pl_${id}" value="${id}" data-change="togglePl" ${played(id) ? "checked" : ""}>${avatar(id, 34)}<span class="ellipsis">${pname(id)}</span></label>${posChips(`pos_${id}`, p, "pickPos")}</div>
+          <div class="pr-b">${STAT_KEYS.map(s => num(id, s, x)).join("")}</div></div>`; }).join("")}
       </div>
-      <p class="mute sm">Đã tick sẵn người trong danh sách chốt, ai không đá thì bỏ tick. PL = phản lưới nhà. Đổi vị trí hoặc nhập số bàn/kiến tạo sẽ tự tick ra sân. Vị trí chỉ tính cho trận này, hồ sơ không đổi. Điểm và MVP tự tính:</p>
+      <p class="mute sm">Người trong danh sách chốt được bật sẵn, ai không đá thì tắt đi. Vị trí chỉ tính cho trận này, hồ sơ không đổi. Điểm và MVP tự tính:</p>
       ${pointsRule()}
     </div>
     <div class="sheet-section"><label class="field">Ghi chú<input name="note" maxlength="120" value="${esc(e.note || "")}" placeholder="VD: mưa to, thiếu người…"></label></div>
@@ -124,16 +124,22 @@ function resultSheet(k) {
   };
 }
 
+const REG_OPTS = [["yes", "Đi", "check"], ["no", "Nghỉ", "x"], ["none", "Chưa báo", "minus"]];
 function manageRegSheet(k) {
   return () => {
-    const l = regLists(k), ids = Object.keys(state.data.players).sort(byNameId);
+    const l = regLists(k), max = REGISTRATION.maxPlayers, ids = Object.keys(state.data.players).sort(byNameId);
+    const note = id => { const p = regPosition(k, id), v = regOf(k, id); return p ? (p.list === "confirmed" ? `Đã chốt · #${p.i + 1}` : `Đang chờ · #${p.i + 1}`) : v === "no" ? "Báo nghỉ" : "Chưa báo"; };
+    const cell = (c, n, t) => `<span class="${c}"><b>${n}</b>${t}</span>`;
     return `${sheetHead("Quản lý đăng ký", fmtDate(k))}
-    <p class="mute sm">${l.confirmed.length}/${REGISTRATION.maxPlayers} chốt · ${l.waitlist.length} chờ · ${l.out.length} nghỉ · ${l.none.length} chưa báo</p>
-    <div class="list">${ids.map(id => {
-      const v = regOf(k, id) || "none";
-      return `<div class="li">${avatar(id, 32)}<div class="grow"><b>${pname(id)}</b></div>
-        <div class="mini-seg">${[["yes", "Đi"], ["no", "Nghỉ"], ["none", "—"]].map(([x, t]) =>
-          `<button class="${v === x ? `on ${x}` : ""}" data-act="setReg" data-k="${k}" data-pid="${id}" data-v="${x}">${t}</button>`).join("")}</div></div>`;
+    <div class="es-board mr-top">${nightBg}
+      <div class="mr-sum">${cell("yes", `${l.confirmed.length}<i>/${max}</i>`, "Đã chốt")}${cell("wait", l.waitlist.length, "Đang chờ")}${cell("no", l.out.length, "Báo nghỉ")}${cell("", l.none.length, "Chưa báo")}</div>
+      ${slotBar(l.confirmed.length)}
+    </div>
+    <div class="mr-list">${ids.map(id => {
+      const v = regOf(k, id) || "none", wait = regPosition(k, id)?.list === "waitlist";
+      return `<div class="mr ${wait ? "wait" : v}">${avatar(id, 38)}<div class="grow"><b class="ellipsis">${pname(id)}</b><span>${note(id)}</span></div>
+        <div class="mini-seg">${REG_OPTS.map(([x, t, ic]) =>
+          `<button class="${v === x ? `on ${x}` : ""}" data-act="setReg" data-k="${k}" data-pid="${id}" data-v="${x}" aria-label="${t}" title="${t}" aria-pressed="${v === x}">${icon(ic, 17)}</button>`).join("")}</div></div>`;
     }).join("")}</div>`;
   };
 }
@@ -146,6 +152,13 @@ let cancelBusy = false;
 export const actions = {
   openEvent({ k }) { openEvent(k); },
   editResult({ k }) { if (isAdmin()) openSheet(resultSheet(k)); },
+  // Nút cộng / trừ cạnh ô số. Tỉ số đang trống thì lần bấm đầu điền luôn 0 cho đội còn lại
+  step({ d }, el) {
+    const inp = el.parentElement.querySelector("input"), blank = inp.value === "" && ["us", "them"].includes(inp.name);
+    inp.value = Math.max(+inp.min, Math.min(+inp.max, (+inp.value || 0) + +d));
+    if (blank) for (const s of ["us", "them"]) { const o = inp.form.elements[s]; if (o && o.value === "") o.value = 0; }
+    inp.dispatchEvent(new Event("input", { bubbles: true }));
+  },
   manageReg({ k }) { if (isAdmin()) openSheet(manageRegSheet(k)); },
   gotoLineup({ k }) { ui.lineupDate = k; closeSheet(); bus.go("lineup"); },
 
@@ -170,7 +183,7 @@ export const actions = {
   async toggleCancel({ k }, el) {
     if (!isAdmin() || !canToggleCancel(k) || cancelBusy) return;
     const cancelled = !!evt(k).cancelled;
-    if (!cancelled && !(await confirmDialog({ title: "Huỷ trận đấu?", message: `${fmtDate(k)} sẽ được đánh dấu huỷ. Danh sách đăng ký vẫn được giữ.`, ok: "Huỷ trận đấu", danger: true }))) return;
+    if (!cancelled && !(await confirmDialog({ title: "Huỷ trận đấu?", message: `${fmtDate(k)} sẽ được đánh dấu huỷ. Danh sách đăng ký vẫn được giữ.`, ok: "Huỷ trận đấu", danger: true, ic: "calendar" }))) return;
     // Khoá nút VÀ cờ cancelBusy suốt cả lượt (lưu + gửi tin): function gửi tin xoá sổ
     // zalo_sent của buổi đó rồi mới gửi, nên hai lượt chồng nhau (kể cả huỷ rồi khôi phục
     // bấm liền, vì sau khi lưu nút đổi thành "Khôi phục" không cần xác nhận) sẽ xoá sổ của
@@ -223,8 +236,15 @@ export const actions = {
 };
 
 export const changes = {
-  // Đã chỉnh vị trí cho trận này thì chắc chắn có ra sân
-  pickPos(el) { el.form.elements[`pl_${el.dataset.pid}`].checked = true; },
+  // Viền hàng đổi theo vị trí vừa chọn
+  pickPos(el) { el.closest(".r").className = `r rc-${el.value}`; },
+  // Tắt ra sân thì các ô số bị ẩn, phải đưa về 0 (saveResult coi người có bàn là có đá). Bật lại thì trả số cũ
+  togglePl(el) {
+    for (const n of el.closest(".r").querySelectorAll("input.n")) {
+      if (el.checked) n.value = n.dataset.old || n.value;
+      else { n.dataset.old = n.value; n.value = 0; }
+    }
+  },
 };
 
 export const forms = {

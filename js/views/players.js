@@ -8,7 +8,7 @@ import { playerRows, statsFor, heldCount, pastDates, evt, hasScore, result, mvpO
 import { cachedShades, loadShades, shadesOfHex } from "../avatar-color.js";
 import { openCard, floatVars } from "./cards.js";
 import { canOpenBadges } from "./badges.js";
-import { STATS, statTile, medal, potmCase, potyCase, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu } from "./shared.js";
+import { STATS, statTile, medal, potmCase, potyCase, skeleton, empty, avatarEditor, previewableAvatar, resetAvatarMenu, nightBg, posChips } from "./shared.js";
 
 export function renderPlayers() {
   if (!state.loaded) return skeleton();
@@ -121,8 +121,9 @@ function pinSection(id) {
 
 function changePinSheet() {
   const f = (name, label) => `<label class="field">${label}<input name="${name}" type="password" inputmode="numeric" pattern="[0-9]{${PIN_LEN}}" maxlength="${PIN_LEN}" autocomplete="off" required></label>`;
-  return `<form data-form="changePin" class="stack">
+  return `<form data-form="changePin" class="stack pin-form">
     ${sheetHead("Đổi mã PIN", pname(myPid()))}
+    <div class="profile-head pin-top" data-tint="${myPid()}" style="${bannerStyle(myPid())}">${avatar(myPid(), 52)}<div class="grow"><b class="ph-name ellipsis">${pname(myPid())}</b><span>PIN gồm ${PIN_LEN} chữ số</span></div>${icon("lock", 40)}</div>
     ${f("cur", "PIN hiện tại")}${f("next", `PIN mới (${PIN_LEN} chữ số)`)}${f("again", "Nhập lại PIN mới")}
     <p class="mute sm" style="margin:0">Sau khi đổi, các máy khác đang đăng nhập tài khoản của bạn sẽ bị đăng xuất. Quên PIN thì nhờ HLV Trưởng đặt lại.</p>
     <div class="sheet-actions"><button class="btn primary block" type="submit">Lưu PIN mới</button></div>
@@ -134,17 +135,18 @@ function editSheet(id) {
     const p = id ? state.data.players[id] || {} : {}, admin = isAdmin();
     return `<form data-form="savePlayer" data-id="${id || ""}">
     ${sheetHead(id ? "Sửa thông tin" : "Thêm cầu thủ", id ? esc(p.name) : "")}
-    <div class="form-grid">
-      <label class="field full">Tên hiển thị<input name="name" value="${esc(p.name || "")}" maxlength="40" required></label>
+    ${id ? `<div class="profile-head" data-tint="${id}" style="${bannerStyle(id)}">${avatar(id, 56)}<div class="grow"><b class="ph-name ellipsis">${esc(p.name)}</b><span>${POSITIONS[p.pos] || "Chưa chọn vị trí"}</span></div>${p.no ? `<span class="shirt-no">${esc(p.no)}</span>` : ""}</div>`
+      : `<div class="es-board new-pl">${nightBg}<span class="sl-none">${icon("user", 26)}</span><div class="grow"><b>Tân binh</b><small>Thêm xong nhớ cấp PIN trong hồ sơ</small></div></div>`}
+    <div class="form-grid name-no">
+      <label class="field">Tên hiển thị<input name="name" value="${esc(p.name || "")}" maxlength="40" required></label>
       <label class="field">Số áo<input name="no" value="${esc(p.no || "")}" inputmode="numeric" maxlength="3" pattern="[0-9]{0,3}"></label>
-      <label class="field">Vị trí<select name="pos"><option value="—">Chưa chọn</option>
-        ${Object.entries(POSITIONS).map(([k, v]) => `<option value="${k}" ${p.pos === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
+      <div class="field full">Vị trí${posChips("pos", POSITIONS[p.pos] ? p.pos : "—", "", true)}</div>
     </div>
     ${admin && id ? `<div class="sheet-section"><h4><span>Điều chỉnh tay</span><span>cộng thêm ngoài các trận</span></h4>
       <div class="form-grid cols-4">${[["gp", "Trận"], ["g", "Bàn"], ["a", "KT"], ["og", "PL"]].map(([k, l]) =>
-        `<label class="field">${l}<input name="adj_${k}" type="number" inputmode="numeric" value="${+p[k] || 0}"></label>`).join("")}</div></div>` : ""}
+        `<label class="field adj st-${k}"><span>${icon(STATS[k].ic, 15)}${l}</span><input name="adj_${k}" type="number" inputmode="numeric" value="${+p[k] || 0}"></label>`).join("")}</div></div>` : ""}
     <div class="sheet-actions">
-      <button class="btn primary" type="submit" style="flex:1">Lưu</button>
+      <button class="btn primary" type="submit" >${icon("check", 18)} Lưu</button>
       ${admin && id ? `<button class="btn danger-ghost" type="button" data-act="deletePlayer" data-id="${id}">${icon("trash", 18)} Xoá</button>` : ""}
     </div></form>`;
   };
@@ -167,7 +169,7 @@ export const actions = {
   async resetPin({ id }, el) {
     if (!isAdmin()) return;
     const p = state.data.players[id], def = defaultPinFor(id);
-    if (!(await confirmDialog({ title: `${hasAccount(id) ? "Đặt lại" : "Cấp"} PIN cho ${p?.name}?`, message: `PIN mới sẽ là ${def}. Cầu thủ đang đăng nhập trên máy khác sẽ bị đăng xuất.`, ok: "Đồng ý" }))) return;
+    if (!(await confirmDialog({ title: `${hasAccount(id) ? "Đặt lại" : "Cấp"} PIN cho ${p?.name}?`, message: `PIN mới sẽ là ${def}. Cầu thủ đang đăng nhập trên máy khác sẽ bị đăng xuất.`, ok: "Đồng ý", ic: "lock" }))) return;
     // Gọi Edge Function nên phải chờ mạng: khoá nút lại, bấm 2 lần sẽ tạo/đổi PIN 2 lượt
     await busyBtn(el, async () => {
       try {
@@ -181,7 +183,7 @@ export const actions = {
   async deletePlayer({ id }) {
     if (!isAdmin()) return;
     const name = state.data.players[id]?.name;
-    if (!(await confirmDialog({ title: `Xoá ${name}?`, message: "Cầu thủ sẽ biến mất khỏi danh sách và thống kê.", ok: "Xoá", danger: true }))) return;
+    if (!(await confirmDialog({ title: `Xoá ${name}?`, message: "Cầu thủ sẽ biến mất khỏi danh sách và thống kê.", ok: "Xoá", danger: true, ic: "trash" }))) return;
     if (write(dbDeletePlayer(id, `Xoá cầu thủ ${name}`))) { toast("Đã xoá"); closeSheet(); }
   },
 };

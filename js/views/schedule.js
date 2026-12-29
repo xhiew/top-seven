@@ -4,7 +4,7 @@ import { state } from "../db.js";
 import { ui, bus, icon, avatar, pname, renderSwap } from "../ui.js";
 import { esc, WEEKDAYS, dayParts, fmtDate, monthLabel, pad2 } from "../utils.js";
 import { upcomingDates, pastDates, cancelledDates, evt, status, hasScore, result, regLists, regNotYet, kickoff, mvpOf, record } from "../domain.js";
-import { statusChip, crest, miniCrest, formDots, fmtDeadline, fmtRegOpen, skeleton, empty, RES_TEXT, RES_LETTER } from "./shared.js";
+import { statusChip, crest, miniCrest, nightBg, slotBar, formDots, fmtDeadline, fmtRegOpen, skeleton, empty, RES_TEXT, RES_LETTER } from "./shared.js";
 
 const MAX_FACES = 5;
 
@@ -40,8 +40,6 @@ const daysLeft = k => {
 
 /* ===== Mảnh ghép dùng chung ===== */
 const faces = ids => ids.length ? `<span class="fx-faces">${ids.slice(0, MAX_FACES).map(id => avatar(id, 26)).join("")}${ids.length > MAX_FACES ? `<i>+${ids.length - MAX_FACES}</i>` : ""}</span>` : "";
-// Mỗi vạch là một suất chính thức
-const slotBar = n => `<span class="fx-slots" aria-hidden="true">${Array.from({ length: REGISTRATION.maxPlayers }, (_, i) => `<i class="${i < n ? "on" : ""}" style="--i:${i}"></i>`).join("")}</span>`;
 
 // extra = nút đăng ký (Tổng quan). Có nút lồng bên trong thì khung ngoài phải là <section>
 export function hero(k, extra = "") {
@@ -52,7 +50,7 @@ export function hero(k, extra = "") {
     : `<span class="fxh-vs">VS</span>`;
   // Độ trễ âm theo đồng hồ chung: render lại thì đèn quét tiếp, không giật về đầu
   return `<${tag} class="fx-hero" data-act="openEvent" data-k="${k}" style="--ft:-${(performance.now() / 1000 % 14).toFixed(2)}s">
-    <span class="fxh-bg" aria-hidden="true"><i class="beam l"></i><i class="beam r"></i><i class="turf"></i></span>
+    ${nightBg}
     <span class="fxh-top"><span class="eyebrow">${st === "live" ? "Đang thi đấu" : "Trận kế tiếp"}</span>${statusChip(k)}</span>
     <span class="fxh-teams">
       <span class="team us">${crest("us")}<b>${esc(TEAM.short)}</b></span>${mid}

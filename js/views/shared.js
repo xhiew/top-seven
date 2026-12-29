@@ -1,7 +1,7 @@
-import { SCHEDULE, TEAM, PLAYER_POINTS as PP, MAX_MATCH_POINTS } from "../config.js";
+import { SCHEDULE, TEAM, POSITIONS, REGISTRATION, PLAYER_POINTS as PP, MAX_MATCH_POINTS } from "../config.js";
 import { user } from "../auth.js";
 import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
-import { icon, avatar, adminAvatar, avatarUrl, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
+import { icon, avatar, adminAvatar, avatarUrl, pname, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
 import { $, esc, fmtShort, fmtClock, dateKey, loadAvatarImage, AVATAR_TYPES, dec } from "../utils.js";
 import { cropAvatar } from "../cropper.js";
 import { potmMedals, potyMedals, evt, status, result, regOpen, regNotYet, regPosition, streakOf, regOf, deadline, regOpenAt } from "../domain.js";
@@ -121,6 +121,21 @@ export function standings(r, sortKey = "", rev = false, prev = null) {
 const LOGO = { us: "logo.png", them: "opponent.png" };
 export const crest = side => `<img class="crest ${side}" src="${LOGO[side]}" alt="">`;
 export const miniCrest = side => `<img class="mini-crest ${side}" src="${LOGO[side]}" alt="">`;
+
+/* ===== Mảnh ghép cho popup ===== */
+// Nền sân đêm của banner trận kế tiếp, đặt làm con đầu của khối có position: relative
+export const nightBg = `<span class="fxh-bg" aria-hidden="true"><i class="beam l"></i><i class="beam r"></i><i class="turf"></i></span>`;
+// Mỗi vạch là một suất chính thức
+export const slotBar = n => `<span class="fx-slots" aria-hidden="true">${Array.from({ length: REGISTRATION.maxPlayers }, (_, i) => `<i class="${i < n ? "on" : ""}" style="--i:${i}"></i>`).join("")}</span>`;
+// Lưới cầu thủ 2 cột, viền trái theo vị trí. sub = dòng phụ, tag = phần bên phải, act = thuộc tính data-* (có thì ô thành nút)
+export function squad(ids, { sub = () => "", tag = () => "", act = null, on = null, me = null, pos = id => state.data.players[id]?.pos } = {}) {
+  const el = act ? "button" : "div";
+  return `<div class="sq-grid">${ids.map((id, i) => `<${el} class="sq rc-${pos(id)} ${id === on ? "on" : ""}" ${act ? act(id) : ""}>${avatar(id, 34)}
+    <span class="grow"><b class="ellipsis">${pname(id)}</b><span class="ellipsis">${id === me ? `<em>Bạn</em> ` : ""}${sub(id, i)}</span></span>${tag(id, i)}</${el}>`).join("")}</div>`;
+}
+// Chọn vị trí bằng nút thay cho <select>. full = tên đầy đủ, kèm "Chưa chọn"
+export const posChips = (name, cur, change = "", full = false) => `<span class="pos-pick ${full ? "full" : ""}" role="radiogroup" aria-label="Vị trí">${[...Object.entries(POSITIONS), ...(full ? [["—", "Chưa chọn"]] : [])].map(([k, t]) =>
+  `<label class="rc-${k}" title="${t}"><input type="radio" name="${name}" value="${k}" ${change ? `data-change="${change}"` : ""} ${k === cur ? "checked" : ""}><span>${full ? `<b>${k}</b>${t}` : k}</span></label>`).join("")}</span>`;
 
 export const fmtDeadline = k => { const d = deadline(k); return `${fmtClock(d)} ${fmtShort(dateKey(d))}`; };
 export const fmtRegOpen = k => fmtShort(dateKey(regOpenAt(k)));
@@ -255,7 +270,7 @@ async function removeAvatar() {
   const key = avKey();
   if (!key || avBusy) return;
   avMenu = false;
-  if (!await confirmDialog({ title: "Xoá ảnh đại diện?", message: "Ảnh sẽ quay về mặc định.", ok: "Xoá", danger: true })) return refreshSheet();
+  if (!await confirmDialog({ title: "Xoá ảnh đại diện?", message: "Ảnh sẽ quay về mặc định.", ok: "Xoá", danger: true, ic: "trash" })) return refreshSheet();
   avBusy = true;
   refreshSheet();
   try {

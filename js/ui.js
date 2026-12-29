@@ -61,6 +61,8 @@ const P = {
   undo: '<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-15-6.7L3 13"/>',
   imageUp: '<path d="M21 13V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8"/><circle cx="9" cy="9" r="2"/><path d="m3 16 4-4 4 4"/><path d="M18 22v-6M15 19l3-3 3 3"/>',
   eye: '<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  send: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>',
+  chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.3 7.4L3 21l2.1-5.7A8.4 8.4 0 1 1 21 11.5Z"/><path d="M8.5 11.5h.01M12.5 11.5h.01M16.5 11.5h.01"/>',
   copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
   up: '<path d="M12 20V4M5 11l7-7 7 7"/>',
   down: '<path d="M12 4v16M5 13l7 7 7-7"/>',
@@ -242,11 +244,11 @@ export function sheetHead(title, sub = "", backAct = "") {
 }
 
 /* ===== Hộp thoại xác nhận ===== */
-export function confirmDialog({ title, message = "", ok = "Đồng ý", danger = false }) {
+export function confirmDialog({ title, message = "", ok = "Đồng ý", danger = false, ic = danger ? "alert" : "info" }) {
   return new Promise(res => {
     const el = $("#dialog");
-    el.innerHTML = `<div class="dialog-card" role="alertdialog"><h3>${esc(title)}</h3>${message ? `<p>${esc(message)}</p>` : ""}
-      <div class="dialog-actions"><button class="btn" data-r="0">Huỷ</button><button class="btn ${danger ? "danger" : "primary"}" data-r="1">${esc(ok)}</button></div></div>`;
+    el.innerHTML = `<div class="dialog-card ask ${danger ? "bad" : ""}" role="alertdialog"><span class="ask-ic">${icon(ic, 28)}</span><h3>${esc(title)}</h3>${message ? `<p>${esc(message)}</p>` : ""}
+      <div class="dialog-actions"><button class="btn" data-r="0">Không</button><button class="btn ${danger ? "danger" : "primary"}" data-r="1">${esc(ok)}</button></div></div>`;
     el.hidden = false;
     el.onclick = e => {
       const b = e.target.closest("[data-r]");
