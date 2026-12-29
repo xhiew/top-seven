@@ -158,6 +158,19 @@ function streakNote(pid, cur, list, open) {
   return text && `<div class="streak-note ${cur === "no" ? "off" : ""}">${icon("flame", 18)}<span>${text}</span></div>`;
 }
 
+// Công tắc đi / nghỉ: gạt phải là đi (xanh), trái là nghỉ (đỏ), chưa chọn thì núm xám nằm giữa.
+// Mỗi lần đồng bộ là vẽ lại cả khối, nên nhớ lúc vừa gạt để núm trượt tiếp đúng đoạn dở thay vì nhảy hoặc chạy lại
+const SLIDE = 380, side = v => v === "yes" ? 1 : v === "no" ? -1 : 0;
+const slid = {};
+function regSwitch(k, pid, cur) {
+  const key = `${pid}|${k}`, now = performance.now(), old = slid[key];
+  if (!old || old.v !== cur) slid[key] = { v: cur, from: old ? old.v : cur, at: now };
+  const { from, at } = slid[key], live = from !== cur && now - at < SLIDE;
+  const opt = (v, ic, t) => `<button role="radio" aria-checked="${cur === v}" data-act="register" data-k="${k}" data-v="${v}">${icon(ic, 18)} ${t}</button>`;
+  return `<div class="reg-sw ${cur || "none"} ${live ? "slide" : ""}" role="radiogroup" aria-label="Đi đá hay nghỉ" style="--at:${side(cur)};--from:${side(from)};--sd:-${live ? Math.round(now - at) : 0}ms">
+    <span class="rs-knob" aria-hidden="true">${cur ? "" : `${icon("chevronLeft", 15)}${icon("chevronRight", 15)}`}</span>${opt("no", "x", "Nghỉ")}${opt("yes", "check", "Đi đá")}</div>`;
+}
+
 // Nút đăng ký đi/nghỉ theo vai trò người đang đăng nhập
 export function regActions(k) {
   if (evt(k).cancelled) return "";
@@ -172,10 +185,7 @@ export function regActions(k) {
   return `<div class="reg-actions">
     <div class="reg-me ${pos?.list || cur || "none"}">${text}</div>
     ${streakNote(u.id, cur, pos?.list, open)}
-    ${open ? `<div class="reg-btns">
-      <button class="btn ${cur === "yes" ? "success" : ""}" data-act="register" data-k="${k}" data-v="yes">${icon("check", 18)} Đi đá</button>
-      <button class="btn ${cur === "no" ? "danger" : ""}" data-act="register" data-k="${k}" data-v="no">${icon("x", 18)} Nghỉ</button>
-    </div>` : `<div class="mute sm">Đã hết hạn đăng ký</div>`}
+    ${open ? regSwitch(k, u.id, cur) : `<div class="mute sm">Đã hết hạn đăng ký</div>`}
   </div>`;
 }
 

@@ -187,7 +187,21 @@ html[data-theme="dark"] .banner { color: #fbbf24; }
 .crest.us { background: linear-gradient(135deg, var(--kit-royal), var(--kit-navy)); }
 .es-meta span { display: inline-flex; align-items: center; gap: 6px; }
 .reg-actions { display: flex; flex-direction: column; gap: 10px; }
-.reg-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+/* Công tắc đi / nghỉ (regSwitch ở shared.js). --at / --from: vị trí núm, -1 trái, 0 giữa, 1 phải */
+.reg-sw { --c: var(--mute); --w: calc(50% - 4px); position: relative; isolation: isolate; display: grid; grid-template-columns: 1fr 1fr; height: 56px; padding: 4px; border-radius: 99px; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: color-mix(in srgb, var(--c) 20%, var(--surface-2)); box-shadow: inset 0 2px 7px #0000001f; }
+.reg-sw.yes { --c: var(--win); } .reg-sw.no { --c: var(--loss); }
+.reg-sw button { display: flex; align-items: center; justify-content: center; gap: 7px; padding: 0; border: 0; border-radius: 99px; background: none; color: var(--text-2); font-size: 15px; font-weight: 700; cursor: pointer; transition: transform .12s; }
+.reg-sw button:active { transform: scale(.95); }
+.reg-sw button[aria-checked="true"] { color: #fff; }
+.reg-sw button:focus-visible { outline: 2px solid var(--brand); outline-offset: 3px; }
+.rs-knob { position: absolute; z-index: -1; top: 4px; bottom: 4px; left: 50%; width: var(--w); display: flex; align-items: center; justify-content: center; border-radius: 99px; color: #fff; background: linear-gradient(180deg, color-mix(in srgb, var(--c) 86%, #fff), var(--c)); box-shadow: 0 5px 14px -3px color-mix(in srgb, var(--c) 75%, transparent), inset 0 1px 0 #ffffff59; transform: translateX(calc(-50% + var(--at) * 50%)); }
+.reg-sw.none .rs-knob { --w: 48px; }
+.reg-sw.slide .rs-knob { animation: rsSlide .38s cubic-bezier(.34, 1.3, .5, 1) var(--sd) backwards; }
+@keyframes rsSlide { from { transform: translateX(calc(-50% + var(--from) * 50%)); } }
+@media (prefers-reduced-motion: reduce) { .reg-sw.slide .rs-knob { animation: none; } }
+/* Trong banner sân đêm ở Tổng quan */
+.fxh-act .reg-sw { background: color-mix(in srgb, var(--c) 30%, #0b1330); }
+.fxh-act .reg-sw button { color: #e2e8f0; }
 .reg-me { font-weight: 700; font-size: 14px; }
 .reg-me.confirmed { color: var(--win); }
 .reg-me.waitlist { color: var(--draw); }
