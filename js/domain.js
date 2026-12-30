@@ -1,5 +1,5 @@
 // Nghiệp vụ: lịch, đăng ký, kết quả, thống kê, MVP, đội hình
-import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, PLAYER_POINTS, WIN_BY, BACK_LINE, MAX_MATCH_POINTS, HATTRICK, MATCH_POINTS, POTM, POTY, RECAP } from "./config.js";
+import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, PLAYER_POINTS, WIN_BY, FULL_MONTH, BACK_LINE, MAX_MATCH_POINTS, HATTRICK, MATCH_POINTS, POTM, POTY, RECAP } from "./config.js";
 import { TITLES, BADGES } from "./badges.js";
 import { state } from "./db.js";
 import { dateKey, fromKey, addDays } from "./utils.js";
@@ -137,6 +137,25 @@ export function streakOf(pid, year = "") {
   return { cur, best: Math.max(0, ...runs), runs };
 }
 
+/* Thưởng đá đủ tháng: chỉ cộng khi tháng không còn trận nào chờ đá hay chờ điểm danh (hoặc đã chốt giải tháng), để điểm đã
+   cộng không bị rút lại. Trận huỷ bỏ qua; nằm danh sách chờ mà không được đá thì không tính là vắng, giống streakOf().
+   Trả về các ngày được cộng = trận cuối của từng tháng đủ điều kiện. */
+function fullMonths(pid, year = "") {
+  const months = {};
+  for (const x of eventsAsc(year, hasRoll)) (months[x[0].slice(0, 7)] ??= []).push(x);
+  return Object.entries(months).filter(([m, evs]) =>
+    evs.filter(([, e]) => e.pl[pid]).length >= FULL_MONTH.minGames
+    && evs.every(([k, e]) => e.pl[pid] || regLists(k).waitlist.some(x => x.id === pid))
+    && (monthPlayed(m) || potmClosed(m))).map(([, evs]) => evs.at(-1)[0]);
+}
+// Mọi buổi theo lịch của tháng đều đã điểm danh hoặc đã huỷ
+function monthPlayed(m) {
+  for (let d = alignToWeekday(fromKey(`${m}-01`)); dateKey(d).startsWith(m); d = addDays(d, 7)) {
+    if (d >= seasonStart() && !evt(dateKey(d)).cancelled && !hasRoll(evt(dateKey(d)))) return false;
+  }
+  return true;
+}
+
 // played = số trận ra sân thực tế; gp/g/a/og "Toàn bộ" cộng thêm phần điều chỉnh tay
 // before = chỉ tính các trận trước ngày này (mặc định: mọi trận)
 export function statsFor(pid, year = "", before = "~") {
@@ -153,6 +172,7 @@ export function statsFor(pid, year = "", before = "~") {
     }
     if (mvpOf(e).includes(pid)) o.mvp++;
   }
+  o.pts += FULL_MONTH.pts * fullMonths(pid, year).filter(k => k < before).length;
   o.gp = o.played;
   if (!year) {
     for (const s of ["gp", ...STAT_KEYS]) o[s] += +p[s] || 0;
@@ -223,8 +243,10 @@ export function playerSeries(year = "") {
   return {
     dates: evs.map(([k]) => k),
     // "Toàn bộ" xuất phát từ phần điều chỉnh tay (nếu có), giống statsFor()
-    values: Object.fromEntries(Object.keys(D().players).map(id =>
-      [id, cumulate(year ? 0 : adjPoints(id), evs.map(([, e]) => matchPoints(e, id)))])),
+    values: Object.fromEntries(Object.keys(D().players).map(id => {
+      const full = fullMonths(id, year);
+      return [id, cumulate(year ? 0 : adjPoints(id), evs.map(([k, e]) => matchPoints(e, id) + (full.includes(k) ? FULL_MONTH.pts : 0)))];
+    })),
   };
 }
 export function teamSeries(year = "") {
