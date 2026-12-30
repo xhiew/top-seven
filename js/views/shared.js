@@ -47,13 +47,17 @@ export function potmCase(pid) {
 }
 
 const signed = x => (x > 0 ? `+${x}` : x);
-// Bảng quy tắc tính điểm: mỗi mục một ô icon + điểm. [class màu, icon, điểm, nhãn, ghi chú (nhóm được tính / điều kiện)]
-const BACK = "TM, HV";
-const RULES = [["gp", "pitch", PP.app, "Ra sân"], ["gp", "pitch", PP.appBack, "Ra sân", BACK], ["cs", "shield", PP.cs, "Sạch lưới", BACK],
-  ["g", "ball", PP.g, "Bàn thắng"], ["a", "boot", PP.a, "Kiến tạo"], ["og", "ball", PP.og, "Phản lưới"], ["cs", "shield", PP.diff, `Cách biệt từ ${WIN_BY}`, BACK],
-  ["cs", "shield", PP.csFront, "Sạch lưới", "TV, TĐ"], ["streak", "flame", FULL_MONTH.pts, "Đá đủ tháng", `Từ ${FULL_MONTH.minGames} trận`]];
+// Bảng quy tắc tính điểm. Mục khác nhau theo vị trí: [class màu, icon, nhãn, điểm TM/HV, điểm TV/TĐ], 0 = không được tính
+const POS_RULES = [["gp", "pitch", "Ra sân", PP.appBack, PP.app], ["cs", "shield", "Sạch lưới", PP.cs, PP.csFront],
+  ["mvp", "trophy", `Thắng đậm<small>cách từ ${WIN_BY} bàn</small>`, PP.diff, 0]];
+// Mục ai cũng như nhau: [class màu, icon, điểm, nhãn]
+const ALL_RULES = [["g", "ball", PP.g, "Bàn thắng"], ["a", "boot", PP.a, "Kiến tạo"], ["og", "ball", PP.og, "Phản lưới"],
+  ["streak", "flame", FULL_MONTH.pts, `Đủ tháng<small>từ ${FULL_MONTH.minGames} trận</small>`]];
 export const pointsRule = () => `<div class="rules">
-    <div class="rl-grid">${RULES.map(([k, ic, v, label, who]) => `<div class="rl st-${k}"><span class="rl-ic">${icon(ic, 17)}</span><b>${signed(v)}</b><span class="rl-t">${label}${who ? `<i>${who}</i>` : ""}</span></div>`).join("")}</div>
+    <table class="rl-pos"><thead><tr><th>Theo vị trí</th><th>${POSITIONS.GK}<br>${POSITIONS.DF}</th><th>${POSITIONS.MF}<br>${POSITIONS.FW}</th></tr></thead>
+      <tbody>${POS_RULES.map(([k, ic, label, ...pts]) => `<tr class="st-${k}"><th scope="row"><span class="rl-ic">${icon(ic, 17)}</span><span>${label}</span></th>${pts.map(v => `<td>${v ? `<b>${signed(v)}</b>` : `<span class="mute" aria-label="Không tính">–</span>`}</td>`).join("")}</tr>`).join("")}</tbody></table>
+    <p class="rl-h">Mọi vị trí</p>
+    <div class="rl-grid">${ALL_RULES.map(([k, ic, v, label]) => `<div class="rl st-${k}"><span class="rl-ic">${icon(ic, 17)}</span><span class="rl-t">${label}</span><b>${signed(v)}</b></div>`).join("")}</div>
     <div class="rl-foot"><span>${icon("chart", 14)} Tối đa ${MAX_MATCH_POINTS}đ/trận</span><span class="st-mvp">${icon("star", 14)} Cao điểm nhất trận là MVP</span></div>
   </div>`;
 

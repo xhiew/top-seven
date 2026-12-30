@@ -144,7 +144,7 @@ export function renderStats() {
   </table></div></div>
   ${chartPanel("player", "biểu đồ điểm cầu thủ", () => playerChart(rows, m))}
   ${potmHall(m)}
-  <div class="section-title"><h2>Cách tính điểm</h2><span class="mute sm">TM: thủ môn · HV: hậu vệ</span></div>
+  <div class="section-title"><h2>Cách tính điểm</h2></div>
   <div class="card">${pointsRule()}</div>
   <p class="mute sm" style="margin-top:10px">Số liệu "Toàn bộ" đã gồm phần điều chỉnh tay. Mũi tên cạnh tên: số bậc lên/xuống hạng so với trước trận gần nhất.</p>`;
 }
