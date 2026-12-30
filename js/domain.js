@@ -1,5 +1,5 @@
 // Nghiệp vụ: lịch, đăng ký, kết quả, thống kê, MVP, đội hình
-import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, PLAYER_POINTS, BACK_LINE, MAX_MATCH_POINTS, HATTRICK, MATCH_POINTS, POTM, POTY, RECAP } from "./config.js";
+import { SCHEDULE, REGISTRATION, FORMATIONS, DEFAULT_FORMATION, PLAYER_POINTS, WIN_BY, BACK_LINE, MAX_MATCH_POINTS, HATTRICK, MATCH_POINTS, POTM, POTY, RECAP } from "./config.js";
 import { TITLES, BADGES } from "./badges.js";
 import { state } from "./db.js";
 import { dateKey, fromKey, addDays } from "./utils.js";
@@ -95,12 +95,15 @@ const appPoints = (e, pid) => isBack(e, pid) ? PLAYER_POINTS.appBack : PLAYER_PO
 const statPoints = x => STAT_KEYS.reduce((s, k) => s + PLAYER_POINTS[k] * (+x?.[k] || 0), 0);
 export const cleanSheet = e => hasScore(e) && e.them === 0;
 export const keptClean = (e, pid) => !!e.pl?.[pid] && isBack(e, pid) && cleanSheet(e);
+const wonBig = (e, pid) => isBack(e, pid) && hasScore(e) && e.us - e.them >= WIN_BY;
+const frontClean = (e, pid) => !isBack(e, pid) && cleanSheet(e) ? PLAYER_POINTS.csFront : 0;
 const isHattrick = x => (+x?.g || 0) >= HATTRICK;
 // Điểm của 1 người trong 1 trận; không ra sân thì 0
 export function matchPoints(e, pid) {
   const x = e.pl?.[pid];
   if (!x) return 0;
-  return Math.min(MAX_MATCH_POINTS, appPoints(e, pid) + statPoints(x) + (keptClean(e, pid) ? PLAYER_POINTS.cs : 0));
+  return Math.min(MAX_MATCH_POINTS, appPoints(e, pid) + statPoints(x) + (keptClean(e, pid) ? PLAYER_POINTS.cs : 0)
+    + (wonBig(e, pid) ? PLAYER_POINTS.diff : 0) + frontClean(e, pid));
 }
 // Phần điều chỉnh tay không thuộc trận nào nên không áp trần, không có sạch lưới,
 // và mỗi trận cộng tay chỉ tính mức ra sân thường (không phụ thuộc vị trí)
@@ -111,7 +114,7 @@ export function mvpOf(e) {
   const cands = Object.entries(e.pl || {})
     .filter(([id]) => D().players[id])
     .map(([id, x]) => ({ id, s: matchPoints(e, id), g: +x.g || 0, a: +x.a || 0 }))
-    .filter(c => c.s > appPoints(e, c.id));   // chỉ có điểm ra sân thì chưa đủ làm MVP
+    .filter(c => c.s > appPoints(e, c.id) + frontClean(e, c.id));   // tiền vệ, tiền đạo chỉ có điểm ra sân và sạch lưới thì chưa đủ làm MVP
   if (!cands.length) return [];
   cands.sort((x, y) => y.s - x.s || y.g - x.g || y.a - x.a);
   const top = cands[0];

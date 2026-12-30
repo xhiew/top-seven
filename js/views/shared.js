@@ -1,4 +1,4 @@
-import { SCHEDULE, TEAM, POSITIONS, REGISTRATION, PLAYER_POINTS as PP, MAX_MATCH_POINTS } from "../config.js";
+import { SCHEDULE, TEAM, POSITIONS, REGISTRATION, PLAYER_POINTS as PP, WIN_BY, MAX_MATCH_POINTS } from "../config.js";
 import { user } from "../auth.js";
 import { state, isSupabase, setAvatar, clearAvatar, uploadAvatarFile, deleteAvatarFile } from "../db.js";
 import { icon, avatar, adminAvatar, avatarUrl, pname, refreshSheet, toast, bus, write, confirmDialog } from "../ui.js";
@@ -47,11 +47,13 @@ export function potmCase(pid) {
 }
 
 const signed = x => (x > 0 ? `+${x}` : x);
-// Bảng quy tắc tính điểm: mỗi mục một ô icon + điểm. [class màu, icon, điểm, nhãn, chỉ TM/HV]
-const RULES = [["gp", "pitch", PP.app, "Ra sân"], ["gp", "pitch", PP.appBack, "Ra sân", true], ["cs", "shield", PP.cs, "Sạch lưới", true],
-  ["g", "ball", PP.g, "Bàn thắng"], ["a", "boot", PP.a, "Kiến tạo"], ["og", "ball", PP.og, "Phản lưới"]];
+// Bảng quy tắc tính điểm: mỗi mục một ô icon + điểm. [class màu, icon, điểm, nhãn, chỉ nhóm này]
+const BACK = "TM, HV";
+const RULES = [["gp", "pitch", PP.app, "Ra sân"], ["gp", "pitch", PP.appBack, "Ra sân", BACK], ["cs", "shield", PP.cs, "Sạch lưới", BACK],
+  ["g", "ball", PP.g, "Bàn thắng"], ["a", "boot", PP.a, "Kiến tạo"], ["og", "ball", PP.og, "Phản lưới"], ["cs", "shield", PP.diff, `Cách biệt từ ${WIN_BY}`, BACK],
+  ["cs", "shield", PP.csFront, "Sạch lưới", "TV, TĐ"]];
 export const pointsRule = () => `<div class="rules">
-    <div class="rl-grid">${RULES.map(([k, ic, v, label, back]) => `<div class="rl st-${k}"><span class="rl-ic">${icon(ic, 17)}</span><b>${signed(v)}</b><span class="rl-t">${label}${back ? `<i>TM, HV</i>` : ""}</span></div>`).join("")}</div>
+    <div class="rl-grid">${RULES.map(([k, ic, v, label, who]) => `<div class="rl st-${k}"><span class="rl-ic">${icon(ic, 17)}</span><b>${signed(v)}</b><span class="rl-t">${label}${who ? `<i>${who}</i>` : ""}</span></div>`).join("")}</div>
     <div class="rl-foot"><span>${icon("chart", 14)} Tối đa ${MAX_MATCH_POINTS}đ/trận</span><span class="st-mvp">${icon("star", 14)} Cao điểm nhất trận là MVP</span></div>
   </div>`;
 

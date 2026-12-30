@@ -20,9 +20,12 @@ export const REGISTRATION = {
 // Bảng điểm giữa 2 đội
 export const MATCH_POINTS = { W: 3, D: 1, L: 0 };
 
-// Điểm cầu thủ mỗi trận (cũng dùng để chọn MVP). app = ra sân, cs = giữ sạch lưới;
-// thủ môn và hậu vệ (BACK_LINE) có mức ra sân riêng và là nhóm duy nhất được điểm sạch lưới
-export const PLAYER_POINTS = { app: 1, appBack: 2, g: 3, a: 2, og: -2, cs: 2 };
+// Điểm cầu thủ mỗi trận (cũng dùng để chọn MVP). app = ra sân, cs = giữ sạch lưới, diff = thắng cách biệt từ WIN_BY bàn;
+// thủ môn và hậu vệ (BACK_LINE) có mức ra sân riêng (appBack) và là nhóm duy nhất được cs, diff.
+// csFront = giữ sạch lưới, cho tiền vệ và tiền đạo.
+// Điểm luôn tính lại từ kết quả nên sửa ở đây là đổi luôn điểm, MVP và giải của các trận đã đá.
+export const PLAYER_POINTS = { app: 1, appBack: 3, g: 3, a: 2, og: -1, cs: 3, diff: 2, csFront: 1 };
+export const WIN_BY = 2;
 export const BACK_LINE = ["GK", "DF"];
 export const MAX_MATCH_POINTS = 10;   // trần điểm 1 người trong 1 trận
 export const HATTRICK = 3;            // số bàn trong 1 trận để tính 1 hattrick
