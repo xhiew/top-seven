@@ -1419,6 +1419,14 @@ html[data-theme="dark"] .acc:not(.boss) { border-color: color-mix(in srgb, var(-
 .rc-banner b { display: block; font-size: 18px; font-weight: 800; }
 .rc-banner .grow > span { font-size: 13px; }
 .rc-play { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; color: #6d28d9; background: #fff; }
+/* Vòng story: khe hở 3px rồi tới viền 3px, vẽ bằng ::before nên không đổi cỡ nút */
+.rc-play.ring { position: relative; margin: 6px; }
+.rc-play.ring::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; background: conic-gradient(#4ade80, #22d3ee, #16a34a, #a3e635, #4ade80); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); mask: radial-gradient(closest-side, transparent calc(100% - 3.5px), #000 calc(100% - 3px)); animation: spin 5s linear infinite, rcGlow 1.8s ease-in-out infinite alternate; }
+/* Quầng sáng nằm riêng ở ::after vì mask của viền cắt mất bóng đổ */
+.rc-play.ring::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 16px 5px #4ade80; animation: rcGlow 1.8s ease-in-out infinite alternate; --dim: 0; }
+.rc-play.ring.seen::before { background: #ffffff80; animation: none; }
+.rc-play.ring.seen::after { display: none; }
+@keyframes rcGlow { to { opacity: var(--dim, .7); } }
 .rc-banner.lock { flex-direction: column; align-items: stretch; background-image: linear-gradient(110deg, #1e1b4b, #6d28d9 55%, #be185d); }
 .rc-tease { display: flex; align-items: center; gap: 14px; }
 .rc-banner.lock .fx-cd { justify-content: center; margin: 0; text-align: center; }
@@ -1593,7 +1601,7 @@ html[data-theme="dark"] .acc:not(.boss) { border-color: color-mix(in srgb, var(-
 .rc-end .btn:not(.primary) { color: #fff; border-color: transparent; background: #ffffff2b; }
 @media (max-height: 700px) { .rc-in { gap: 11px; } .rc-in h2 { font-size: 30px; } .rc-in .rc-year { font-size: 104px; } .rc-style { width: 116px; height: 116px; } :is(.rc-tri, .rc-grid) > span { padding: 9px 8px; } .rc-cmp { gap: 5px; padding: 10px 14px; } .rc-cmp b { font-size: 16px; } .rc-vs .crest { width: 54px; height: 54px; } .rc-vsp { height: 54px; } .rc-lead { font-size: 16px; } .rc-champ .av { zoom: .62; } .rc-champ .rc-medal { zoom: .7; } .rc-you, .rc-got .ic { display: none; } .rc-in .rc-thanks { padding: 6px 0; font-size: 19px; } .rc-got > span { padding: 4px 2px; } .rc-rank { gap: 4px; } .rc-rank > span { padding: 3px 10px; } .rc-rank .av { zoom: .75; } .rc-rule { gap: 5px; } .rc-rule > span { padding: 6px 14px 6px 8px; } .rc-end { margin-top: 0; } }
 /* Giảm chuyển động: không hiệu ứng, không tự qua trang */
-@media (prefers-reduced-motion: reduce) { .rc-banner, .rc-banner .rc-play, .rc-bg > i, .rc-big span, .rc-scene::before, .rc-scene::after, .rc-cmp i, .rc-in > *, .rc-thanks span, .rc-in .rc-drum i, .rc-secret > i, .rc-dots i, .rc-bars .now > i { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .rc-banner, .rc-banner .rc-play, .rc-play.ring::before, .rc-play.ring::after, .rc-bg > i, .rc-big span, .rc-scene::before, .rc-scene::after, .rc-cmp i, .rc-in > *, .rc-thanks span, .rc-in .rc-drum i, .rc-secret > i, .rc-dots i, .rc-bars .now > i { animation: none !important; } }
 @media (prefers-reduced-motion: reduce) { .rc-confetti, .rc-thanks b + b { display: none; } .rc-thanks span { margin: 0 auto; } }
 
 /* ===== Xem từng huy chương toàn màn hình (js/views/depth.js đặt transform và opacity mỗi khung hình) ===== */

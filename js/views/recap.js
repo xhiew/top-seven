@@ -15,14 +15,19 @@ const pct = v => `${Math.round(v * 100)}%`;
 const num = (v, cls = "") => `<b class="rc-num ${cls}" data-n="${v}">${v}</b>`;
 
 const openLabel = s => `${RECAP.openTime} ngày 31/12/${s.year}`;
+// Vòng viền kiểu story: xanh = chưa xem, xám = đã xem tới trang cuối. Nhớ theo từng máy
+const recapSeen = year => { try { return localStorage.recapSeen === year; } catch { return false; } };
+const markRecapSeen = year => { try { localStorage.recapSeen = year; } catch { /* Safari riêng tư: viền vẫn xanh */ } };
+
 // Những ngày cuối năm: thẻ khoá có đồng hồ đếm ngược; tới giờ thì tự đổi thành nút xem
 export function recapBanner() {
   const s = recapStage();
   if (!s) return "";
   if (!s.open) return `<button class="rc-banner lock" data-act="openRecap"><span class="rc-tease"><span class="rc-play">${icon("lock", 22)}</span>
     <span class="grow"><b>Recap ${s.year} sắp ra mắt</b><span>Mở lúc ${openLabel(s)}</span></span></span>${countdown(s.opensAt, `Recap mở lúc ${openLabel(s)}`)}</button>`;
-  return `<button class="rc-banner" data-act="openRecap"><span class="rc-play">${icon("play", 22)}</span>
-    <span class="grow"><b>Recap ${s.year}</b><span>${myPid() ? "Xem lại một năm của bạn và cả đội" : "Xem lại một năm của cả đội"}</span></span>${icon("chevronRight", 22)}</button>`;
+  const seen = recapSeen(s.year);
+  return `<button class="rc-banner" data-act="openRecap"><span class="rc-play ring ${seen ? "seen" : ""}">${icon("play", 22)}</span>
+    <span class="grow"><b>Recap ${s.year}</b><span>${seen ? "Đã xem · Bấm để xem lại" : myPid() ? "Xem lại một năm của bạn và cả đội" : "Xem lại một năm của cả đội"}</span></span>${icon("chevronRight", 22)}</button>`;
 }
 
 // Thanh điểm ghép 5 màu của 1 người: độ dài mỗi đoạn = điểm tiêu chí đó trên thang 100
@@ -168,6 +173,7 @@ let show = null;   // { el, r, pages, i, img }
 function paint(i) {
   const { el, pages, r } = show;
   show.i = i = Math.max(0, Math.min(pages.length - 1, i));
+  if (i === pages.length - 1) markRecapSeen(r.year);
   if (i === pages.length - 1 && r.champs.length) markPotySeen(r.year);
   const [tone, html, big] = pages[i];
   el.className = `recap t-${tone}`;
