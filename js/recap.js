@@ -155,7 +155,10 @@ export function recapOf(year, pid = null) {
     // Tháng 12 chưa sang năm mới nhưng đã đá hết trận nên kết quả coi như cuối cùng
     champs: potyChamps(year), race: potyRace(year, true), settled: potySettled(year), months: potmHistory(year, true),
     tops: [["g", "ball", "Vua phá lưới", "bàn"], ["a", "boot", "Vua kiến tạo", "kiến tạo"], ["mvp", "star", "Nhiều MVP nhất", "lần"]]
-      .map(([k, ic, name, unit]) => { const p = topOf(rows, k); return p && { k, ic, name, id: p.id, val: `${p[k]} ${unit}` }; }).filter(Boolean),
+      .map(([k, ic, name, unit]) => {
+        const max = topOf(rows, k)?.[k];   // bằng nhau thì vinh danh hết, người hạng cao hơn đứng trước
+        return max && { k, ic, name, ids: rows.filter(p => p[k] === max).map(p => p.id), val: `${max} ${unit}` };
+      }).filter(Boolean),
     me: pid && roster()[pid] ? mine(year, pid, evs, rows, rec) : null,
   };
 }

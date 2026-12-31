@@ -73,12 +73,15 @@ function slides(r) {
   }
 
   if (r.tops.length) add("gold", "TOP 1", `<p class="rc-kick">Những cái tên của năm</p><h2>Dẫn đầu ${r.year}</h2>
-    <div class="rc-tops">${r.tops.map(t => `<span>${medal({ k: t.k, ic: t.ic, lead: true }, 40)}<span class="grow"><small>${t.name}</small><b class="ellipsis">${pname(t.id)}</b></span>${t.val}</span>`).join("")}</div>`);
+    <div class="rc-tops">${r.tops.map(t => `<span>${medal({ k: t.k, ic: t.ic, lead: true }, 40)}<span class="grow"><small>${t.name}${t.ids.length > 1 ? ` · đồng hạng` : ""}</small>
+      <span class="rc-who">${t.ids.map(id => `<span>${avatar(id, 26)}<b class="ellipsis">${pname(id)}</b></span>`).join("")}</span></span><span class="rc-val">${t.val}</span></span>`).join("")}</div>`);
   if (r.months.length > 1) add("plum", "POTM", `<p class="rc-kick">Player of the Month</p><h2>${r.months.length} tháng,<br>${new Set(r.months.flatMap(x => x.winners.map(p => p.id))).size} gương mặt</h2>
     <div class="rc-months">${[...r.months].reverse().map(x => `<span title="${monthLabel(x.month)}">${monthMedal(x.month, 54)}<span class="ellipsis">${x.winners.map(p => pname(p.id)).join(", ")}</span></span>`).join("")}</div>`);
 
   // Trang cuối luôn có nút chia sẻ; Player of the Year chỉ công bố ở đây (paint() ghi nhận là đã xem)
-  const end = `<p class="rc-bye">Cảm ơn anh em, hẹn gặp lại năm ${+r.year + 1}!</p>
+  // Lời chào chạy ngang từ phải sang; lặp lại để nối vòng, trình đọc màn hình chỉ đọc 1 lần
+  const bye = `Cảm ơn anh em, hẹn gặp lại năm ${+r.year + 1}!`;
+  const end = `<p class="rc-thanks" role="img" aria-label="${bye}"><span aria-hidden="true">${`<b>${bye}${icon("ball", 22)}</b>`.repeat(8)}</span></p>
     <div class="rc-end"><button class="btn primary" data-act="shareRecap">${icon("share", 18)} Chia sẻ</button><button class="btn" data-act="replayRecap">${icon("refresh", 18)} Xem lại</button></div>`;
   if (r.champs.length) {
     add("blue", "100", `<p class="rc-kick">Player of the Year được chọn thế nào?</p><h2>${POTY.parts.length} tiêu chí, 100 điểm</h2>
